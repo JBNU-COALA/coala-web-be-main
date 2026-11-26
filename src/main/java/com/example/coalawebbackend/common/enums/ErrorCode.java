@@ -46,6 +46,9 @@ public enum ErrorCode implements BaseCode {
     DUPLICATE_LIKE(HttpStatus.CONFLICT, "이미 좋아요를 눌렀습니다."),
 
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "리소스를 찾을 수 없습니다."),
+    EDUCATION_CONFLICT(HttpStatus.CONFLICT, "교육 데이터가 변경됐습니다. 다시 조회해 주세요."),
+    EMPLOYMENT_CONFLICT(HttpStatus.CONFLICT, "취업 후기 데이터가 변경됐습니다. 다시 조회해 주세요."),
+    EDUCATION_RUNTIME_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "실습 실행 서버를 사용할 수 없습니다."),
     ATTACHMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "첨부파일을 찾을 수 없습니다."),
     INVALID_ATTACHMENT(HttpStatus.BAD_REQUEST, "첨부파일 요청이 올바르지 않습니다."),
     FILE_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "파일 업로드에 실패했습니다."),

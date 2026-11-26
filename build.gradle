@@ -84,6 +84,15 @@ tasks.named('test') {
 }
 
 // ===== Spotless 설정 =====
+tasks.register('educationPreviewClasspath') {
+    dependsOn testClasses
+    doLast {
+        def previewClasspath = sourceSets.test.runtimeClasspath.filter { !it.name.startsWith('spring-dotenv-') }
+        file('build/education-preview-classpath.txt').text = previewClasspath.asPath
+        file('build/education-preview.args').text = '-Djava.net.preferIPv4Stack=true\n-classpath\n"' + previewClasspath.asPath.replace('\\', '/') + '"\ncom.example.coalawebbackend.preview.EducationPreview\n'
+    }
+}
+
 spotless {
     java {
         target("**/*.java")

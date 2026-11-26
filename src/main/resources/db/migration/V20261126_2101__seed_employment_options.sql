@@ -1,0 +1,16 @@
+INSERT INTO employment_options(id,kind,label,sort_order,published,version) VALUES
+('industry-it','INDUSTRY','IT · 인터넷',10,true,0),
+('industry-finance','INDUSTRY','금융',20,true,0),
+('industry-manufacturing','INDUSTRY','제조 · 전자',30,true,0),
+('industry-public','INDUSTRY','공공 · 교육',40,true,0),
+('industry-commerce','INDUSTRY','유통 · 서비스',50,true,0),
+('industry-other','INDUSTRY','기타',100,true,0),
+('role-backend','ROLE','백엔드 개발',10,true,0),
+('role-frontend','ROLE','프론트엔드 개발',20,true,0),
+('role-mobile','ROLE','모바일 개발',30,true,0),
+('role-security','ROLE','정보보안',40,true,0),
+('role-data','ROLE','데이터 · AI',50,true,0),
+('role-infra','ROLE','인프라 · DevOps',60,true,0),
+('role-qa','ROLE','QA · 테스트',70,true,0),
+('role-product','ROLE','기획 · 디자인',80,true,0),
+('role-other','ROLE','기타',100,true,0);
