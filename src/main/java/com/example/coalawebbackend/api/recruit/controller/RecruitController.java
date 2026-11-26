@@ -10,6 +10,7 @@ import com.example.coalawebbackend.api.recruit.service.RecruitService;
 import com.example.coalawebbackend.domain.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -58,8 +59,12 @@ public class RecruitController {
 
     @GetMapping("/{recruitId}")
     @Operation(summary = "모집 공고 상세 조회", description = "모집 공고 상세를 조회하고 조회수를 증가시킵니다.")
-    public ResponseEntity<RecruitPostResponse> getRecruit(@PathVariable String recruitId) {
-        return ResponseEntity.ok(recruitService.getRecruit(recruitId));
+    public ResponseEntity<RecruitPostResponse> getRecruit(
+            @PathVariable String recruitId,
+            @AuthenticationPrincipal String userId,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity.ok(recruitService.getRecruit(recruitId, userId, request));
     }
 
     @PostMapping

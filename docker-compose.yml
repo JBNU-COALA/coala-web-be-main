@@ -7,6 +7,7 @@ services:
       - "8080:8080"
     volumes:
       - "${APP_STORAGE_HOST_PATH:-/home/ubuntu/coala-data/uploads}:/data/uploads"
+      - contest-data:/data/contest-info
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       DB_URL: ${DB_URL}
@@ -29,9 +30,72 @@ services:
       EMAIL_VERIFICATION_TTL_MINUTES: ${EMAIL_VERIFICATION_TTL_MINUTES:-10}
       APP_SEED_DEV_ACCOUNT_ENABLED: ${APP_SEED_DEV_ACCOUNT_ENABLED:-false}
       APP_STORAGE_ROOT_PATH: ${APP_STORAGE_ROOT_PATH:-/data/uploads}
+      JPU_API_KEY: ${JPU_API_KEY}
+      JPU_BASE_URL: https://share.jedutools.io/v1/llm
+      JPU_MODEL: ${JPU_MODEL:-auto}
+      HERMES_BASE_URL: http://hermes:8642/v1
+      HERMES_API_SERVER_KEY: ${HERMES_API_SERVER_KEY:-coala-hermes-internal}
+      APP_AI_CONTESTS_LATEST_PATH: /data/contest-info/latest.md
+      APP_AI_DISCOVERY_DIRECTORY: /data/contest-info
+      APP_VIEW_DEDUPLICATION_WINDOW: ${APP_VIEW_DEDUPLICATION_WINDOW:-PT30M}
     depends_on:
-      - redis
+      redis:
+        condition: service_started
+      contest-data-init:
+        condition: service_completed_successfully
     restart: always
+
+  searxng:
+    image: searxng/searxng:latest
+    container_name: coala-searxng
+    expose:
+      - "8080"
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-coala-private-search}
+    volumes:
+      - ./infra/searxng/settings.yml:/etc/searxng/settings.yml:ro
+    restart: unless-stopped
+
+  contest-data-init:
+    image: alpine:3.20
+    container_name: coala-contest-data-init
+    command: ["sh", "-c", "chown -R 1000:1000 /contest-data"]
+    volumes:
+      - contest-data:/contest-data
+    restart: "no"
+
+  hermes:
+    image: nousresearch/hermes-agent:latest
+    container_name: coala-hermes
+    command: ["gateway", "run"]
+    expose:
+      - "8642"
+    environment:
+      JPU_API_KEY: ${JPU_API_KEY}
+      SEARXNG_URL: http://searxng:8080
+      API_SERVER_HOST: 0.0.0.0
+      API_SERVER_PORT: 8642
+      API_SERVER_KEY: ${HERMES_API_SERVER_KEY:-coala-hermes-internal}
+      HERMES_UID: ${HERMES_UID:-1000}
+      HERMES_GID: ${HERMES_GID:-1000}
+      HERMES_WRITE_SAFE_ROOT: /opt/data:/contest-data
+      TZ: Asia/Seoul
+    volumes:
+      - hermes-data:/opt/data
+      - ./infra/hermes/config.yaml:/opt/data/config.yaml
+      - contest-data:/contest-data
+    depends_on:
+      searxng:
+        condition: service_started
+      contest-data-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8642/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
 
   redis:
     image: redis:7
@@ -51,3 +115,5 @@ services:
 
 volumes:
   redis-data:
+  hermes-data:
+  contest-data:

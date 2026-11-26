@@ -70,7 +70,9 @@ public interface PostControllerSpec {
             @Parameter(description = "게시글 ID", required = true)
             @PathVariable Long postId,
             @Parameter(hidden = true)
-            @AuthenticationPrincipal String userId
+            @AuthenticationPrincipal String userId,
+            @Parameter(hidden = true)
+            jakarta.servlet.http.HttpServletRequest request
     );
 
 

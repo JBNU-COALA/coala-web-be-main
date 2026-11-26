@@ -10,6 +10,7 @@ import com.example.coalawebbackend.api.recruit.dto.RecruitPostResponse;
 import com.example.coalawebbackend.api.recruit.dto.RecruitRoleResponse;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
+import com.example.coalawebbackend.common.view.ViewCountService;
 import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.recruit.entity.RecruitApplication;
 import com.example.coalawebbackend.domain.recruit.entity.RecruitBookmark;
@@ -22,6 +23,7 @@ import com.example.coalawebbackend.domain.recruit.repository.RecruitCommentRepos
 import com.example.coalawebbackend.domain.recruit.repository.RecruitPostRepository;
 import com.example.coalawebbackend.domain.user.entity.User;
 import com.example.coalawebbackend.domain.user.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -50,6 +52,7 @@ public class RecruitService {
     private final com.example.coalawebbackend.domain.moderation.service.SanctionPolicyService sanctions;
     private final NotificationService notificationService;
     private final com.example.coalawebbackend.domain.study.StudyGroupRepository studyGroupRepository;
+    private final ViewCountService viewCountService;
 
     public List<RecruitPostResponse> getRecruits(String category, String status, String query, String sort) {
         List<RecruitPost> recruits = StringUtils.hasText(category) && !"all".equalsIgnoreCase(category)
@@ -75,6 +78,21 @@ public class RecruitService {
     public RecruitPostResponse getRecruit(String recruitId) {
         RecruitPost recruit = getRecruitEntity(recruitId);
         recruit.increaseViews();
+        return toPostResponse(recruit);
+    }
+
+    @Transactional
+    public RecruitPostResponse getRecruit(
+            String recruitId,
+            String currentUserId,
+            HttpServletRequest request
+    ) {
+        RecruitPost recruit = getRecruitEntity(recruitId);
+        Long viewerId = parseUserId(currentUserId);
+        Long authorId = recruit.getAuthor() == null ? null : recruit.getAuthor().getId();
+        if (viewCountService.shouldCount("recruit", recruitId, authorId, viewerId, request)) {
+            recruit.increaseViews();
+        }
         return toPostResponse(recruit);
     }
 
@@ -434,6 +452,17 @@ public class RecruitService {
             return normalized;
         }
         return fallback;
+    }
+
+    private Long parseUserId(String userId) {
+        if (!StringUtils.hasText(userId)) {
+            return null;
+        }
+        try {
+            return Long.parseLong(userId);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     private void assertCanWrite(User actor) {

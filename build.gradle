@@ -25,6 +25,12 @@ repositories {
     mavenCentral()
 }
 
+dependencyManagement {
+    imports {
+        mavenBom 'org.springframework.ai:spring-ai-bom:2.0.3'
+    }
+}
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-web'
@@ -33,6 +39,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-mail'
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     implementation 'org.flywaydb:flyway-database-postgresql'
+
+    // AI (JPUShare exposes an OpenAI-compatible Chat Completions API)
+    implementation 'org.springframework.ai:spring-ai-starter-model-openai'
 
     // redis
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'

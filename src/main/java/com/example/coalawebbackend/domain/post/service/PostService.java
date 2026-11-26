@@ -8,6 +8,7 @@ import com.example.coalawebbackend.api.post.dto.PostRequest;
 import com.example.coalawebbackend.api.post.dto.UpdatePostResponse;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
+import com.example.coalawebbackend.common.view.ViewCountService;
 import com.example.coalawebbackend.domain.anonymous.service.AnonymousProfileService;
 import com.example.coalawebbackend.domain.attachment.service.AttachmentService;
 import com.example.coalawebbackend.domain.board.entity.Board;
@@ -25,6 +26,7 @@ import com.example.coalawebbackend.domain.post.repository.PostRepository;
 import com.example.coalawebbackend.domain.postlike.repository.PostLikeRepository;
 import com.example.coalawebbackend.domain.user.entity.User;
 import com.example.coalawebbackend.infra.storage.MarkdownArchiveService;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -44,6 +46,7 @@ public class PostService {
     private final AttachmentService attachmentService;
     private final MarkdownArchiveService markdownArchiveService;
     private final AnonymousProfileService anonymousProfileService;
+    private final ViewCountService viewCountService;
 
     @Transactional
     public CreatePostResponse createPost(User user, Long boardId, PostRequest request) {
@@ -87,15 +90,40 @@ public class PostService {
 
     @Transactional
     public PostDetailResponse getPostDetail(Long boardId, Long postId, Long currentUserId) {
+        return getPostDetail(boardId, postId, currentUserId, null, true);
+    }
+
+    @Transactional
+    public PostDetailResponse getPostDetail(
+            Long boardId,
+            Long postId,
+            Long currentUserId,
+            HttpServletRequest request
+    ) {
+        return getPostDetail(boardId, postId, currentUserId, request, false);
+    }
+
+    private PostDetailResponse getPostDetail(
+            Long boardId,
+            Long postId,
+            Long currentUserId,
+            HttpServletRequest request,
+            boolean legacyUnconditionalCount
+    ) {
         Post post = postRepository.findByPostIdAndStatus(postId, PostStatus.ACTIVE)
                 .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
         if (!post.getBoard().getBoardId().equals(boardId)) {
             throw new CustomException(ErrorCode.POST_NOT_FOUND);
         }
-        postRepository.increaseViewCount(postId);
-        Post updatedPost = postRepository.findById(postId)
-                .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
-        return toPostDetailResponse(updatedPost, currentUserId);
+        Long authorId = post.getUser() == null ? null : post.getUser().getId();
+        boolean countView = legacyUnconditionalCount || viewCountService.shouldCount(
+                "post", postId.toString(), authorId, currentUserId, request);
+        if (countView) {
+            postRepository.increaseViewCount(postId);
+            post = postRepository.findById(postId)
+                    .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
+        }
+        return toPostDetailResponse(post, currentUserId);
     }
 
     @Transactional

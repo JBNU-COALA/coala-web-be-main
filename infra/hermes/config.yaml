@@ -1,0 +1,47 @@
+timezone: Asia/Seoul
+
+model:
+  provider: custom:jpushare
+  default: qwen3.8-27b
+  api_mode: chat_completions
+
+providers:
+  jpushare:
+    name: JPUShare
+    api: https://share.jedutools.io/v1/llm
+    key_env: JPU_API_KEY
+    transport: chat_completions
+    default_model: qwen3.8-27b
+    discover_models: true
+    models:
+      - auto
+      - deepseek-v4-flash
+      - gemma-4-31b
+      - qwen3.6-35b-a3b
+      - qwen3.8-27b
+      - qwen3.8-flash-next
+    extra_body:
+      chat_template_kwargs:
+        enable_thinking: false
+
+web:
+  search_backend: searxng
+  extract_backend: firecrawl
+  extract_char_limit: 3500
+
+platform_toolsets:
+  api_server:
+    - web
+    - file
+  cron:
+    - web
+    - file
+
+agent:
+  max_turns: 14
+  reasoning_effort: none
+
+cron:
+  max_parallel_jobs: 1
+
+_config_version: 54

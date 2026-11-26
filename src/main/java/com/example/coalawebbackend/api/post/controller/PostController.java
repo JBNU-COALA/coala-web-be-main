@@ -59,11 +59,12 @@ public class PostController implements PostControllerSpec {
     public ResponseEntity<PostDetailResponse> getPostDetail(
             @PathVariable Long boardId,
             @PathVariable Long postId,
-            @AuthenticationPrincipal String userId
+            @AuthenticationPrincipal String userId,
+            HttpServletRequest request
     ) {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(postFacade.getPostDetail(boardId, postId, userId));
+                .body(postFacade.getPostDetail(boardId, postId, userId, request));
     }
 
     @PatchMapping("/posts/{postId}")

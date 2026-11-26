@@ -32,12 +32,13 @@ jobs:
           REDIS_PORT: ${{ secrets.REDIS_PORT }}
           REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
           GITHUB_API_TOKEN: ${{ secrets.GITHUB_API_TOKEN }}
+          JPU_API_KEY: ${{ secrets.JPU_API_KEY }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USERNAME }}
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.SERVER_PORT }}
-          envs: RESET_DATABASE_ON_DEPLOY,DB_URL,DB_USERNAME,DB_PASSWORD,JWT_SECRET,APP_CORS_ALLOWED_ORIGINS,SWAGGER_ENABLED,REDIS_URL,REDIS_PORT,REDIS_PASSWORD,GITHUB_API_TOKEN
+          envs: RESET_DATABASE_ON_DEPLOY,DB_URL,DB_USERNAME,DB_PASSWORD,JWT_SECRET,APP_CORS_ALLOWED_ORIGINS,SWAGGER_ENABLED,REDIS_URL,REDIS_PORT,REDIS_PASSWORD,GITHUB_API_TOKEN,JPU_API_KEY
           script: |
             set -euo pipefail
             cd /home/ubuntu/coala-web-be-main
@@ -61,6 +62,7 @@ jobs:
               REDIS_PORT="${REDIS_PORT:-$(read_env_value REDIS_PORT)}"
               REDIS_PASSWORD="${REDIS_PASSWORD:-$(read_env_value REDIS_PASSWORD)}"
               GITHUB_API_TOKEN="${GITHUB_API_TOKEN:-$(read_env_value GITHUB_API_TOKEN)}"
+              JPU_API_KEY="${JPU_API_KEY:-$(read_env_value JPU_API_KEY)}"
 
               umask 077
               cat > .env <<EOF
@@ -76,6 +78,7 @@ jobs:
             REDIS_PASSWORD=${REDIS_PASSWORD:-}
             GITHUB_API_BASE_URL=https://api.github.com
             GITHUB_API_TOKEN=${GITHUB_API_TOKEN:-}
+            JPU_API_KEY=${JPU_API_KEY:-}
             EOF
             fi
 
@@ -83,13 +86,14 @@ jobs:
               DB_URL="${DB_URL:-$(read_env_value DB_URL)}"
               DB_USERNAME="${DB_USERNAME:-$(read_env_value DB_USERNAME)}"
               DB_PASSWORD="${DB_PASSWORD:-$(read_env_value DB_PASSWORD)}"
+              JPU_API_KEY="${JPU_API_KEY:-$(read_env_value JPU_API_KEY)}"
               JWT_SECRET="${JWT_SECRET:-$(read_env_value JWT_SECRET)}"
               APP_CORS_ALLOWED_ORIGINS="${APP_CORS_ALLOWED_ORIGINS:-$(read_env_value APP_CORS_ALLOWED_ORIGINS)}"
               APP_CORS_ALLOWED_ORIGINS="${APP_CORS_ALLOWED_ORIGINS:-https://coala.jbnu.ac.kr,http://coala.jbnu.ac.kr,http://localhost:3000,http://127.0.0.1:3000}"
               REDIS_URL="${REDIS_URL:-$(read_env_value REDIS_URL)}"
               REDIS_PORT="${REDIS_PORT:-$(read_env_value REDIS_PORT)}"
               REDIS_PASSWORD="${REDIS_PASSWORD:-$(read_env_value REDIS_PASSWORD)}"
-              export DB_URL DB_USERNAME DB_PASSWORD JWT_SECRET APP_CORS_ALLOWED_ORIGINS REDIS_URL REDIS_PORT REDIS_PASSWORD
+              export DB_URL DB_USERNAME DB_PASSWORD JWT_SECRET APP_CORS_ALLOWED_ORIGINS REDIS_URL REDIS_PORT REDIS_PASSWORD JPU_API_KEY
             }
 
             require_runtime_env() {
@@ -176,3 +180,5 @@ jobs:
             else
               deploy_with_compose "docker-compose"
             fi
+
+            ./scripts/setup-hermes-contest-cron.sh

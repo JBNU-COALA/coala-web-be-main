@@ -6,6 +6,7 @@ import com.example.coalawebbackend.api.infolike.dto.InfoArticleLikeResponse;
 import com.example.coalawebbackend.api.notification.service.NotificationService;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
+import com.example.coalawebbackend.common.view.ViewCountService;
 import com.example.coalawebbackend.domain.attachment.entity.Attachment;
 import com.example.coalawebbackend.domain.attachment.service.AttachmentService;
 import com.example.coalawebbackend.domain.info.entity.InfoArticle;
@@ -19,6 +20,7 @@ import com.example.coalawebbackend.domain.moderation.service.ContentSafetyServic
 import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.user.entity.User;
 import com.example.coalawebbackend.infra.storage.MarkdownArchiveService;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -45,6 +47,7 @@ public class InfoArticleService {
     private final NotificationService notificationService;
     private final AttachmentService attachmentService;
     private final MarkdownArchiveService markdownArchiveService;
+    private final ViewCountService viewCountService;
 
     public List<InfoArticleResponse> getArticles(String filter, String query) {
         return getArticles(filter, query, null);
@@ -74,6 +77,21 @@ public class InfoArticleService {
         InfoArticle article = getArticleEntity(articleId);
         article.increaseViewCount();
         return toResponse(article, parseUserId(currentUserId));
+    }
+
+    @Transactional
+    public InfoArticleResponse getArticle(
+            Long articleId,
+            String currentUserId,
+            HttpServletRequest request
+    ) {
+        InfoArticle article = getArticleEntity(articleId);
+        Long viewerId = parseUserId(currentUserId);
+        Long authorId = article.getAuthor() == null ? null : article.getAuthor().getId();
+        if (viewCountService.shouldCount("info", articleId.toString(), authorId, viewerId, request)) {
+            article.increaseViewCount();
+        }
+        return toResponse(article, viewerId);
     }
 
     @Transactional

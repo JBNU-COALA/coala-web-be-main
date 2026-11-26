@@ -7,6 +7,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
 import com.example.coalawebbackend.api.post.dto.CreatePostResponse;
@@ -16,6 +17,7 @@ import com.example.coalawebbackend.api.post.dto.PostRequest;
 import com.example.coalawebbackend.api.post.dto.UpdatePostResponse;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
+import com.example.coalawebbackend.common.view.ViewCountService;
 import com.example.coalawebbackend.domain.attachment.service.AttachmentService;
 import com.example.coalawebbackend.domain.board.entity.Board;
 import com.example.coalawebbackend.domain.board.service.BoardService;
@@ -72,6 +74,9 @@ class PostServiceTest {
 
     @Mock
     private MarkdownArchiveService markdownArchiveService;
+
+    @Mock
+    private ViewCountService viewCountService;
 
     @Test
     @DisplayName("게시글 생성 성공")
@@ -145,6 +150,30 @@ class PostServiceTest {
 
         // then
         assertThat(response).isNotNull();
+    }
+
+    @Test
+    @DisplayName("작성자의 게시글 상세 조회는 조회수를 증가시키지 않음")
+    void getPostDetail_doesNotCountAuthorView() {
+        Long boardId = 1L;
+        Long postId = 2L;
+        Long authorId = 7L;
+        Board board = mock(Board.class);
+        User author = mock(User.class);
+        Post post = mock(Post.class);
+
+        given(board.getBoardId()).willReturn(boardId);
+        given(author.getId()).willReturn(authorId);
+        given(post.getPostId()).willReturn(postId);
+        given(post.getBoard()).willReturn(board);
+        given(post.getUser()).willReturn(author);
+        given(postRepository.findByPostIdAndStatus(postId, PostStatus.ACTIVE)).willReturn(Optional.of(post));
+        given(viewCountService.shouldCount("post", "2", authorId, authorId, null)).willReturn(false);
+
+        PostDetailResponse response = postService.getPostDetail(boardId, postId, authorId, null);
+
+        assertThat(response).isNotNull();
+        then(postRepository).should(never()).increaseViewCount(postId);
     }
 
     @Test

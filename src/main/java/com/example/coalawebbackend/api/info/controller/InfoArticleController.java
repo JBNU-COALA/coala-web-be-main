@@ -7,6 +7,7 @@ import com.example.coalawebbackend.api.infolike.dto.InfoArticleLikeResponse;
 import com.example.coalawebbackend.domain.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -46,9 +47,10 @@ public class InfoArticleController {
     @Operation(summary = "정보공유 상세 조회", description = "정보공유 글 상세를 조회하고 조회수를 증가시킵니다.")
     public ResponseEntity<InfoArticleResponse> getArticle(
             @AuthenticationPrincipal String userId,
-            @PathVariable Long articleId
+            @PathVariable Long articleId,
+            HttpServletRequest request
     ) {
-        return ResponseEntity.ok(infoArticleService.getArticle(articleId, userId));
+        return ResponseEntity.ok(infoArticleService.getArticle(articleId, userId, request));
     }
 
     @PostMapping
