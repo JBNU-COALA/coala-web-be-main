@@ -21,6 +21,7 @@ public class EmploymentService {
     private final PermissionService permissions;
     private final SanctionPolicyService sanctions;
     private final Validator validator;
+    private final AdminAuditService audit;
 
     public Map<String, Object> options(boolean admin, User actor) {
         if (admin) permissions.assertModerator(actor);
@@ -64,10 +65,11 @@ public class EmploymentService {
         row.update(company, option(input.industryId(), "INDUSTRY", row.getIndustry()), option(input.roleId(), "ROLE", row.getRole()),
                 input.outcome(), input.stage(), input.recruitmentYear(), input.title().trim(), input.content().trim());
         reviews.saveAndFlush(row);
+        if (permissions.canModerate(actor)) audit.operation(actor, com.example.coalawebbackend.domain.moderation.entity.AdminAuditTargetType.EMPLOYMENT, com.example.coalawebbackend.domain.moderation.entity.AdminActionType.UPDATE_EMPLOYMENT, "review:" + row.getId());
         return view(row, actor, true);
     }
     @Transactional
-    public void delete(long id, User actor) { var row = find(id); manage(actor, row); reviews.delete(row); }
+    public void delete(long id, User actor) { var row = find(id); manage(actor, row); reviews.delete(row); if (permissions.canModerate(actor)) audit.operation(actor, com.example.coalawebbackend.domain.moderation.entity.AdminAuditTargetType.EMPLOYMENT, com.example.coalawebbackend.domain.moderation.entity.AdminActionType.DELETE_EMPLOYMENT, "review:" + id); }
 
     @Transactional
     public Map<String, Object> saveOption(String id, EmploymentDtos.OptionInput input, User actor) {
@@ -78,6 +80,7 @@ public class EmploymentService {
         require(row.getKind().equals(input.kind()));
         if (row.getVersion() != null && !row.getVersion().equals(input.version())) throw new CustomException(ErrorCode.EMPLOYMENT_CONFLICT);
         row.update(input.label().trim(), input.sortOrder(), input.published()); options.saveAndFlush(row);
+        audit.operation(actor, com.example.coalawebbackend.domain.moderation.entity.AdminAuditTargetType.EMPLOYMENT, com.example.coalawebbackend.domain.moderation.entity.AdminActionType.UPDATE_EMPLOYMENT_OPTION, id);
         return Map.of("id", id, "version", row.getVersion());
     }
     private EmploymentOption option(String id, String kind, EmploymentOption current) {

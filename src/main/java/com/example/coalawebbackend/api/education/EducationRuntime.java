@@ -29,6 +29,7 @@ public class EducationRuntime {
         catch (RuntimeException error) { throw unavailable(); }
     }
     public byte[] file(String challengeId, String name) { return send("file", 0, challengeId, Map.of("name", name)); }
+    public boolean configured() { return !url.isBlank() && key.length() >= 32; }
     private byte[] send(String operation, long userId, String challengeId, Map<String, Object> extra) {
         if (url.isBlank() || key.length() < 32) throw unavailable();
         try {
@@ -42,7 +43,7 @@ public class EducationRuntime {
             mac.update((timestamp + "\n" + nonce + "\n").getBytes(StandardCharsets.UTF_8));
             String signature = HexFormat.of().formatHex(mac.doFinal(body));
             var request = HttpRequest.newBuilder(URI.create(url.replaceAll("/+$", "") + "/coala/runtime"))
-                    .timeout(Duration.ofSeconds(120)).header("Content-Type", "application/json")
+                    .timeout(Duration.ofSeconds("health".equals(operation) ? 5 : 120)).header("Content-Type", "application/json")
                     .header("X-Coala-Time", timestamp).header("X-Coala-Nonce", nonce)
                     .header("X-Coala-Signature", signature).POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
             var response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());

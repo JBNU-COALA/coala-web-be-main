@@ -47,6 +47,7 @@ public enum ErrorCode implements BaseCode {
 
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "리소스를 찾을 수 없습니다."),
     EDUCATION_CONFLICT(HttpStatus.CONFLICT, "교육 데이터가 변경됐습니다. 다시 조회해 주세요."),
+    EDUCATION_SEED_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "기본 교육팩을 사용할 수 없습니다. 서버 설정을 확인해 주세요."),
     EMPLOYMENT_CONFLICT(HttpStatus.CONFLICT, "취업 후기 데이터가 변경됐습니다. 다시 조회해 주세요."),
     EDUCATION_RUNTIME_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "실습 실행 서버를 사용할 수 없습니다."),
     ATTACHMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "첨부파일을 찾을 수 없습니다."),

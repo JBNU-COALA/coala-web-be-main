@@ -33,12 +33,13 @@ jobs:
           REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
           GITHUB_API_TOKEN: ${{ secrets.GITHUB_API_TOKEN }}
           JPU_API_KEY: ${{ secrets.JPU_API_KEY }}
+          APP_EDUCATION_SEED_KEY: ${{ secrets.APP_EDUCATION_SEED_KEY }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USERNAME }}
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.SERVER_PORT }}
-          envs: RESET_DATABASE_ON_DEPLOY,DB_URL,DB_USERNAME,DB_PASSWORD,JWT_SECRET,APP_CORS_ALLOWED_ORIGINS,SWAGGER_ENABLED,REDIS_URL,REDIS_PORT,REDIS_PASSWORD,GITHUB_API_TOKEN,JPU_API_KEY
+          envs: RESET_DATABASE_ON_DEPLOY,DB_URL,DB_USERNAME,DB_PASSWORD,JWT_SECRET,APP_CORS_ALLOWED_ORIGINS,SWAGGER_ENABLED,REDIS_URL,REDIS_PORT,REDIS_PASSWORD,GITHUB_API_TOKEN,JPU_API_KEY,APP_EDUCATION_SEED_KEY
           script: |
             set -euo pipefail
             cd /home/ubuntu/coala-web-be-main
@@ -63,6 +64,9 @@ jobs:
               REDIS_PASSWORD="${REDIS_PASSWORD:-$(read_env_value REDIS_PASSWORD)}"
               GITHUB_API_TOKEN="${GITHUB_API_TOKEN:-$(read_env_value GITHUB_API_TOKEN)}"
               JPU_API_KEY="${JPU_API_KEY:-$(read_env_value JPU_API_KEY)}"
+              APP_EDUCATION_SEED_KEY="${APP_EDUCATION_SEED_KEY:-$(read_env_value APP_EDUCATION_SEED_KEY)}"
+              APP_EDUCATION_RUNTIME_URL="$(read_env_value APP_EDUCATION_RUNTIME_URL)"
+              APP_EDUCATION_RUNTIME_KEY="$(read_env_value APP_EDUCATION_RUNTIME_KEY)"
 
               umask 077
               cat > .env <<EOF
@@ -79,10 +83,18 @@ jobs:
             GITHUB_API_BASE_URL=https://api.github.com
             GITHUB_API_TOKEN=${GITHUB_API_TOKEN:-}
             JPU_API_KEY=${JPU_API_KEY:-}
+            APP_EDUCATION_SEED_KEY=${APP_EDUCATION_SEED_KEY:-}
+            APP_EDUCATION_RUNTIME_URL=${APP_EDUCATION_RUNTIME_URL:-}
+            APP_EDUCATION_RUNTIME_KEY=${APP_EDUCATION_RUNTIME_KEY:-}
             EOF
             fi
 
             load_runtime_env() {
+              APP_EDUCATION_SEED_KEY="${APP_EDUCATION_SEED_KEY:-$(read_env_value APP_EDUCATION_SEED_KEY)}"
+              APP_EDUCATION_RUNTIME_URL="${APP_EDUCATION_RUNTIME_URL:-$(read_env_value APP_EDUCATION_RUNTIME_URL)}"
+              APP_EDUCATION_RUNTIME_KEY="${APP_EDUCATION_RUNTIME_KEY:-$(read_env_value APP_EDUCATION_RUNTIME_KEY)}"
+              export APP_EDUCATION_SEED_KEY APP_EDUCATION_RUNTIME_URL APP_EDUCATION_RUNTIME_KEY
+              if [ -n "${APP_EDUCATION_SEED_KEY:-}" ]; then export APP_EDUCATION_INSTALL_ON_STARTUP=true; fi
               DB_URL="${DB_URL:-$(read_env_value DB_URL)}"
               DB_USERNAME="${DB_USERNAME:-$(read_env_value DB_USERNAME)}"
               DB_PASSWORD="${DB_PASSWORD:-$(read_env_value DB_PASSWORD)}"

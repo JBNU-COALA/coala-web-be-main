@@ -20,6 +20,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -27,6 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class EducationIntegrationTest {
     @Autowired EducationCatalogService catalog;
     @Autowired EducationLearningService learning;
+    @Autowired EducationSeedService seed;
     @Autowired EducationSubjectRepository subjects;
     @Autowired EducationCourseRepository courses;
     @Autowired EducationChallengeRepository challenges;
@@ -34,6 +38,7 @@ class EducationIntegrationTest {
     @Autowired EducationSolveRepository solves;
     @Autowired EducationProgressRepository progress;
     @Autowired EducationInstanceRepository instances;
+    @Autowired EducationAssetRepository assets;
     @Autowired UserRepository users;
     @Autowired MockMvc mvc;
     @Autowired JwtTokenProvider tokens;
@@ -41,9 +46,12 @@ class EducationIntegrationTest {
     @MockitoBean EducationRuntime runtime;
     private final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
     User admin, learner, other;
+    @DynamicPropertySource static void seedProperties(DynamicPropertyRegistry registry) {
+        registry.add("app.education.seed-key", () -> { try { return Files.readString(Path.of("build/education-seed-key.txt")).trim(); } catch (Exception error) { return ""; } });
+    }
 
     @BeforeEach void setup() {
-        submissions.deleteAll(); solves.deleteAll(); progress.deleteAll(); instances.deleteAll();
+        submissions.deleteAll(); solves.deleteAll(); progress.deleteAll(); instances.deleteAll(); assets.deleteAll();
         courses.deleteAll(); challenges.deleteAll(); subjects.deleteAll();
         admin = user(UserRole.STAFF, true); learner = user(UserRole.USER, true); other = user(UserRole.USER, true);
         catalog.saveSubject("hacking", subject("hacking", "해킹", null), admin);
@@ -187,5 +195,43 @@ class EducationIntegrationTest {
         assertThat(courses.findById("hacking-first-year").orElseThrow().getContent()).isNotBlank();
         assertThat(catalog.curriculum(null).get("tracks")).asList().hasSize(6);
         assertThat(catalog.importBundle(bundle, admin).get("coursesCreated")).isEqualTo(0);
+    }
+    @Test void installsTheEncryptedReleaseIncluding104RealAttachmentsAndPreservesExistingChanges() throws Exception {
+        Assumptions.assumeTrue(Files.isRegularFile(Path.of("build/education-seed-key.txt")));
+        assertThat(seed.status(admin).get("missingChallenges")).isEqualTo(120L);
+        var result = seed.install(admin);
+        assertThat(result.get("challengesCreated")).isEqualTo(120);
+        assertThat(result.get("assetsCreated")).isEqualTo(104);
+        assertThat(assets.count()).isEqualTo(104);
+        assertThat(seed.status(admin).get("missingChallenges")).isEqualTo(0L);
+        assertThat(seed.status(admin).get("missingAssets")).isEqualTo(0L);
+        var course = courses.findById("hacking-first-year").orElseThrow();
+        learning.updateProgress(course.getId(), "w01", true, learner);
+        var challenge = challenges.findById("welcome").orElseThrow();
+        challenge.update("Edited by administrator", challenge.getCategory(), challenge.getDifficulty(), challenge.getPoints(), challenge.getChallengeType(), challenge.getDetailsJson(), challenge.getAnswerHash(), false);
+        challenges.saveAndFlush(challenge);
+        assertThat(seed.install(admin).get("challengesCreated")).isEqualTo(0);
+        assertThat(challenges.findById("welcome").orElseThrow().getTitle()).isEqualTo("Edited by administrator");
+        assertThat(progress.count()).isEqualTo(1);
+        var downloadable = assets.findAll().stream().filter(row -> !row.getChallenge().getId().equals("welcome")).findFirst().orElseThrow();
+        assertThat(learning.file(downloadable.getChallenge().getId(), downloadable.getName())).isEqualTo(downloadable.getContents());
+        verifyNoInteractions(runtime);
+        assertThat(mapper.writeValueAsString(seed.status(admin))).doesNotContain("answer", "contents", "nonce");
+        assertThatThrownBy(() -> seed.install(learner)).isInstanceOf(CustomException.class);
+    }
+    @Test void moderatorCanUploadChallengeFilesButUsersAndUnsafePathsAreRejected() throws Exception {
+        catalog.saveChallenge("test-one", challenge("test-one", false, true), admin);
+        long version = challenges.findById("test-one").orElseThrow().getVersion();
+        var file = new MockMultipartFile("file", "task.txt", "text/plain", "public educational attachment".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        mvc.perform(multipart("/api/admin/education/challenges/test-one/files").file(file).param("name", "files/extra.txt").param("version", String.valueOf(version))
+                .header("Authorization", "Bearer " + token(learner))).andExpect(status().isForbidden());
+        mvc.perform(multipart("/api/admin/education/challenges/test-one/files").file(file).param("name", "../bad.txt").param("version", String.valueOf(version))
+                .header("Authorization", "Bearer " + token(admin))).andExpect(status().isBadRequest());
+        mvc.perform(multipart("/api/admin/education/challenges/test-one/files").file(file).param("name", "files/extra.txt").param("version", String.valueOf(version))
+                .header("Authorization", "Bearer " + token(admin))).andExpect(status().isOk());
+        assertThat(learning.file("test-one", "files/extra.txt")).isEqualTo(file.getBytes());
+        mvc.perform(get("/api/admin/operations").header("Authorization", "Bearer " + token(learner))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/operations").header("Authorization", "Bearer " + token(admin))).andExpect(status().isOk()).andExpect(jsonPath("$.counts.assets").value(1));
+        mvc.perform(get("/api/admin/education/learners").header("Authorization", "Bearer " + token(learner))).andExpect(status().isForbidden());
     }
 }

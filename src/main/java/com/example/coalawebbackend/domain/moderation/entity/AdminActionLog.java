@@ -38,7 +38,7 @@ public class AdminActionLog extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "target_type", nullable = false, length = 20)
-    private ModerationTargetType targetType;
+    private AdminAuditTargetType targetType;
 
     @Column(name = "target_id", nullable = false)
     private Long targetId;

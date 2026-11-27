@@ -23,6 +23,7 @@ public class EducationLearningService {
     private final EducationSolveRepository solves;
     private final EducationProgressRepository progress;
     private final EducationInstanceRepository instances;
+    private final EducationAssetRepository assets;
     private final SanctionPolicyService sanctions;
     private final PasswordEncoder passwords;
     private final EducationRuntime runtime;
@@ -127,6 +128,6 @@ public class EducationLearningService {
         var challenge = catalog.challengeEntity(id, false);
         Object files = json.object(challenge.getDetailsJson()).get("files");
         require(files instanceof List<?> list && list.stream().anyMatch(item -> item instanceof Map<?, ?> file && name.equals(file.get("name"))));
-        return runtime.file(id, name);
+        return assets.findByChallenge_IdAndName(id, name).map(EducationAsset::getContents).orElseGet(() -> runtime.file(id, name));
     }
 }

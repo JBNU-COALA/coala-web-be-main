@@ -89,6 +89,8 @@ class Bridge(BaseHTTPRequestHandler):
             if not self.authorize(body):
                 return self.reply(403, {"error": "invalid signature"})
             request = json.loads(body)
+            if request.get("operation") == "health":
+                return self.reply(200, {"ok": True, "dry_run": getattr(self.engine, "docker", None) is None, "challenges": len(self.challenges)})
             challenge = self.challenges.get(request.get("challengeId"))
             if challenge is None:
                 return self.reply(404, {"error": "challenge not found"})

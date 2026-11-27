@@ -2,14 +2,14 @@ package com.example.coalawebbackend.api.admin.dto;
 
 import com.example.coalawebbackend.domain.moderation.entity.AdminActionLog;
 import com.example.coalawebbackend.domain.moderation.entity.AdminActionType;
-import com.example.coalawebbackend.domain.moderation.entity.ModerationTargetType;
+import com.example.coalawebbackend.domain.moderation.entity.AdminAuditTargetType;
 import java.time.LocalDateTime;
 
 public record AdminActionLogResponse(
         Long id,
         Long adminId,
         String adminName,
-        ModerationTargetType targetType,
+        AdminAuditTargetType targetType,
         Long targetId,
         AdminActionType action,
         String reason,

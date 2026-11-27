@@ -104,7 +104,10 @@ public class EducationCatalogService {
 
     @Transactional
     public Map<String, Object> saveSubject(String id, EducationDtos.SubjectInput input, User actor) {
-        manage(actor); valid(input); require(id.equals(input.id()));
+        manage(actor); return writeSubject(id, input);
+    }
+    private Map<String, Object> writeSubject(String id, EducationDtos.SubjectInput input) {
+        valid(input); require(id.equals(input.id()));
         var row = subjects.findById(id).orElseGet(() -> new EducationSubject(id));
         version(row.getVersion(), input.version());
         row.update(input.name().trim(), input.topics().trim(), input.sortOrder(), input.published());
@@ -114,7 +117,10 @@ public class EducationCatalogService {
 
     @Transactional
     public Map<String, Object> saveChallenge(String id, EducationDtos.ChallengeInput input, User actor) {
-        manage(actor); valid(input);
+        manage(actor); return writeChallenge(id, input);
+    }
+    private Map<String, Object> writeChallenge(String id, EducationDtos.ChallengeInput input) {
+        valid(input);
         var data = input.challenge(); require(id.equals(data.id()));
         var row = challenges.findById(id).orElseGet(() -> new EducationChallenge(id));
         version(row.getVersion(), input.version());
@@ -134,7 +140,10 @@ public class EducationCatalogService {
 
     @Transactional
     public Map<String, Object> saveCourse(String id, EducationDtos.CourseInput input, User actor) {
-        manage(actor); valid(input); require(id.equals(input.id()));
+        manage(actor); return writeCourse(id, input);
+    }
+    private Map<String, Object> writeCourse(String id, EducationDtos.CourseInput input) {
+        valid(input); require(id.equals(input.id()));
         var parent = subject(input.subjectId(), true);
         var row = courses.findById(id).orElseGet(() -> new EducationCourse(id));
         version(row.getVersion(), input.version());
@@ -153,15 +162,19 @@ public class EducationCatalogService {
 
     @Transactional
     public Map<String, Object> importBundle(EducationDtos.ImportBundle bundle, User actor) {
-        manage(actor); valid(bundle);
+        manage(actor); return createMissing(bundle);
+    }
+    @Transactional
+    Map<String, Object> createMissing(EducationDtos.ImportBundle bundle) {
+        valid(bundle);
         require(bundle.subjects().stream().map(EducationDtos.SubjectInput::id).distinct().count() == bundle.subjects().size());
         require(bundle.challenges().stream().map(item -> item.challenge().id()).distinct().count() == bundle.challenges().size());
         require(bundle.courses().stream().map(EducationDtos.CourseInput::id).distinct().count() == bundle.courses().size());
         int subjectCount = 0, challengeCount = 0, courseCount = 0;
         // Create-only imports never overwrite live edits, scores or learner progress.
-        for (var input : bundle.subjects()) if (!subjects.existsById(input.id())) { saveSubject(input.id(), input, actor); subjectCount++; }
-        for (var input : bundle.challenges()) if (!challenges.existsById(input.challenge().id())) { saveChallenge(input.challenge().id(), input, actor); challengeCount++; }
-        for (var input : bundle.courses()) if (!courses.existsById(input.id())) { saveCourse(input.id(), input, actor); courseCount++; }
+        for (var input : bundle.subjects()) if (!subjects.existsById(input.id())) { writeSubject(input.id(), input); subjectCount++; }
+        for (var input : bundle.challenges()) if (!challenges.existsById(input.challenge().id())) { writeChallenge(input.challenge().id(), input); challengeCount++; }
+        for (var input : bundle.courses()) if (!courses.existsById(input.id())) { writeCourse(input.id(), input); courseCount++; }
         return map("subjectsCreated", subjectCount, "challengesCreated", challengeCount, "coursesCreated", courseCount,
                 "skipped", bundle.subjects().size() + bundle.challenges().size() + bundle.courses().size() - subjectCount - challengeCount - courseCount);
     }

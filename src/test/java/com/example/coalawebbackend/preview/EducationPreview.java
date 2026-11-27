@@ -24,11 +24,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 /** Explicit local-only launcher. Never included in the production jar. */
 public class EducationPreview {
     public static void main(String[] args) throws Exception {
+        Path seedKey = Path.of("build/education-seed-key.txt");
+        if (Files.isRegularFile(seedKey)) System.setProperty("app.education.seed-key", Files.readString(seedKey).trim());
         String secret = UUID.randomUUID().toString() + UUID.randomUUID();
         var context = new SpringApplicationBuilder(CoalaWebBackendApplication.class, PreviewConfiguration.class).run(
                 "--spring.config.location=classpath:/application-test.properties",
                 "--spring.config.additional-location=",
-                "--spring.datasource.url=jdbc:h2:file:./build/education-preview-db;MODE=PostgreSQL;DB_CLOSE_ON_EXIT=FALSE",
+                "--spring.datasource.url=jdbc:h2:file:./build/admin-operations-preview-db;MODE=PostgreSQL;DB_CLOSE_ON_EXIT=FALSE",
                 "--spring.jpa.hibernate.ddl-auto=update", "--spring.flyway.enabled=false",
                 "--server.address=127.0.0.1", "--server.port=8080", "--jwt.secret=" + secret,
                 "--jwt.access-token-expiration=7200000", "--jwt.refresh-token-expiration=14400000",

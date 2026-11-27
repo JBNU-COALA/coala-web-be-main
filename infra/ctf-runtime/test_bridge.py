@@ -72,6 +72,13 @@ class BridgeTest(unittest.TestCase):
         self.handler.do_POST()
         self.handler.reply.assert_called_once_with(403, {"error": "invalid signature"})
         self.handler.participant.assert_not_called()
+    def test_health_requires_signature_and_returns_no_runtime_secrets(self):
+        self.handler.challenges = {"test": object()}
+        self.handler.engine.docker = None
+        self.signed({"operation": "health"})
+        self.handler.do_POST()
+        self.handler.reply.assert_called_once_with(200, {"ok": True, "dry_run": True, "challenges": 1})
+        self.handler.participant.assert_not_called()
 
     def test_errors_return_no_traceback_or_private_diagnostics(self):
         challenge = SimpleNamespace(id="web-test", is_dynamic=True)
