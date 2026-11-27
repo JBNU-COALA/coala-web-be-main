@@ -42,6 +42,8 @@ public class InfoDiscoveryImportService {
     private static final long MAX_DISCOVERY_FILE_SIZE = 2 * 1024 * 1024;
     private static final Set<String> LAB_TAGS = Set.of("연구실", "논문", "연구소식");
     private static final Set<String> RESOURCE_TAGS = Set.of("개발자료", "교육", "행사", "장학", "취업");
+    private static final Set<String> NEWS_TAGS = Set.of(
+            "학과소식", "일반공지", "학사공지", "교류수학", "사업단공지", "취업정보");
 
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
     private final InfoArticleRepository infoArticleRepository;
@@ -101,6 +103,7 @@ public class InfoDiscoveryImportService {
         imported += importDocument(discoveryDirectory.resolve("latest-contests.json"), knownLabs, author);
         imported += importDocument(discoveryDirectory.resolve("latest-lab-updates.json"), knownLabs, author);
         imported += importDocument(discoveryDirectory.resolve("latest-resources.json"), knownLabs, author);
+        imported += importDocument(discoveryDirectory.resolve("latest-department-notices.json"), knownLabs, author);
         for (Path backfill : backfillDocuments()) {
             imported += importDocument(backfill, knownLabs, author);
         }
@@ -233,9 +236,11 @@ public class InfoDiscoveryImportService {
         if (category == InfoCategory.LAB && !LAB_TAGS.contains(tag)) {
             throw new IllegalArgumentException("unsupported lab tag");
         }
-        if ((category == InfoCategory.RESOURCE || category == InfoCategory.NEWS)
-                && !RESOURCE_TAGS.contains(tag)) {
+        if (category == InfoCategory.RESOURCE && !RESOURCE_TAGS.contains(tag)) {
             throw new IllegalArgumentException("unsupported resource tag");
+        }
+        if (category == InfoCategory.NEWS && !NEWS_TAGS.contains(tag)) {
+            throw new IllegalArgumentException("unsupported news tag");
         }
         return tag;
     }
@@ -306,7 +311,8 @@ public class InfoDiscoveryImportService {
         List<String> requiredHeadings = switch (category) {
             case CONTEST -> List.of("[핵심 요약]", "[지원 대상]", "[접수 일정]", "[혜택]");
             case LAB -> List.of("[핵심 요약]", "[연구 내용]", "[연구실 연관성]", "[발표 정보]");
-            case RESOURCE, NEWS -> List.of("[핵심 요약]", "[추천 대상]", "[활용 방법]", "[공식 정보]");
+            case RESOURCE -> List.of("[핵심 요약]", "[추천 대상]", "[활용 방법]", "[공식 정보]");
+            case NEWS -> List.of("[핵심 요약]", "[주요 내용]", "[대상 및 일정]", "[확인 사항]");
         };
         int previousIndex = -1;
         for (String heading : requiredHeadings) {

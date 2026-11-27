@@ -154,4 +154,32 @@ class InfoDiscoveryImportServiceTest {
 
         assertThat(service.importLatestDiscoveries()).isEqualTo(1);
     }
+
+    @Test
+    void importsDepartmentNoticeWithOfficialImageInThumbnailAndBody() throws Exception {
+        String today = LocalDate.now().toString();
+        Files.writeString(directory.resolve("latest-department-notices.json"), """
+                {"articles":[{
+                  "filter":"news","tag":"학사공지","title":"컴퓨터인공지능학부 학사 안내",
+                  "meta":"전북대학교 컴퓨터인공지능학부 · %s","sourceDate":"%s",
+                  "content":"[핵심 요약]\\n- 학부 공식 공지\\n\\n[주요 내용]\\n- 안내 내용\\n\\n[대상 및 일정]\\n- 재학생 대상\\n\\n[확인 사항]\\n- 원문 확인",
+                  "sourceUrl":"https://csai.jbnu.ac.kr/bbs/csai/4929/123456/artclView.do",
+                  "imageUrl":"https://csai.jbnu.ac.kr/images/notice-poster.png",
+                  "deadline":null,"labName":null
+                }]}
+                """.formatted(today, today));
+
+        assertThat(service.importLatestDiscoveries()).isEqualTo(1);
+
+        ArgumentCaptor<InfoArticle> article = ArgumentCaptor.forClass(InfoArticle.class);
+        verify(articleRepository).save(article.capture());
+        assertThat(article.getValue().getCategory()).isEqualTo(InfoCategory.NEWS);
+        assertThat(article.getValue().getTag()).isEqualTo("학사공지");
+        assertThat(article.getValue().getImageUrl())
+                .isEqualTo("https://csai.jbnu.ac.kr/images/notice-poster.png");
+        assertThat(article.getValue().getContent())
+                .startsWith("![관련 공식 이미지](<https://csai.jbnu.ac.kr/images/notice-poster.png>)")
+                .contains("[주요 내용]")
+                .contains("https://csai.jbnu.ac.kr/bbs/csai/4929/123456/artclView.do");
+    }
 }
