@@ -175,7 +175,11 @@ if [ "$scope" != "department-notices" ]; then
     done
 fi
 
-notice_start="$backfill_start"
+notice_start="${2:-$backfill_start}"
+if [[ "$notice_start" < "$backfill_start" || "$notice_start" > "$today" ]]; then
+    echo "Department-notice start date must be between $backfill_start and $today: $notice_start" >&2
+    exit 1
+fi
 inventory_path="$PWD/build/department-notice-inventory.json"
 batch_directory="$PWD/build/department-notice-batches-2d"
 python3 scripts/build-department-notice-inventory.py \
