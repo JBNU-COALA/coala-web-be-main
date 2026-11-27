@@ -149,4 +149,16 @@ public class AdminModerationController {
         moderationService.sanctionUser(userService.findById(userId), body, request);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/sanctions")
+    public Object getSanctions(@AuthenticationPrincipal String userId, @RequestParam Long targetUserId) {
+        return moderationService.sanctions(userService.findById(userId), targetUserId);
+    }
+
+    @PostMapping("/sanctions/{id}/revoke")
+    public ResponseEntity<Void> revokeSanction(@AuthenticationPrincipal String userId, @PathVariable Long id,
+            @Valid @RequestBody AdminReasonRequest body, HttpServletRequest request) {
+        moderationService.revokeSanction(userService.findById(userId), id, body.reason(), request);
+        return ResponseEntity.noContent().build();
+    }
 }

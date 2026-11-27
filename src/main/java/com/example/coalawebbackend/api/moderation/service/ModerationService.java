@@ -178,6 +178,7 @@ public class ModerationService {
             throw new CustomException(ErrorCode.ACCESS_DENIED);
         }
         LocalDateTime startAt = sanctionRequest.startAt() == null ? LocalDateTime.now() : sanctionRequest.startAt();
+        if (sanctionRequest.endAt() != null && !sanctionRequest.endAt().isAfter(startAt)) throw new CustomException(ErrorCode.VALIDATION_FAILED);
         userSanctionRepository.save(UserSanction.builder()
                 .user(target)
                 .type(sanctionRequest.type())
@@ -188,6 +189,32 @@ public class ModerationService {
                 .build());
         adminAuditService.log(admin, ModerationTargetType.USER, target.getId(),
                 AdminActionType.SANCTION_USER, sanctionRequest.reason(), request);
+    }
+
+    public List<java.util.Map<String, Object>> sanctions(User admin, Long userId) {
+        permissionService.assertModerator(admin);
+        userService.findById(String.valueOf(userId));
+        LocalDateTime now = LocalDateTime.now();
+        return userSanctionRepository.findByUser_IdOrderByCreatedAtDescIdDesc(userId).stream().map(row -> {
+            var data = new java.util.LinkedHashMap<String, Object>();
+            data.put("id", row.getId()); data.put("type", row.getType()); data.put("reason", row.getReason());
+            data.put("startAt", row.getStartAt()); data.put("endAt", row.getEndAt()); data.put("active", row.isActiveAt(now));
+            data.put("canRevoke", row.getEndAt() == null || row.getEndAt().isAfter(now));
+            return (java.util.Map<String, Object>) data;
+        }).toList();
+    }
+
+    @Transactional
+    public void revokeSanction(User admin, Long id, String reason, HttpServletRequest request) {
+        permissionService.assertModerator(admin);
+        if (reason == null || reason.isBlank() || reason.length() > 450) throw new CustomException(ErrorCode.VALIDATION_FAILED);
+        var row = userSanctionRepository.findById(id).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+        if (row.getUser().getRole().canModerate() && !admin.getRole().atLeast(UserRole.SUPER_ADMIN)) throw new CustomException(ErrorCode.ACCESS_DENIED);
+        LocalDateTime now = LocalDateTime.now();
+        if (row.getEndAt() != null && !row.getEndAt().isAfter(now)) return;
+        row.endAt(now);
+        adminAuditService.log(admin, ModerationTargetType.USER, row.getUser().getId(), AdminActionType.SANCTION_USER,
+                "제재 해제 #" + id + ": " + reason.trim(), request);
     }
 
     private void validateReportTarget(ModerationTargetType targetType, Long targetId) {

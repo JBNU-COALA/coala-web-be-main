@@ -19,7 +19,7 @@ public class AdminOperationsController {
         var names = Map.ofEntries(Map.entry("members", "User"), Map.entry("boards", "Board"), Map.entry("posts", "Post"),
                 Map.entry("archives", "ArchiveItem"), Map.entry("groups", "StudyGroup"), Map.entry("records", "StudyRecord"),
                 Map.entry("subjects", "EducationSubject"), Map.entry("courses", "EducationCourse"), Map.entry("challenges", "EducationChallenge"),
-                Map.entry("assets", "EducationAsset"), Map.entry("reviews", "EmploymentReview"));
+                Map.entry("assets", "EducationAsset"), Map.entry("reviews", "EmploymentReview"), Map.entry("comments", "Comment"));
         var counts = new LinkedHashMap<String, Object>();
         var entities = em.getMetamodel().getEntities();
         names.forEach((key, name) -> counts.put(key, entities.stream().filter(entity -> entity.getName().equals(name)).findFirst()

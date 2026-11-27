@@ -5,12 +5,19 @@ import com.example.coalawebbackend.domain.comment.entity.CommentStatus;
 import com.example.coalawebbackend.domain.post.entity.Post;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface CommentRepository extends JpaRepository<Comment, Long> {
+
+    @EntityGraph(attributePaths = {"post", "post.board"})
+    @Query("SELECT c FROM Comment c WHERE (:status IS NULL OR c.status = :status) AND (:q = '' OR c.id = :targetId OR LOWER(c.content) LIKE LOWER(CONCAT('%', :q, '%')))")
+    Page<Comment> searchForAdmin(@Param("status") CommentStatus status, @Param("q") String query, @Param("targetId") Long targetId, Pageable pageable);
 
     List<Comment> findByPost_PostIdOrderByCreatedAtAsc(Long postId);
 

@@ -33,6 +33,7 @@ public class EducationPreview {
                 "--spring.datasource.url=jdbc:h2:file:./build/admin-operations-preview-db;MODE=PostgreSQL;DB_CLOSE_ON_EXIT=FALSE",
                 "--spring.jpa.hibernate.ddl-auto=update", "--spring.flyway.enabled=false",
                 "--server.address=127.0.0.1", "--server.port=8080", "--jwt.secret=" + secret,
+                "--spring.servlet.multipart.max-file-size=10MB", "--spring.servlet.multipart.max-request-size=50MB",
                 "--jwt.access-token-expiration=7200000", "--jwt.refresh-token-expiration=14400000",
                 "--app.cors.allowed-origins=http://127.0.0.1:3001,http://localhost:3001,http://127.0.0.1:3000,http://localhost:3000",
                 "--spring.main.banner-mode=off");

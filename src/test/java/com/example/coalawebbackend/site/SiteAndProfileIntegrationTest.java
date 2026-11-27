@@ -20,8 +20,13 @@ import com.example.coalawebbackend.api.users.dto.UserActivityItemResponse;
 import com.example.coalawebbackend.api.users.service.UserActivityService;
 import com.example.coalawebbackend.common.exception.CustomException;
 import com.example.coalawebbackend.common.jwt.LogoutTokenStore;
+import com.example.coalawebbackend.domain.attachment.entity.Attachment;
+import com.example.coalawebbackend.domain.attachment.entity.FileCategory;
+import com.example.coalawebbackend.domain.attachment.repository.AttachmentRepository;
+import com.example.coalawebbackend.domain.attachment.service.AttachmentService;
 import com.example.coalawebbackend.domain.board.entity.Board;
 import com.example.coalawebbackend.domain.board.entity.BoardType;
+import com.example.coalawebbackend.domain.comment.entity.Comment;
 import com.example.coalawebbackend.domain.info.entity.InfoArticle;
 import com.example.coalawebbackend.domain.info.entity.InfoCategory;
 import com.example.coalawebbackend.domain.info.repository.InfoArticleRepository;
@@ -30,6 +35,8 @@ import com.example.coalawebbackend.domain.instance.entity.InstanceApplication;
 import com.example.coalawebbackend.domain.instance.entity.InstanceSpec;
 import com.example.coalawebbackend.domain.instance.entity.ServiceInquiry;
 import com.example.coalawebbackend.domain.memberservice.entity.MemberService;
+import com.example.coalawebbackend.domain.moderation.repository.UserSanctionRepository;
+import com.example.coalawebbackend.domain.moderation.service.SanctionPolicyService;
 import com.example.coalawebbackend.domain.post.entity.Post;
 import com.example.coalawebbackend.domain.recruit.entity.RecruitApplication;
 import com.example.coalawebbackend.domain.recruit.entity.RecruitPost;
@@ -44,6 +51,7 @@ import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -73,6 +81,10 @@ class SiteAndProfileIntegrationTest {
     @Autowired InfoArticleRepository articles;
     @Autowired RecruitBookmarkRepository recruitBookmarks;
     @Autowired EntityManager em;
+    @Autowired AttachmentRepository attachmentRepository;
+    @Autowired AttachmentService attachmentService;
+    @Autowired SanctionPolicyService sanctionPolicy;
+    @Autowired UserSanctionRepository userSanctions;
     @MockitoBean LogoutTokenStore logoutTokens;
     @MockitoBean FileStorage storage;
     private final ObjectMapper json = new ObjectMapper();
@@ -355,6 +367,118 @@ class SiteAndProfileIntegrationTest {
         mvc.perform(patch("/api/boards/{id}", id).with(as(staff)).contentType("application/json")
                 .content("{\"boardName\":\"General discussion\",\"categoryKey\":\"invalid\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bannerImageReferencesSurviveCleanupUntilTheLastBannerRemovesThem() {
+        var attachment = attachmentRepository.saveAndFlush(Attachment.builder().uploader(staff).fileCategory(FileCategory.IMAGE)
+                .originalName("banner.png").storedName("test.png").storagePath("test/banner.png").contentType("image/png").fileSize(10).build());
+        String url = "/media/attachments/" + attachment.getId() + "/download";
+        var created = banners.create(staff, new SiteBannerRequest("Draft", "", "", url, "/about", "View", "green", 0, false));
+        em.flush();
+        assertThat(attachmentService.isReferencedByPublishedContent(attachment)).isTrue();
+        banners.update(staff, created.id(), new SiteBannerRequest("Edited", "", "", "https://coala.example" + url + "?v=2", "/about", "View", "blue", 2, true));
+        em.flush();
+        assertThat(attachmentService.isReferencedByPublishedContent(attachment)).isTrue();
+        banners.delete(staff, created.id()); em.flush();
+        assertThat(attachmentService.isReferencedByPublishedContent(attachment)).isFalse();
+    }
+
+    @Test
+    void administratorsCanEditEveryServiceDetailWithoutErasingFieldsFromOlderClients() throws Exception {
+        var input = new java.util.LinkedHashMap<String, Object>(Map.of("title", "QA service", "category", "learning", "summary", "Summary",
+                "url", "https://example.test", "tags", List.of("test"), "audience", "Students", "description", "Full description",
+                "features", List.of("Search", "Export"), "stack", List.of("Kotlin", "PostgreSQL"), "status", "운영중"));
+        var created = mvc.perform(post("/api/services").with(as(owner)).contentType("application/json").content(json.writeValueAsString(input)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.description").value("Full description"))
+                .andExpect(jsonPath("$.stack[0]").value("Kotlin")).andReturn();
+        String id = json.readTree(created.getResponse().getContentAsString()).get("id").asText();
+        input.put("description", "Changed by staff"); input.put("features", List.of("Updated feature"));
+        mvc.perform(patch("/api/services/{id}", id).with(as(other)).contentType("application/json").content(json.writeValueAsString(input)))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch("/api/services/{id}", id).with(as(staff)).contentType("application/json").content(json.writeValueAsString(input)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.description").value("Changed by staff"));
+        input.remove("description"); input.remove("features"); input.remove("stack"); input.remove("audience");
+        mvc.perform(patch("/api/services/{id}", id).with(as(owner)).contentType("application/json").content(json.writeValueAsString(input)))
+                .andExpect(status().isOk());
+        em.flush(); em.clear();
+        mvc.perform(get("/api/services/{id}", id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.description").value("Changed by staff"))
+                .andExpect(jsonPath("$.features[0]").value("Updated feature"))
+                .andExpect(jsonPath("$.stack[0]").value("Kotlin"));
+        input.put("stack", List.of("x".repeat(81)));
+        mvc.perform(patch("/api/services/{id}", id).with(as(staff)).contentType("application/json").content(json.writeValueAsString(input)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/services/{id}", id).with(as(staff))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/services/{id}", id)).andExpect(jsonPath("$.status").value("운영중지"));
+    }
+
+    @Test
+    void commentAdministrationIsModeratorOnlySearchableAndUsesAuditedModerationActions() throws Exception {
+        var post = boardPost(board(BoardType.ANONYMOUS, true), "Parent post");
+        var comment = Comment.create(post, owner, "Test comment text"); em.persist(comment); em.flush();
+        mvc.perform(get("/api/admin/comments")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/comments").with(as(owner))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/comments").with(as(staff)).param("q", "comment"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.comments[0].id").value(comment.getId()))
+                .andExpect(jsonPath("$.comments[0].userId").doesNotExist()).andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/admin/comments").with(as(staff)).param("page", "-1")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/admin/comments").with(as(staff)).param("q", "#" + comment.getId()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        for (String action : List.of("hide", "restore", "delete")) {
+            mvc.perform(post("/api/admin/moderation/comments/{id}/" + action, comment.getId()).with(as(owner))
+                    .contentType("application/json").content("{\"reason\":\"Review\"}")).andExpect(status().isForbidden());
+            mvc.perform(post("/api/admin/moderation/comments/{id}/" + action, comment.getId()).with(as(staff))
+                    .contentType("application/json").content("{\"reason\":\"Review\"}")).andExpect(status().isNoContent());
+        }
+        em.flush(); em.clear();
+        mvc.perform(get("/api/admin/comments").with(as(staff)).param("status", "ADMIN_DELETED"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/admin/comments").with(as(staff)).param("status", "ACTIVE"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/admin/audit-logs").with(as(staff))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].targetType").value("COMMENT"));
+    }
+
+    @Test
+    void sanctionsCanBeReviewedAndRevokedWithoutDeletingHistoryOrDuplicatingAudit() throws Exception {
+        mvc.perform(post("/api/admin/moderation/sanctions").with(as(staff)).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("userId", owner.getId(), "type", "POST_RESTRICTED", "reason", "Original reason"))))
+                .andExpect(status().isNoContent());
+        assertThatThrownBy(() -> sanctionPolicy.assertCanWritePost(owner)).isInstanceOf(CustomException.class);
+        mvc.perform(get("/api/admin/moderation/sanctions").param("targetUserId", owner.getId().toString())).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/moderation/sanctions").with(as(owner)).param("targetUserId", owner.getId().toString())).andExpect(status().isForbidden());
+        var history = mvc.perform(get("/api/admin/moderation/sanctions").with(as(staff)).param("targetUserId", owner.getId().toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].active").value(true)).andReturn();
+        long id = json.readTree(history.getResponse().getContentAsString()).get(0).get("id").asLong();
+        String path = "/api/admin/moderation/sanctions/" + id + "/revoke";
+        mvc.perform(post(path).with(as(owner)).contentType("application/json").content("{\"reason\":\"Review\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(path).with(as(staff)).contentType("application/json").content("{\"reason\":\" \"}"))
+                .andExpect(status().isBadRequest());
+        for (int attempt = 0; attempt < 2; attempt++) mvc.perform(post(path).with(as(staff)).contentType("application/json").content("{\"reason\":\"Reviewed\"}"))
+                .andExpect(status().isNoContent());
+        em.flush(); em.clear();
+        sanctionPolicy.assertCanWritePost(owner);
+        assertThat(userSanctions.findById(id)).isPresent();
+        mvc.perform(get("/api/admin/moderation/sanctions").with(as(staff)).param("targetUserId", owner.getId().toString()))
+                .andExpect(jsonPath("$[0].active").value(false)).andExpect(jsonPath("$[0].reason").value("Original reason"));
+        mvc.perform(get("/api/admin/audit-logs").with(as(staff))).andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void onlySuperAdministratorsCanRevokeModeratorSanctionsAndScheduledSanctionsCanBeCancelled() throws Exception {
+        var root = user(UserRole.SUPER_ADMIN, true);
+        mvc.perform(post("/api/admin/moderation/sanctions").with(as(root)).contentType("application/json")
+                .content(json.writeValueAsString(Map.of("userId", staff.getId(), "type", "POST_RESTRICTED", "reason", "Scheduled",
+                        "startAt", LocalDateTime.now().plusDays(1).toString())))).andExpect(status().isNoContent());
+        long id = userSanctions.findByUser_IdOrderByCreatedAtDescIdDesc(staff.getId()).getFirst().getId();
+        String path = "/api/admin/moderation/sanctions/" + id + "/revoke";
+        mvc.perform(post(path).with(as(staff)).contentType("application/json").content("{\"reason\":\"Self release\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(path).with(as(root)).contentType("application/json").content("{\"reason\":\"Cancelled\"}"))
+                .andExpect(status().isNoContent());
+        assertThat(userSanctions.findById(id).orElseThrow().isActiveAt(LocalDateTime.now().plusDays(2))).isFalse();
     }
 
     Board board(BoardType type, boolean active) {

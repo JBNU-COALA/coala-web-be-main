@@ -16,6 +16,7 @@ import com.example.coalawebbackend.domain.memberservice.repository.MemberService
 import com.example.coalawebbackend.domain.post.entity.Post;
 import com.example.coalawebbackend.domain.post.entity.PostStatus;
 import com.example.coalawebbackend.domain.post.repository.PostRepository;
+import com.example.coalawebbackend.domain.site.repository.SiteBannerRepository;
 import com.example.coalawebbackend.domain.study.StudyRecordRepository;
 import com.example.coalawebbackend.domain.user.entity.User;
 import com.example.coalawebbackend.domain.user.repository.UserRepository;
@@ -44,6 +45,7 @@ public class AttachmentService {
     private final UserRepository userRepository;
     private final FileStorage fileStorage;
     private final StudyRecordRepository studyRecords;
+    private final SiteBannerRepository siteBanners;
 
     @Transactional
     public AttachmentUploadResponse uploadImage(User uploader, MultipartFile file) {
@@ -272,7 +274,9 @@ public class AttachmentService {
                 || memberServiceRepository.existsByImageReference(legacyDownloadPath)
                 || memberServiceRepository.existsByImageReference(publicDownloadPath)
                 || userRepository.existsByProfileCustomizationContaining(legacyDownloadPath)
-                || userRepository.existsByProfileCustomizationContaining(publicDownloadPath);
+                || userRepository.existsByProfileCustomizationContaining(publicDownloadPath)
+                || siteBanners.existsByImageReference(legacyDownloadPath)
+                || siteBanners.existsByImageReference(publicDownloadPath);
     }
 
     private AttachmentUploadResponse upload(User uploader, MultipartFile file, FileCategory category) {

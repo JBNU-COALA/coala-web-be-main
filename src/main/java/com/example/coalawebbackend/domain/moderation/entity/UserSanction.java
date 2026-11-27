@@ -63,4 +63,8 @@ public class UserSanction extends BaseEntity {
         boolean notEnded = endAt == null || endAt.isAfter(now);
         return started && notEnded;
     }
+
+    public void endAt(LocalDateTime now) {
+        if (endAt == null || endAt.isAfter(now)) endAt = now;
+    }
 }

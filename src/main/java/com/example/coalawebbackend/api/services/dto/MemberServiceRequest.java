@@ -15,6 +15,10 @@ public record MemberServiceRequest(
         @Size(max = 500) String imageUrl,
         @Size(max = 5) List<@Size(max = 500) String> additionalImageUrls,
         @NotEmpty List<@NotBlank @Size(max = 50) String> tags,
-        @Size(max = 20) String status
+        @Size(max = 20) String status,
+        @Size(max = 100) String audience,
+        @Size(max = 20000) String description,
+        @Size(max = 30) List<@NotBlank @Size(max = 255) String> features,
+        @Size(max = 30) List<@NotBlank @Size(max = 80) String> stack
 ) {
 }

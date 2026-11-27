@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface UserSanctionRepository extends JpaRepository<UserSanction, Long> {
+    List<UserSanction> findByUser_IdOrderByCreatedAtDescIdDesc(Long userId);
 
     @Query("""
             SELECT s

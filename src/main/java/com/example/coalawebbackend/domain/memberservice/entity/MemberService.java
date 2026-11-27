@@ -135,4 +135,11 @@ public class MemberService extends BaseEntity {
         this.visibility = "Private";
         this.period = "운영 중지";
     }
+
+    public void updateDetails(String audience, String description, List<String> features, List<String> stack) {
+        if (audience != null) this.audience = audience.trim();
+        if (description != null) this.description = description.trim();
+        if (features != null) this.features = new ArrayList<>(features);
+        if (stack != null) this.stack = new ArrayList<>(stack);
+    }
 }

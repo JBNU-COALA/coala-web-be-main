@@ -49,9 +49,10 @@ public class MemberServiceCatalogService {
                 .visibility("Public")
                 .period(periodForStatus(normalizeStatus(request.status())))
                 .description(request.summary())
-                .features(List.of("서비스 등록 요청", "운영 정보 검토", "서비스 카탈로그 노출"))
-                .stack(List.of("React", "Spring Boot", "PostgreSQL"))
+                .features(List.of())
+                .stack(List.of())
                 .build();
+        entity.updateDetails(request.audience(), request.description(), request.features(), request.stack());
         return toResponse(memberServiceRepository.save(entity), actor);
     }
 
@@ -78,6 +79,7 @@ public class MemberServiceCatalogService {
                         : normalizeImageUrls(request.additionalImageUrls()),
                 request.tags(),
                 normalizeStatus(defaultIfBlank(request.status(), service.getStatus())));
+        service.updateDetails(request.audience(), request.description(), request.features(), request.stack());
         return toResponse(service, actor);
     }
 
