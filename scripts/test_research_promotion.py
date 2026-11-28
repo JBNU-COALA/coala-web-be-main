@@ -38,6 +38,12 @@ class PromotionTest(unittest.TestCase):
                 self.run_document([self.paper | change])
             self.assertEqual(before, self.destination.read_bytes())
 
+    def test_same_title_year_with_distinct_authors_is_not_dropped(self):
+        other = self.paper | {'authors': ['Other Researcher'], 'sourceUrl': 'https://lab.example.org/other'}
+        report = self.run_document([self.paper, other])
+        self.assertEqual(2, report['accepted'])
+        self.assertEqual(2, len(json.loads(self.destination.read_text())['papers']))
+
     def test_partial_checkpoint_preserves_previous_papers_and_doi_enrichment_is_not_duplicate(self):
         second = self.paper | {'title': 'Another verified paper', 'year': 2023}
         self.run_document([self.paper, second])

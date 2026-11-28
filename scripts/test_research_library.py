@@ -38,7 +38,7 @@ class LibraryRefreshTests(unittest.TestCase):
         pages = [{'url': self.url, 'text': 'Verified page'}]
         report = self.root/'research-audit/lab-1.json'
         report.parent.mkdir()
-        report.write_text(json.dumps({'fingerprint': library.digest(json.dumps(pages, ensure_ascii=False)), 'next': 0}))
+        report.write_text(json.dumps({'fingerprint': library.digest(json.dumps({"version": 2, "pages": pages}, ensure_ascii=False)), 'next': 0}))
         with patch.object(library, 'fetch_public', return_value='Verified page'), patch.object(library, 'call_model') as model:
             library.main(1)
             model.assert_not_called()

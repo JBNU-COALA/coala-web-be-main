@@ -17,7 +17,7 @@ public interface InfoArticleRepository extends JpaRepository<InfoArticle, Long> 
     java.util.Optional<InfoArticle> findByPublicationKey(String publicationKey);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    java.util.Optional<InfoArticle> findByPublicationYearAndTitleIgnoreCaseAndMeta(Integer publicationYear, String title, String meta);
+    java.util.List<InfoArticle> findAllByPublicationYearAndTitleIgnoreCaseAndMeta(Integer publicationYear, String title, String meta);
 
     @Query("""
             select a from InfoArticle a

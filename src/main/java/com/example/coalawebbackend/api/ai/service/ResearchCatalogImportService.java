@@ -77,12 +77,21 @@ public class ResearchCatalogImportService {
         }
         int imported = 0;
         int enriched = 0;
+        var authors = new java.util.HashMap<String, java.util.Set<String>>();
         for (Prepared row : prepared) {
-            InfoArticle existing = articles.findByPublicationKey(row.key())
-                    .orElseGet(() -> articles.findByPublicationYearAndTitleIgnoreCaseAndMeta(
-                            row.year(), row.title(), row.meta()).orElse(null));
+            authors.computeIfAbsent(row.key(), key -> new java.util.HashSet<>()).add(authorLine(row.content()));
+        }
+        for (Prepared row : prepared) {
+            String authorLine = authorLine(row.content());
+            boolean distinctAuthors = authors.get(row.key()).size() > 1;
+            String key = distinctAuthors ? authorKey(row.key(), authorLine) : row.key();
+            InfoArticle existing = articles.findByPublicationKey(key).orElse(null);
             if (existing == null) {
-                String authorLine = row.content().lines().filter(line -> line.startsWith("- 저자: ")).findFirst().orElse("");
+                var candidates = articles.findAllByPublicationYearAndTitleIgnoreCaseAndMeta(row.year(), row.title(), row.meta());
+                existing = candidates.stream().filter(a -> (!distinctAuthors && candidates.size() == 1)
+                        || a.getContent().lines().anyMatch(authorLine::equals)).findFirst().orElse(null);
+            }
+            if (existing == null) {
                 String labPrefix = row.meta().substring(0, row.meta().lastIndexOf(" · ")) + " · ";
                 if (!authorLine.endsWith("원문 서지정보 참조")) {
                     var revisions = articles.findByTitleIgnoreCaseAndPublicationYearIsNotNull(row.title()).stream()
@@ -99,7 +108,7 @@ public class ResearchCatalogImportService {
                 int media = existing.getContent().indexOf("\n\n[첨부 자료]\n");
                 if (media >= 0) { content += existing.getContent().substring(media); }
                 if (existing.isPublicationManaged() && (!templateText(existing.getContent()).equals(templateText(content)) || !java.util.Objects.equals(existing.getPublicationYear(), row.year()))) {
-                    existing.enrichResearchContent(content, row.key());
+                    existing.enrichResearchContent(content, key);
                     existing.reviseResearchYear(row.year(), row.meta());
                     archive.saveInfoArticleSnapshot(existing);
                     enriched++;
@@ -108,7 +117,7 @@ public class ResearchCatalogImportService {
             }
             InfoArticle article = articles.save(InfoArticle.builder()
                     .category(InfoCategory.LAB).tag("논문").title(row.title()).meta(row.meta())
-                    .sourceName("코라").author(kora.getOrCreate()).publicationKey(row.key())
+                    .sourceName("코라").author(kora.getOrCreate()).publicationKey(key)
                     .publicationManaged(true)
                     .publicationYear(row.year()).sourceDate(LocalDate.of(row.year(), 1, 1))
                     .content(row.content()).imageUrl(InfoDiscoveryImportService.UNIVERSITY_LOGO_URL).build());
@@ -118,6 +127,19 @@ public class ResearchCatalogImportService {
         if (imported > 0) { log.info("Imported {} verified research papers", imported); }
         if (enriched > 0) { log.info("Enriched {} managed research papers", enriched); }
         return imported;
+    }
+
+    private String authorLine(String content) {
+        return content.lines().filter(line -> line.startsWith("- 저자: ")).findFirst().orElse("");
+    }
+
+    private String authorKey(String key, String authors) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest((key + "|" + authors).getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
+        }
     }
 
     private String templateText(String content) {

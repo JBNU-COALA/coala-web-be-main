@@ -37,6 +37,11 @@ def normalized(value):
     return ''.join(c for c in unicodedata.normalize('NFKC', html.unescape(value)).casefold() if c.isalnum())
 
 
+def identity(paper):
+    authors = '|'.join(sorted(normalized(a) for a in (paper.get('authors') or [])))
+    return normalized(paper['title']) + str(paper['year']) + '|' + authors
+
+
 def fetch(url):
     request = Request(public_url(url), headers={'User-Agent': 'COALA-Research-Validator/1.0'})
     with build_opener(PublicRedirect()).open(request, timeout=40) as response:
@@ -89,10 +94,10 @@ def promote(artifact, destination, prefixes):
             doi = (paper.get('doi') or '').lower().strip()
             if doi and not re.fullmatch(r'10\.\d{4,9}/[^\s<>]+', doi):
                 raise ValueError('Invalid DOI')
-            identity = normalized(title) + str(year)
-            if identity in seen:
+            paper_id = identity(paper)
+            if paper_id in seen:
                 continue
-            seen.add(identity)
+            seen.add(paper_id)
             accepted.append(paper)
         except Exception as error:
             rejected.append({'title': paper.get('title'), 'reason': str(error)})
@@ -116,10 +121,10 @@ def promote(artifact, destination, prefixes):
         for paper in old.get('papers', []):
             revision = (normalized(paper['title']), paper['sourceUrl'], tuple(sorted(normalized(a) for a in (paper.get('authors') or []))))
             if revision in revisions:continue
-            identity = normalized(paper['title']) + str(paper['year'])
-            if identity not in seen:
+            paper_id = identity(paper)
+            if paper_id not in seen:
                 accepted.append(paper)
-                seen.add(identity)
+                seen.add(paper_id)
     doc['papers'] = accepted
     doc['sources'] = sorted(set(doc['sources']) | {p['affiliationEvidenceUrl'] for p in accepted})
     temp = destination.with_suffix('.tmp')

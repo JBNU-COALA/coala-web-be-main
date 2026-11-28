@@ -59,6 +59,28 @@ class ResearchCatalogImportServiceTest {
     }
 
     @Test
+    void sameTitleAndYearWithDifferentAuthorsRemainSeparatePublications() throws Exception {
+        List<InfoArticle> saved = new ArrayList<>();
+        when(articles.findByPublicationKey(any())).thenAnswer(call -> saved.stream()
+                .filter(a -> a.getPublicationKey().equals(call.getArgument(0))).findFirst());
+        when(articles.findAllByPublicationYearAndTitleIgnoreCaseAndMeta(any(), any(), any()))
+                .thenAnswer(call -> List.copyOf(saved));
+        when(articles.save(any())).thenAnswer(call -> { InfoArticle article=call.getArgument(0); saved.add(article); return article; });
+        var first = paper(2025, EVIDENCE);
+        var second = new ResearchCatalogImportService.Paper(first.title(), List.of("Other Author", "S. Yoon"),
+                2025, "Another Conference", null, "https://example.org/another-publication", EVIDENCE,
+                "서로 다른 저자와 학회에서 발표한 별도 연구 자료입니다.", null, null);
+        write(LAB, List.of(first));
+        var service = service();
+        assertThat(service.importCatalogues()).isEqualTo(1);
+        write(LAB, List.of(first, second));
+        assertThat(service.importCatalogues()).isEqualTo(1);
+        assertThat(service.importCatalogues()).isZero();
+        assertThat(saved).hasSize(2);
+        assertThat(saved.get(0).getPublicationKey()).isNotEqualTo(saved.get(1).getPublicationKey());
+    }
+
+    @Test
     void correctedYearKeepsTheOriginalArticleAndItsAttachments() throws Exception {
         InfoArticle existing = InfoArticle.builder().id(42L).publicationKey("old-key").publicationManaged(true)
                 .publicationYear(2020).title("A verified research title").meta(LAB + " · 2020")
@@ -80,8 +102,8 @@ class ResearchCatalogImportServiceTest {
         edited.update(com.example.coalawebbackend.domain.info.entity.InfoCategory.LAB, "논문",
                 edited.getTitle(), LAB + " · 2020", "코라", java.time.LocalDate.of(2020, 1, 1),
                 "관리자가 직접 수정한 설명", "https://example.org/logo.png");
-        when(articles.findByPublicationYearAndTitleIgnoreCaseAndMeta(any(), any(), any()))
-                .thenReturn(Optional.of(edited));
+        when(articles.findAllByPublicationYearAndTitleIgnoreCaseAndMeta(any(), any(), any()))
+                .thenReturn(List.of(edited));
         write(LAB, List.of(paper(2020, EVIDENCE)));
         assertThat(service().importCatalogues()).isZero();
         assertThat(edited.getContent()).isEqualTo("관리자가 직접 수정한 설명");
