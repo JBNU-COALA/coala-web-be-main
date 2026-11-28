@@ -56,6 +56,7 @@ public class CollectedMediaImportService {
                     if (!matches(target, item)) { continue; }
                     // Share the lock used by user edits, so media imports do not race with manual saves.
                     InfoArticle article = articles.findForUpdate(target.getId()).orElseThrow();
+                    if (article.isHumanEdited() || !matches(article, item)) { continue; }
                     String body = article.getContent();
                     String thumbnail = article.getImageUrl();
                     List<Attachment> active = attachments.findByTargetTypeAndTargetIdAndStatus(

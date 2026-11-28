@@ -81,6 +81,19 @@ class CollectedMediaImportServiceTest {
     }
 
     @Test
+    void manualEditCommittedBeforeTheLockPreventsMediaImport() throws Exception {
+        setup();
+        InfoArticle edited = InfoArticle.builder().id(7L).title("Official notice")
+                .content("사람이 수정한 본문\n" + URL).imageUrl("manual-image").humanEdited(true).build();
+        when(articles.findForUpdate(7L)).thenReturn(Optional.of(edited));
+        write(new CollectedMediaImportService.Item(URL,null,null,null,List.of(asset("jpg",true)),null,null));
+        assertThat(service().importMedia()).isZero();
+        assertThat(edited.getContent()).isEqualTo("사람이 수정한 본문\n" + URL);
+        assertThat(edited.getImageUrl()).isEqualTo("manual-image");
+        verifyNoInteractions(storage, attachments, archive);
+    }
+
+    @Test
     void unlicensedPdfAndMismatchedPaperIdentityAreNotAttached() throws Exception {
         setup();
         write(new CollectedMediaImportService.Item(URL,null,null,null,List.of(asset("pdf",false)),null,null));
