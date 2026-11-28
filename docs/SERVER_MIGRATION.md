@@ -37,6 +37,30 @@ GitHub Actions Secrets/Deploy keys, DNS, 외부 DB 방화벽은 서버 파일 �
 
 현재 워크로드에는 Garage를 유지한다. 기본 S3 파일 입출력은 지원하지만 객체 버전 관리는 지원하지 않으므로 이전 버전 보존은 별도 백업으로 처리해야 한다([공식 호환성](https://garagehq.deuxfleurs.fr/documentation/reference-manual/s3-compatibility/)). MinIO Community 레포는 2026-04-25 archive됐으며 유지보수 종료가 명시돼 있다([공식 레포](https://github.com/minio/minio)). AIStor는 별도 제품이다. 현재 단일 Garage 노드와 같은 호스트의 백업만으로는 호스트 장애에 대비할 수 없으므로 이관 백업은 다른 호스트에도 전달해야 한다.
 
+### 이미 생성된 외부 Garage bucket으로 객체 복사
+
+대상 서버에서 새 bucket과 키를 만든 경우에는 원본 Garage의 내부 볼륨/노드 식별자를 그 서버에 덮어쓰지 않는다. `scripts/migrate-s3.py`로 S3 API를 통해 객체를 복사한다. 이 작업은 PostgreSQL이나 Hermes 상태를 변경하지 않는다.
+
+자격증명은 각각 `APP_S3_ENDPOINT`, `APP_S3_REGION`, `APP_S3_BUCKET`, `APP_S3_ACCESS_KEY`, `APP_S3_SECRET_KEY`가 들어 있는 권한 600 파일로 전달한다. 원본 endpoint가 Docker 내부 DNS라면 호스트에서 접근 가능한 컨테이너 IP를 원본 설정에 사용하거나 `--source-endpoint`로 지정한다. 이 IP는 컨테이너 재생성 시 다시 확인한다. 대상 검증 전에는 운영 `.env`를 변경하지 않는다.
+
+```bash
+python3 -m venv .migration/s3-venv
+.migration/s3-venv/bin/pip install 'boto3==1.42.0'
+.migration/s3-venv/bin/python scripts/migrate-s3.py probe \
+  --source-env .migration/s3-source.env --target-env /안전한경로/target.env
+# 최종 복사 전 원본과 대상의 쓰기를 중지한다. 원본 Garage는 읽기를 위해 실행한다.
+.migration/s3-venv/bin/python scripts/migrate-s3.py copy \
+  --source-env .migration/s3-source.env --target-env /안전한경로/target.env \
+  --report .migration/s3-copy-report.json
+.migration/s3-venv/bin/python scripts/migrate-s3.py verify \
+  --source-env .migration/s3-source.env --target-env /안전한경로/target.env \
+  --report .migration/s3-verify-report.json
+```
+
+도구는 대상의 추가 객체나 같은 key의 다른 내용을 발견하면 덮어쓰거나 삭제하지 않고 중단한다. 대상에 없는 key는 conditional PUT(`If-None-Match: *`)으로 생성한다. 대상 서버의 conditional PUT 지원을 확인해야 하며, 이 조건을 제거해 재시도하지 않는다. 각 객체의 실제 GET 내용과 길이를 SHA-256으로 비교하고 시작/종료 시 inventory 변경도 확인한다. ETag는 변경 감지용으로만 쓰며 SHA-256 대용으로 사용하지 않는다. 실패 후 재실행하면 이미 같은 내용인 객체는 검증만 하고 다시 업로드하지 않는다. 임시 디스크 사용량은 한 객체 크기이며 버킷 전체를 로컬에 추가 저장하지 않는다.
+
+성공 보고서가 나온 후에만 백엔드와 media-worker의 S3 환경변수를 함께 전환하고 실제 다운로드를 확인한다. 원본 bucket/볼륨은 롤백용으로 남긴다. 원본 서비스의 자동 배포 설정도 외부 endpoint를 유지하는지 확인한다. 버킷 정책·IAM·lifecycle 등 관리 설정은 이 객체 복사 도구의 대상이 아니다.
+
 완료된 준비: 기존 사전 백업 37개 파일 checksum 검증, 백엔드 이관 스크립트/복원 리허설, 신규 agent 이미지/실제 모델 smoke, 두 레포 버전 고정 및 통합 Compose 설정 검증. 기존 사전 백업은 agent 분리 전 생성된 format 1이며 `agent-source-20261128`의 별도 소스 묶음을 함께 보존했다. 새 백업은 format 2로 두 레포 소스를 함께 보존한다. 신규 `agent-state` 볼륨이 존재하거나 통합 서비스가 설정돼 있으면 필수 백업/복원 목록에 포함한다.
 
 아직 남은 전환 작업: 새 서버 정보/네트워크 확정, 쓰기를 멈춘 최종 백업, 새 DB·볼륨 복원 및 실제 다운로드/AI 검증, DNS와 배포 Secrets 변경. 신규 native agent의 Java API 연결·회원 subject 매핑은 별도 구현 단계이며 기존 Hermes를 사용하는 현재 운영 기능을 자동 대체하지 않는다. 현재 사전 백업으로 곧바로 최종 전환을 완료했다고 판단하지 않는다.
