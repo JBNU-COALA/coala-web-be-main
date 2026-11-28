@@ -14,6 +14,17 @@ spec.loader.exec_module(m)
 
 
 class MigrationTests(unittest.TestCase):
+    def test_integrated_agent_restore_preserves_profile_with_portable_source_path(self):
+        values = {'COMPOSE_PROFILES': 'research,agent', 'COALA_AGENT_SOURCE': '/old/host/coala-agent',
+                  'APP_S3_ENDPOINT': 'http://db.example:10106'}
+        overrides = m.restored_runtime(values)
+        self.assertEqual('docker-compose.yml:compose.migration.yml:compose.storage-external.yml:../coala-agent/deploy/compose.backend.yml', overrides['COMPOSE_FILE'])
+        self.assertEqual('../coala-agent', overrides['COALA_AGENT_SOURCE'])
+
+    def test_inactive_agent_is_not_enabled_during_restore(self):
+        overrides = m.restored_runtime({'COMPOSE_PROFILES': 'research'})
+        self.assertEqual({'COMPOSE_FILE': 'docker-compose.yml:compose.migration.yml'}, overrides)
+
     def test_external_storage_does_not_require_retired_local_volume(self):
         services = {'coala-web-be-main': {'environment': {'APP_S3_ENDPOINT': 'http://db.example:10106'}}}
         names = m.required_volumes([], services)

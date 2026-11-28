@@ -81,7 +81,7 @@ python3 -m venv .migration/s3-venv
 
 ```bash
 git clone https://github.com/JBNU-COALA/coala-agent.git /home/ubuntu/coala-agent
-git -C /home/ubuntu/coala-agent checkout 8b12197b17fc548784e5f418ee6a9f2645e786a8
+git -C /home/ubuntu/coala-agent checkout 8936eb9680bfd27d87648e29fc3a947756dfaa5b
 ```
 
 ```bash
@@ -118,7 +118,7 @@ python3 /home/ubuntu/coala-server-migration/scripts/server-migration.py verify \
 
 `stopped`는 선택된 볼륨을 사용하는 실행 중 컨테이너가 있으면 실패한다. 도구가 서비스를
 자동 중지하거나 재시작하지 않는다. 외부 DB의 다른 writer는 운영자가 별도로 확인한다.
-standalone `coala-agent`도 운영 중이라면 해당 프로젝트를 별도로 정지해야 한다. 통합 profile을 사용하는 경우 복원된 `.env`의 `COMPOSE_FILE`/`COMPOSE_PROFILES`가 agent overlay를 포함하는지도 확인한다.
+standalone `coala-agent`도 운영 중이라면 해당 프로젝트를 별도로 정지해야 한다. 통합 agent profile이 활성화된 백업은 복원 시 agent overlay를 다시 연결하고 source 경로를 형제 `../coala-agent`로 바꾼다. 서비스 시작 전 해당 경로에 고정된 agent 커밋을 checkout한다.
 백업 실패 시 구서버에서 `/snap/bin/docker compose up -d`로 기존 기본 서비스를 복구한다.
 최종 백업 후 구서버를 다시 쓰기 가능하게 만들었다면 전환 전에 백업을 다시 생성한다.
 

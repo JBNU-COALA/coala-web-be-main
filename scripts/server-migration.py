@@ -139,6 +139,15 @@ def required_volumes(all_volumes, services):
     return names
 
 
+def restored_runtime(values):
+    overrides = {'COMPOSE_FILE': storage_compose_files('docker-compose.yml:compose.migration.yml', values)}
+    profiles = [p.strip() for p in values.get('COMPOSE_PROFILES', '').split(',') if p.strip()]
+    if 'agent' in profiles:
+        overrides['COMPOSE_FILE'] += ':../coala-agent/deploy/compose.backend.yml'
+        overrides['COALA_AGENT_SOURCE'] = '../coala-agent'
+    return overrides
+
+
 def backup(args):
     source = args.source.resolve()
     dest = args.bundle.resolve()
@@ -265,7 +274,7 @@ def restore(args):
     if (target / '.env').exists():
         raise RuntimeError('Target .env already exists; refusing to overwrite')
     text = (bundle / 'backend.env').read_text()
-    files = storage_compose_files('docker-compose.yml:compose.migration.yml', read_values(text))
+    runtime = restored_runtime(read_values(text))
     if external_storage(read_values(text)) and not (target / 'compose.storage-external.yml').is_file():
         raise RuntimeError('External storage overlay missing from target checkout')
     private.mkdir(mode=0o700)
@@ -285,7 +294,7 @@ def restore(args):
         private_copy(bundle / 'garage.toml', private / 'garage.toml')
     overrides = {'COMPOSE_PROJECT_NAME': PROJECT,
                  'HERMES_PRESERVE_STATE': 'true',
-                 'COMPOSE_FILE': files,
+                 **runtime,
                  'APP_STORAGE_HOST_PATH': str(upload_dir),
                  'APP_OBJECT_CONFIG_PATH': str(private / 'garage.toml')}
     lines = [line for line in text.splitlines() if line.split('=', 1)[0].strip() not in overrides]

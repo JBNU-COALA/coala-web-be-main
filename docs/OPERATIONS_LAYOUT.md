@@ -13,7 +13,7 @@
 | 수동 운영 도구 | `scripts/ops/` | 수동 실행, 결과는 `.migration/ops/` 등 비공개 경로 |
 | 이전·복원 | `scripts/server-migration.py`, `scripts/migrate-s3.py` | 코드와 비공개 데이터 백업 분리 |
 
-신규 agent는 현재 연구 자료 조회 MVP다. 기존 Hermes 수집 기능과 Java API를 자동 대체하지 않는다. `coala-agent/legacy`는 이전 코드 보존본이며 현재 수집·OCR 코드의 수정 기준은 이 백엔드 레포다. 실제 호출 경로를 이전할 때 한 번에 하나씩 수정 기준을 전환한다.
+신규 agent는 현재 연구 자료 조회 MVP이며, 기존 서버의 내부 `http://coala-agent:8095`에서 실행 중이다. 실제 연구 자료 179건, JPU 모델 요청, 인증·subject 격리와 재시작 후 작업 보존을 검증했다. 기존 Hermes 수집 기능과 Java API를 자동 대체하지 않는다. `coala-agent/legacy`는 이전 코드 보존본이며 현재 수집·OCR 코드의 수정 기준은 이 백엔드 레포다. 실제 호출 경로를 이전할 때 한 번에 하나씩 수정 기준을 전환한다.
 
 ## 현재 서버 디렉터리
 
