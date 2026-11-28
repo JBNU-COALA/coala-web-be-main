@@ -222,13 +222,13 @@ def enqueue(db):
         try:
             data = json.loads(path.read_text())
             for paper in data['papers']:
-                documents.append(dict(kind='paper', registryPolicyVersion=1, labName=data['labName'], **paper))
+                documents.append(dict(kind='paper', registryPolicyVersion=2, labName=data['labName'], **paper))
         except (OSError, ValueError, KeyError):
             continue
     references=ROOT/'agent-references.json'
     if references.exists():
         try:
-            documents += [dict(kind='paper',registryPolicyVersion=1,labName='Hermes harness references',**p)
+            documents += [dict(kind='paper',registryPolicyVersion=2,labName='Hermes harness references',**p)
                           for p in json.loads(references.read_text()).get('papers',[])]
         except (OSError,ValueError,KeyError):pass
     published = ROOT/'published-index.json'
@@ -346,6 +346,58 @@ def registered_pdf(db, client, item):
     return None
 
 
+
+def repository_pdf(db, client, item):
+    """Locate another public PDF mirror; publisher metadata remains the license authority."""
+    doi = item.get('doi') or ''
+    if not re.fullmatch(r'10\.\d{4,9}/[^\s<>]+', doi):
+        return None
+    evidence = 'https://api.crossref.org/works/' + quote(doi, safe='/')
+    _, _, raw = fetch(evidence, 2_000_000)
+    record = json.loads(raw)['message']
+    if not record.get('title') or title_key(record['title'][0]) != title_key(item['title']):
+        return None
+    licenses = [LICENSE.match(row.get('URL', '')) for row in record.get('license', [])
+                if row.get('content-version') == 'vor' and row.get('start', {}).get('timestamp', 0) <= time.time()*1000]
+    license_url = next((match.group() for match in licenses if match), None)
+    if not license_url:
+        return None
+    location_url = 'https://api.openalex.org/works/https://doi.org/' + quote(doi, safe='/')
+    _, _, raw = fetch(location_url, 3_000_000)
+    work = json.loads(raw)
+    if title_key(work.get('title', '')) != title_key(item['title']) or (work.get('doi') or '').lower() != 'https://doi.org/' + doi.lower():
+        return None
+    candidates = list(dict.fromkeys(row['pdf_url'] for row in work.get('locations', [])
+        if row.get('pdf_url') and row.get('is_oa') and row.get('version') == 'publishedVersion'
+        and row.get('license') in ('cc-by', 'cc-by-sa', 'cc0')))
+    # The publisher's document CDN remains reachable when its article HTML returns a challenge.
+    # Derive only from registered journal/volume/article metadata, then verify the PDF itself.
+    journal = (record.get('container-title') or [''])[0].lower()
+    volume, number = str(record.get('volume') or ''), str(record.get('article-number') or record.get('page') or '')
+    if doi.startswith('10.3390/') and journal in ('sensors', 'electronics', 'applied sciences') and volume.isdigit() and number.isdigit():
+        journal = {'applied sciences': 'applsci'}.get(journal, journal)
+        stem = journal + '-' + volume.zfill(2) + '-' + number.zfill(5)
+        candidates.append('https://mdpi-res.com/d_attachment/' + journal + '/' + stem + '/article_deploy/' + stem + '.pdf')
+    for url in candidates[:5]:
+        try:
+            resolved, _, data = fetch(url.replace('http://', 'https://', 1))
+            if urlsplit(url).hostname == 'mdpi-res.com':
+                if not data.startswith(b'%PDF-'):
+                    continue
+                extracted = subprocess.run(['pdftotext', '-f', '1', '-l', '2', '-', '-'], input=data,
+                                           capture_output=True, timeout=20)
+                text = extracted.stdout.decode('utf-8', errors='replace')
+                if extracted.returncode or doi.lower() not in text.lower() or title_key(item['title']) not in title_key(text):
+                    continue
+            asset = save_object(db, client, resolved, data, True, license_url)
+            asset['licenseEvidenceUrl'] = evidence
+            asset['discoveryUrl'] = location_url
+            return asset
+        except Exception:
+            continue
+    return None
+
+
 def collect(db, client, key, item):
     assets, gaps = [], []
     result = {'sourceUrl':item['sourceUrl'],'assets':assets,'gaps':gaps}
@@ -419,6 +471,13 @@ def collect(db, client, key, item):
                     return result
             except Exception as failure:
                 fallback_error = failure
+            try:
+                mirrored = repository_pdf(db, client, item)
+                if mirrored:
+                    assets.append(mirrored)
+                    return result
+            except Exception:
+                pass
             if transient(error):raise
             if fallback_error and transient(fallback_error):raise fallback_error
             gaps.append({'url':candidate,'reason':str(error)[:150]})

@@ -17,7 +17,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--provider', default='custom:jpushare')
     parser.add_argument('--model', default='deepseek-v4-flash')
-    parser.add_argument('--reasoning', default='medium')
+    parser.add_argument('--reasoning', default='none')
     parser.add_argument('--only', type=int, help='One-based lab index')
     parser.add_argument('--setup-only', action='store_true', help='Install weekly jobs without running the model')
     args = parser.parse_args()

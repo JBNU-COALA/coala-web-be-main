@@ -85,6 +85,35 @@ class PaperIdentityTests(unittest.TestCase):
             self.assertEqual('https://api.crossref.org/works/10.1234/example',asset['licenseEvidenceUrl'])
             self.assertEqual('https://creativecommons.org/licenses/by/4.0/',save.call_args.args[-1])
 
+    def test_mirror_requires_publisher_license_and_exact_doi(self):
+        item={'title':'Verified research paper','doi':'10.1234/example'}
+        record={'title':[item['title']],'license':[]}
+        with patch.object(worker,'fetch',return_value=('registry','application/json',json.dumps({'message':record}).encode())) as fetch, patch.object(worker,'save_object') as save:
+            self.assertIsNone(worker.repository_pdf(Mock(),Mock(),item))
+            self.assertEqual(1,fetch.call_count);save.assert_not_called()
+        record['license']=[{'URL':'https://creativecommons.org/licenses/by/4.0/','content-version':'vor'}]
+        work={'title':item['title'],'doi':'https://doi.org/10.1234/other','locations':[{'pdf_url':'https://example.org/paper.pdf','is_oa':True,'version':'publishedVersion','license':'cc-by'}]}
+        with patch.object(worker,'fetch',side_effect=[('r','application/json',json.dumps({'message':record}).encode()),('a','application/json',json.dumps(work).encode())]),patch.object(worker,'save_object') as save:
+            self.assertIsNone(worker.repository_pdf(Mock(),Mock(),item));save.assert_not_called()
+        work['doi']='https://doi.org/'+item['doi']
+        with patch.object(worker,'fetch',side_effect=[('r','application/json',json.dumps({'message':record}).encode()),('a','application/json',json.dumps(work).encode()),('https://example.org/paper.pdf','application/pdf',b'%PDF-1.7')]),patch.object(worker,'save_object',return_value={}) as save:
+            asset=worker.repository_pdf(Mock(),Mock(),item)
+            self.assertEqual('https://api.crossref.org/works/10.1234/example',asset['licenseEvidenceUrl'])
+            self.assertEqual('https://creativecommons.org/licenses/by/4.0/',save.call_args.args[-1])
+
+    def test_publisher_cdn_pdf_must_contain_the_requested_title_and_doi(self):
+        item={'title':'Verified research paper','doi':'10.3390/s21062214'}
+        record={'title':[item['title']],'container-title':['Sensors'],'volume':'21','page':'2214',
+                'license':[{'URL':'https://creativecommons.org/licenses/by/4.0/','content-version':'vor'}]}
+        work={'title':item['title'],'doi':'https://doi.org/'+item['doi'],'locations':[]}
+        responses=[('r','application/json',json.dumps({'message':record}).encode()),('a','application/json',json.dumps(work).encode()),('cdn','application/pdf',b'%PDF-1.7')]
+        for text, accepted in [('Another article 10.3390/s21062214',False),('Verified research paper 10.3390/s21062214',True)]:
+            with patch.object(worker,'fetch',side_effect=list(responses)) as fetch,patch.object(worker.subprocess,'run',return_value=Mock(returncode=0,stdout=text.encode())),patch.object(worker,'save_object',return_value={}) as save:
+                asset=worker.repository_pdf(Mock(),Mock(),item)
+                self.assertEqual(accepted,asset is not None)
+                self.assertEqual(accepted,save.called)
+                self.assertIn('sensors-21-02214.pdf',fetch.call_args.args[0])
+
     def test_registry_search_rejects_ambiguous_title_and_author_matches(self):
         item={'title':'A sufficiently long scientific research title','year':2024,'authors':['Jane Smith']}
         record={'title':[item['title']],'DOI':'10.1234/example','issued':{'date-parts':[[2024]]},'author':[{'family':'Smith','given':'Jane'}]}
