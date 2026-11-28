@@ -1,241 +1,250 @@
-name: Deploy Back Server
+name: Deploy Coala Backend
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      reset_database:
-        description: "Drop the public schema and recreate it from the current backend entities."
-        required: false
-        type: boolean
-        default: false
+
+permissions:
+  contents: read
 
 concurrency:
-  group: coala-production-deploy
-  cancel-in-progress: false
+  group: coala-backend-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  deploy:
+  codeql:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    env:
-      RESET_DATABASE_ON_DEPLOY: ${{ contains(github.event.head_commit.message, '[reset-db]') || (github.event_name == 'workflow_dispatch' && inputs.reset_database == true) }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
 
     steps:
-      - name: Deploy back server
-        uses: appleboy/ssh-action@v1.0.3
-        env:
-          RESET_DATABASE_ON_DEPLOY: ${{ env.RESET_DATABASE_ON_DEPLOY }}
-          DB_URL: ${{ secrets.DB_URL }}
-          DB_USERNAME: ${{ secrets.DB_USERNAME }}
-          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
-          APP_CORS_ALLOWED_ORIGINS: ${{ secrets.APP_CORS_ALLOWED_ORIGINS }}
-          SWAGGER_ENABLED: ${{ secrets.SWAGGER_ENABLED }}
-          REDIS_URL: ${{ secrets.REDIS_URL }}
-          REDIS_PORT: ${{ secrets.REDIS_PORT }}
-          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
-          GITHUB_API_TOKEN: ${{ secrets.GITHUB_API_TOKEN }}
-          JPU_API_KEY: ${{ secrets.JPU_API_KEY }}
-          APP_EDUCATION_SEED_KEY: ${{ secrets.APP_EDUCATION_SEED_KEY }}
+      - uses: actions/checkout@v4
         with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USERNAME }}
-          key: ${{ secrets.SSH_KEY }}
-          port: ${{ secrets.SERVER_PORT }}
-          envs: RESET_DATABASE_ON_DEPLOY,DB_URL,DB_USERNAME,DB_PASSWORD,JWT_SECRET,APP_CORS_ALLOWED_ORIGINS,SWAGGER_ENABLED,REDIS_URL,REDIS_PORT,REDIS_PASSWORD,GITHUB_API_TOKEN,JPU_API_KEY,APP_EDUCATION_SEED_KEY
-          script: |
-            set -euo pipefail
-            cd /home/ubuntu/coala-web-be-main
-            git fetch origin main
-            git checkout main
-            git reset --hard origin/main
-            git clean -fd
+          persist-credentials: false
 
-            read_env_value() {
-              [ -f .env ] || return 0
-              sed -n "s/^$1=//p" .env | tail -n 1
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+          queries: security-extended
+
+      - name: Build and test backend
+        run: bash ./gradlew --no-daemon test
+
+      - uses: github/codeql-action/analyze@v4
+
+  publish:
+    needs: codeql
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      IMAGE_NAME: ghcr.io/jbnu-coala/coala-backend
+      TRIVY_IMAGE: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
+    outputs:
+      image_name: ${{ steps.image.outputs.name }}
+      image_tag: ${{ steps.image.outputs.tag }}
+      image_digest: ${{ steps.image.outputs.digest }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build backend image and generate CycloneDX SBOM
+        run: |
+          set -euo pipefail
+
+          image="${IMAGE_NAME}:sha-${GITHUB_SHA}"
+          archive="$RUNNER_TEMP/backend-image.tar"
+
+          docker build --target runtime --tag "$image" .
+          docker save "$image" -o "$archive"
+          chmod 0644 "$archive"
+
+          docker run --rm --cap-drop ALL --security-opt no-new-privileges \
+            -v "$archive:/image.tar:ro" \
+            "$TRIVY_IMAGE" image --input /image.tar \
+            --format cyclonedx --no-progress > backend-sbom.cdx.json
+
+          jq -e '.bomFormat == "CycloneDX" and (.components | length > 0)' \
+            backend-sbom.cdx.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-sbom-${{ github.sha }}
+          path: backend-sbom.cdx.json
+          if-no-files-found: error
+
+      - uses: sigstore/cosign-installer@v4.1.2
+
+      - name: Push and sign backend image
+        id: image
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          tag="sha-${GITHUB_SHA}"
+          image="${IMAGE_NAME}:${tag}"
+
+          printf '%s' "$GHCR_TOKEN" |
+            docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+
+          push_log="$RUNNER_TEMP/backend-push.log"
+          docker push "$image" | tee "$push_log"
+          digest=$(awk '/digest: sha256:/ {
+            for (i = 1; i < NF; i++) {
+              if ($i == "digest:") print $(i + 1)
             }
+          }' "$push_log")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
 
-            if [ -n "${DB_URL:-}" ]; then
-              DB_USERNAME="${DB_USERNAME:-$(read_env_value DB_USERNAME)}"
-              DB_PASSWORD="${DB_PASSWORD:-$(read_env_value DB_PASSWORD)}"
-              JWT_SECRET="${JWT_SECRET:-$(read_env_value JWT_SECRET)}"
-              APP_CORS_ALLOWED_ORIGINS="${APP_CORS_ALLOWED_ORIGINS:-$(read_env_value APP_CORS_ALLOWED_ORIGINS)}"
-              SWAGGER_ENABLED="${SWAGGER_ENABLED:-$(read_env_value SWAGGER_ENABLED)}"
-              REDIS_URL="${REDIS_URL:-$(read_env_value REDIS_URL)}"
-              REDIS_PORT="${REDIS_PORT:-$(read_env_value REDIS_PORT)}"
-              REDIS_PASSWORD="${REDIS_PASSWORD:-$(read_env_value REDIS_PASSWORD)}"
-              GITHUB_API_TOKEN="${GITHUB_API_TOKEN:-$(read_env_value GITHUB_API_TOKEN)}"
-              JPU_API_KEY="${JPU_API_KEY:-$(read_env_value JPU_API_KEY)}"
-              APP_EDUCATION_SEED_KEY="${APP_EDUCATION_SEED_KEY:-$(read_env_value APP_EDUCATION_SEED_KEY)}"
-              APP_EDUCATION_RUNTIME_URL="$(read_env_value APP_EDUCATION_RUNTIME_URL)"
-              APP_EDUCATION_RUNTIME_KEY="$(read_env_value APP_EDUCATION_RUNTIME_KEY)"
+          cosign sign --yes "${IMAGE_NAME}@${digest}"
 
-              OPENAI_API_KEY="$(read_env_value OPENAI_API_KEY)"
-              KORA_API_KEY="$(read_env_value KORA_API_KEY)"
-              KORA_BASE_URL="$(read_env_value KORA_BASE_URL)"
-              KORA_MODEL="$(read_env_value KORA_MODEL)"
-              KORA_PROTOCOL="$(read_env_value KORA_PROTOCOL)"
-              KORA_REASONING="$(read_env_value KORA_REASONING)"
-              HERMES_API_SERVER_KEY="$(read_env_value HERMES_API_SERVER_KEY)"
-              HERMES_CAMPAIGN_BUDGET_USD="$(read_env_value HERMES_CAMPAIGN_BUDGET_USD)"
+          printf 'name=%s\ntag=%s\ndigest=%s\n' \
+            "$IMAGE_NAME" "$tag" "$digest" >> "$GITHUB_OUTPUT"
 
-              APP_S3_ENABLED="$(read_env_value APP_S3_ENABLED)"
-              APP_S3_ENDPOINT="$(read_env_value APP_S3_ENDPOINT)"
-              APP_S3_REGION="$(read_env_value APP_S3_REGION)"
-              APP_S3_BUCKET="$(read_env_value APP_S3_BUCKET)"
-              APP_S3_ACCESS_KEY="$(read_env_value APP_S3_ACCESS_KEY)"
-              APP_S3_SECRET_KEY="$(read_env_value APP_S3_SECRET_KEY)"
-              APP_OBJECT_CONFIG_PATH="$(read_env_value APP_OBJECT_CONFIG_PATH)"
-              MEDIA_MAX_BYTES="$(read_env_value MEDIA_MAX_BYTES)"
+  update-deployment:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      status: ${{ steps.update.outputs.status }}
 
-              umask 077
-              cat > .env <<EOF
-            DB_URL=${DB_URL}
-            DB_USERNAME=${DB_USERNAME:-}
-            DB_PASSWORD=${DB_PASSWORD:-}
-            JWT_SECRET=${JWT_SECRET:-}
-            SPRING_PROFILES_ACTIVE=prod
-            APP_CORS_ALLOWED_ORIGINS=${APP_CORS_ALLOWED_ORIGINS:-}
-            SWAGGER_ENABLED=${SWAGGER_ENABLED:-false}
-            REDIS_URL=${REDIS_URL:-127.0.0.1}
-            REDIS_PORT=${REDIS_PORT:-6379}
-            REDIS_PASSWORD=${REDIS_PASSWORD:-}
-            GITHUB_API_BASE_URL=https://api.github.com
-            GITHUB_API_TOKEN=${GITHUB_API_TOKEN:-}
-            JPU_API_KEY=${JPU_API_KEY:-}
-            APP_EDUCATION_SEED_KEY=${APP_EDUCATION_SEED_KEY:-}
-            APP_EDUCATION_RUNTIME_URL=${APP_EDUCATION_RUNTIME_URL:-}
-            APP_EDUCATION_RUNTIME_KEY=${APP_EDUCATION_RUNTIME_KEY:-}
-            OPENAI_API_KEY=${OPENAI_API_KEY:-}
-            KORA_API_KEY=${KORA_API_KEY:-}
-            KORA_BASE_URL=${KORA_BASE_URL:-}
-            KORA_MODEL=${KORA_MODEL:-}
-            KORA_PROTOCOL=${KORA_PROTOCOL:-}
-            KORA_REASONING=${KORA_REASONING:-}
-            HERMES_API_SERVER_KEY=${HERMES_API_SERVER_KEY:-}
-            HERMES_CAMPAIGN_BUDGET_USD=${HERMES_CAMPAIGN_BUDGET_USD:-}
-            APP_S3_ENABLED=${APP_S3_ENABLED:-}
-            APP_S3_ENDPOINT=${APP_S3_ENDPOINT:-}
-            APP_S3_REGION=${APP_S3_REGION:-}
-            APP_S3_BUCKET=${APP_S3_BUCKET:-}
-            APP_S3_ACCESS_KEY=${APP_S3_ACCESS_KEY:-}
-            APP_S3_SECRET_KEY=${APP_S3_SECRET_KEY:-}
-            APP_OBJECT_CONFIG_PATH=${APP_OBJECT_CONFIG_PATH:-}
-            MEDIA_MAX_BYTES=${MEDIA_MAX_BYTES:-}
-            EOF
+    steps:
+      - name: Check out manifest repository
+        uses: actions/checkout@v4
+        with:
+          repository: JBNU-COALA/coala-k8s-manifests
+          ref: refs/heads/main
+          token: ${{ secrets.MANIFEST_REPO_TOKEN }}
+          path: manifests
+          fetch-depth: 0
+
+      - name: Record signed backend image
+        id: update
+        working-directory: manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_NAME: ${{ needs.publish.outputs.image_name }}
+          IMAGE_TAG: ${{ needs.publish.outputs.image_tag }}
+          IMAGE_DIGEST: ${{ needs.publish.outputs.image_digest }}
+        run: |
+          set -euo pipefail
+
+          manifest=apps/backend/kustomization.yaml
+          if [ ! -f "$manifest" ]; then
+            echo "::error file=$manifest::Manifest file is missing from main"
+            exit 1
+          fi
+
+          python3 - "$manifest" <<'PY'
+          import os
+          import re
+          import sys
+          from pathlib import Path
+
+          manifest = Path(sys.argv[1])
+          image_name = re.escape(os.environ["IMAGE_NAME"])
+          pattern = (
+              rf"(?m)^(?P<indent>[ \t]*)newName:[ \t]*{image_name}[ \t]*\n"
+              r"(?P=indent)newTag:[^\n]*"
+              r"(?:\n(?P=indent)digest:[^\n]*)?"
+          )
+
+          def replace(match):
+              indent = match["indent"]
+              return (
+                  f'{indent}newName: {os.environ["IMAGE_NAME"]}\n'
+                  f'{indent}newTag: "{os.environ["IMAGE_TAG"]}"\n'
+                  f'{indent}digest: "{os.environ["IMAGE_DIGEST"]}"'
+              )
+
+          updated, count = re.subn(
+              pattern, replace, manifest.read_text(encoding="utf-8")
+          )
+          if count != 1:
+              raise SystemExit("Expected one coala-backend newName followed by newTag")
+          manifest.write_text(updated, encoding="utf-8")
+          PY
+
+          git add "$manifest"
+          if git diff --cached --quiet; then
+            echo "status=unchanged" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "chore: 코알라 백엔드 배포 이미지 갱신 (${IMAGE_TAG})"
+
+          for attempt in 1 2 3; do
+            main_sha=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')
+            if [ "$main_sha" != "$GITHUB_SHA" ]; then
+              echo "status=superseded" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
 
-            load_runtime_env() {
-              APP_EDUCATION_SEED_KEY="${APP_EDUCATION_SEED_KEY:-$(read_env_value APP_EDUCATION_SEED_KEY)}"
-              APP_EDUCATION_RUNTIME_URL="${APP_EDUCATION_RUNTIME_URL:-$(read_env_value APP_EDUCATION_RUNTIME_URL)}"
-              APP_EDUCATION_RUNTIME_KEY="${APP_EDUCATION_RUNTIME_KEY:-$(read_env_value APP_EDUCATION_RUNTIME_KEY)}"
-              export APP_EDUCATION_SEED_KEY APP_EDUCATION_RUNTIME_URL APP_EDUCATION_RUNTIME_KEY
-              if [ -n "${APP_EDUCATION_SEED_KEY:-}" ]; then export APP_EDUCATION_INSTALL_ON_STARTUP=true; fi
-              DB_URL="${DB_URL:-$(read_env_value DB_URL)}"
-              DB_USERNAME="${DB_USERNAME:-$(read_env_value DB_USERNAME)}"
-              DB_PASSWORD="${DB_PASSWORD:-$(read_env_value DB_PASSWORD)}"
-              JPU_API_KEY="${JPU_API_KEY:-$(read_env_value JPU_API_KEY)}"
-              JWT_SECRET="${JWT_SECRET:-$(read_env_value JWT_SECRET)}"
-              APP_CORS_ALLOWED_ORIGINS="${APP_CORS_ALLOWED_ORIGINS:-$(read_env_value APP_CORS_ALLOWED_ORIGINS)}"
-              APP_CORS_ALLOWED_ORIGINS="${APP_CORS_ALLOWED_ORIGINS:-https://coala.jbnu.ac.kr,http://coala.jbnu.ac.kr,http://localhost:3000,http://127.0.0.1:3000}"
-              REDIS_URL="${REDIS_URL:-$(read_env_value REDIS_URL)}"
-              REDIS_PORT="${REDIS_PORT:-$(read_env_value REDIS_PORT)}"
-              REDIS_PASSWORD="${REDIS_PASSWORD:-$(read_env_value REDIS_PASSWORD)}"
-              export DB_URL DB_USERNAME DB_PASSWORD JWT_SECRET APP_CORS_ALLOWED_ORIGINS REDIS_URL REDIS_PORT REDIS_PASSWORD JPU_API_KEY
-            }
-
-            require_runtime_env() {
-              load_runtime_env
-              for name in DB_URL DB_USERNAME JWT_SECRET APP_CORS_ALLOWED_ORIGINS REDIS_PASSWORD; do
-                eval "value=\${$name:-}"
-                if [ -z "$value" ]; then
-                  echo "$name is required for deployment. Add it to the server .env file or GitHub Actions secrets."
-                  exit 1
-                fi
-              done
-            }
-
-            python3 scripts/setup-local-object-storage.py
-            chmod +x ./gradlew
-            ./gradlew clean bootJar
-
-            reset_schema() {
-              require_runtime_env
-
-              PSQL_URL="${DB_URL#jdbc:}"
-              PSQL_URL="${PSQL_URL%%\?*}"
-              if command -v psql >/dev/null 2>&1; then
-                PGPASSWORD="${DB_PASSWORD:-}" psql "$PSQL_URL" -U "${DB_USERNAME:-postgres}" -v ON_ERROR_STOP=1 \
-                  -c "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;"
-              else
-                docker run --rm -e PGPASSWORD="${DB_PASSWORD:-}" postgres:16-alpine \
-                  psql "$PSQL_URL" -U "${DB_USERNAME:-postgres}" -v ON_ERROR_STOP=1 \
-                  -c "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;"
-              fi
-            }
-
-            ensure_container_running() {
-              local container_name="coala-web-be-main"
-              local initial_restart_count inspect_output status running restart_count exit_code health
-
-              initial_restart_count="$(docker inspect -f '{{.RestartCount}}' "$container_name" 2>/dev/null || echo 0)"
-
-              for _ in $(seq 1 12); do
-                inspect_output="$(docker inspect -f '{{.State.Status}} {{.State.Running}} {{.RestartCount}} {{.State.ExitCode}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$container_name" 2>/dev/null || echo 'missing false 0 1 none')"
-                read -r status running restart_count exit_code health <<< "$inspect_output"
-
-                if [ "$status" != "running" ] || [ "$running" != "true" ]; then
-                  docker logs --tail=200 "$container_name" 2>/dev/null || true
-                  exit 1
-                fi
-
-                if [ "$restart_count" -gt "$initial_restart_count" ]; then
-                  echo "Container entered a restart loop during deployment."
-                  docker logs --tail=200 "$container_name" 2>/dev/null || true
-                  exit 1
-                fi
-
-                if [ "$health" = "unhealthy" ]; then
-                  echo "Container reported unhealthy status during deployment."
-                  docker logs --tail=200 "$container_name" 2>/dev/null || true
-                  exit 1
-                fi
-
-                sleep 5
-              done
-            }
-
-            deploy_with_compose() {
-              local compose_cmd="$1"
-              require_runtime_env
-              # Native OCR dependencies can take minutes to build. Keep the live
-              # backend serving requests until all replacement images are ready.
-              $compose_cmd build
-              docker rm -f coala-web-be-main 2>/dev/null || true
-
-              if [ "${RESET_DATABASE_ON_DEPLOY:-false}" = "true" ]; then
-                echo "Resetting database schema and creating tables from backend entities."
-                reset_schema
-                SPRING_JPA_HIBERNATE_DDL_AUTO=create $compose_cmd up -d --no-build
-                ensure_container_running
-                docker rm -f coala-web-be-main 2>/dev/null || true
-              fi
-
-              SPRING_JPA_HIBERNATE_DDL_AUTO=validate $compose_cmd up -d --no-build
-              ensure_container_running
-            }
-
-            if [ -x /snap/bin/docker ] && /snap/bin/docker compose version >/dev/null 2>&1; then
-              deploy_with_compose "/snap/bin/docker compose"
-            elif docker compose version >/dev/null 2>&1; then
-              deploy_with_compose "docker compose"
-            else
-              deploy_with_compose "docker-compose"
+            if git push origin HEAD:refs/heads/main; then
+              echo "status=updated" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
 
-            ./scripts/setup-hermes-contest-cron.sh
-            bash ./scripts/setup-hermes-research.sh
-            bash ./scripts/setup-hermes-knowledge.sh
-            bash ./scripts/setup-hermes-maintenance.sh
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+
+            git pull --rebase origin main
+          done
+
+  notify-discord:
+    needs: [codeql, publish, update-deployment]
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+
+    steps:
+      - name: Send Discord notification
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          CODEQL_RESULT: ${{ needs.codeql.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          MANIFEST_RESULT: ${{ needs.update-deployment.result }}
+          UPDATE_STATUS: ${{ needs.update-deployment.outputs.status }}
+          IMAGE_TAG: ${{ needs.publish.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+
+          case "$MANIFEST_RESULT:$UPDATE_STATUS" in
+            success:updated) title="🐨 코알라 백엔드 이미지 서명 및 매니페스트 갱신 완료" ;;
+            success:unchanged) title="🐨 코알라 백엔드 매니페스트에 동일 이미지가 등록되어 있음" ;;
+            success:superseded) title="🐨 더 최신 백엔드 커밋이 있어 매니페스트 갱신 생략" ;;
+            *) title="🐨❌ 코알라 백엔드 워크플로우 실패" ;;
+          esac
+
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          message=$(printf '%s\n- 테스트·CodeQL: %s\n- SBOM·GHCR·Cosign: %s\n- 매니페스트: %s\n- 이미지 태그: `%s`\n- [실행 로그](%s)' \
+            "$title" "$CODEQL_RESULT" "$PUBLISH_RESULT" \
+            "$MANIFEST_RESULT" "${IMAGE_TAG:-없음}" "$run_url")
+
+          jq -n --arg content "$message" \
+            '{content: $content, allowed_mentions: {parse: []}}' |
+            curl --fail --silent --show-error --max-time 15 \
+              --header 'Content-Type: application/json' \
+              --data-binary @- "$DISCORD_WEBHOOK_URL"
