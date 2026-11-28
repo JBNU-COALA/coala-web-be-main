@@ -10,6 +10,14 @@ import worker
 
 
 class MediaTests(unittest.TestCase):
+    def test_failed_native_decoder_does_not_poison_following_image(self):
+        buffer=io.BytesIO();Image.new('RGB',(400,600),'blue').save(buffer,'PNG')
+        with self.assertRaisesRegex(ValueError,'resource limits or image is invalid'):
+            worker.normalize_safely(b'broken PNG')
+        data,extension,mime=worker.normalize_safely(buffer.getvalue())
+        self.assertEqual(('jpg','image/jpeg'),(extension,mime))
+        with Image.open(io.BytesIO(data)) as image:self.assertEqual((400,600),image.size)
+
     def test_private_dns_and_credentials_are_rejected(self):
         with patch.object(worker.socket,'getaddrinfo',return_value=[(2,1,6,'',('127.0.0.1',443))]):
             with self.assertRaises(ValueError):worker.public_target('https://public.example/image.png')

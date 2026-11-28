@@ -19,6 +19,8 @@ import sqlite3
 import ssl
 import time
 import threading
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from datetime import datetime,timedelta
@@ -176,6 +178,24 @@ def normalize(data, is_pdf=False):
         return result.getvalue(), 'jpg', 'image/jpeg'
 
 
+def normalize_safely(data, is_pdf=False):
+    if is_pdf:
+        return normalize(data, True)
+    # Native decoders can abort or retain large allocations. One bounded child per
+    # image prevents a malformed poster from killing the durable job coordinator.
+    try:
+        result = subprocess.run([sys.executable, str(Path(__file__).with_name('normalize_image.py'))],
+                                input=data, capture_output=True, timeout=90,
+                                env=dict(os.environ, VIPS_CONCURRENCY='1', MALLOC_ARENA_MAX='2'))
+    except subprocess.TimeoutExpired as error:
+        raise ValueError('Image conversion exceeded time limit') from error
+    if result.returncode:
+        raise ValueError('Image conversion exceeded resource limits or image is invalid')
+    if not result.stdout.startswith(b'\xff\xd8\xff'):
+        raise ValueError('Image converter returned invalid JPEG')
+    return result.stdout, 'jpg', 'image/jpeg'
+
+
 def initialize():
     STATE.mkdir(parents=True, exist_ok=True)
     (STATE / 'evidence').mkdir(exist_ok=True)
@@ -255,7 +275,7 @@ def s3_client():
 
 
 def save_object(db, client, url, data, is_pdf=False, license_url=None):
-    payload, ext, mime = NORMALIZER.submit(normalize, data, is_pdf).result()
+    payload, ext, mime = NORMALIZER.submit(normalize_safely, data, is_pdf).result()
     digest = hashlib.sha256(payload).hexdigest()
     key = f'objects/{digest[:2]}/{digest}.{ext}'
     asset = {'objectKey':key,'sha256':digest,'extension':ext,'contentType':mime,'size':len(payload),
@@ -464,7 +484,7 @@ def main():
     while True:
         enqueue(db)
         pending = db.execute("SELECT id,payload,attempts FROM jobs WHERE state IN ('pending','retry') AND next_attempt<=? ORDER BY (json_extract(payload,'$.kind')='paper') DESC, json_extract(payload,'$.sourceDate') DESC LIMIT 30",(time.time(),)).fetchall()
-        with ThreadPoolExecutor(max_workers=6) as pool:
+        with ThreadPoolExecutor(max_workers=3) as pool:
             list(pool.map(process,pending))
         publish(db)
         time.sleep(5 if pending else 60)
