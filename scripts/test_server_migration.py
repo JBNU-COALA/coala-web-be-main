@@ -14,6 +14,15 @@ spec.loader.exec_module(m)
 
 
 class MigrationTests(unittest.TestCase):
+    def test_maintenance_schedule_volume_and_portable_overlay_are_preserved(self):
+        volume = m.PROJECT + '_maintenance-state'
+        self.assertIn(volume, m.required_volumes([volume], {}))
+        self.assertIn(volume, m.required_volumes([], {'maintenance-worker': {}}))
+        runtime = m.restored_runtime({'COMPOSE_PROFILES': 'agent,maintenance',
+                                      'COALA_MAINTENANCE_SOURCE': '/old/worktree'})
+        self.assertTrue(runtime['COMPOSE_FILE'].endswith(':compose.maintenance.yml'))
+        self.assertEqual('.', runtime['COALA_MAINTENANCE_SOURCE'])
+
     def test_integrated_agent_restore_preserves_profile_with_portable_source_path(self):
         values = {'COMPOSE_PROFILES': 'research,agent', 'COALA_AGENT_SOURCE': '/old/host/coala-agent',
                   'APP_S3_ENDPOINT': 'http://db.example:10106'}

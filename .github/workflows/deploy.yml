@@ -95,6 +95,7 @@ jobs:
               COALA_AGENT_TOKEN="$(read_env_value COALA_AGENT_TOKEN)"
               COALA_AGENT_IMAGE="$(read_env_value COALA_AGENT_IMAGE)"
               COALA_AGENT_SOURCE="$(read_env_value COALA_AGENT_SOURCE)"
+              COALA_MAINTENANCE_SOURCE="$(read_env_value COALA_MAINTENANCE_SOURCE)"
               COALA_NO_NEW_PRIVILEGES="$(read_env_value COALA_NO_NEW_PRIVILEGES)"
               COALA_MAX_STEPS="$(read_env_value COALA_MAX_STEPS)"
               COALA_TIMEOUT_SECONDS="$(read_env_value COALA_TIMEOUT_SECONDS)"
@@ -152,6 +153,7 @@ jobs:
             COALA_AGENT_TOKEN=${COALA_AGENT_TOKEN:-}
             COALA_AGENT_IMAGE=${COALA_AGENT_IMAGE:-coala-agent:0.1.0}
             COALA_AGENT_SOURCE=${COALA_AGENT_SOURCE:-../coala-agent}
+            COALA_MAINTENANCE_SOURCE=${COALA_MAINTENANCE_SOURCE:-.}
             COALA_NO_NEW_PRIVILEGES=${COALA_NO_NEW_PRIVILEGES:-true}
             COALA_MAX_STEPS=${COALA_MAX_STEPS:-6}
             COALA_TIMEOUT_SECONDS=${COALA_TIMEOUT_SECONDS:-120}

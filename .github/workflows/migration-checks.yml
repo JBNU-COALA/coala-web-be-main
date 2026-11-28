@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'scripts/**'
+      - 'infra/maintenance/**'
       - 'compose*.yml'
       - 'docker-compose.yml'
       - '.github/workflows/migration-checks.yml'
@@ -11,6 +12,7 @@ on:
     branches: ['codex/server-migration-*']
     paths:
       - 'scripts/**'
+      - 'infra/maintenance/**'
       - 'compose*.yml'
       - 'docker-compose.yml'
       - '.github/workflows/migration-checks.yml'
@@ -32,4 +34,4 @@ jobs:
         env:
           APP_S3_ENDPOINT: http://storage.example:10106
           JPU_API_KEY: fixture-only
-        run: docker compose -f docker-compose.yml -f compose.migration.yml -f compose.storage-external.yml config --quiet
+        run: docker compose -f docker-compose.yml -f compose.migration.yml -f compose.storage-external.yml -f compose.maintenance.yml --profile maintenance config --quiet

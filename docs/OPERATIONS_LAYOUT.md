@@ -9,6 +9,7 @@
 | 웹 API | `src/` | Java 백엔드 이미지, 외부 PostgreSQL, Redis, 로컬 업로드 |
 | 현재 수집 에이전트 | `infra/hermes/`, `scripts/setup-hermes-*` | Hermes 이미지와 전용 상태 볼륨, upstream 이미지 digest 고정 |
 | 파일 수집·OCR | `infra/media/` | media-worker와 media-ocr-local 이미지, 공유 수집 볼륨, 외부 Garage |
+| 예약 지식 생성·검수·연구 갱신 | `infra/maintenance/`, `scripts/` | 고정 작업을 실행하는 maintenance-worker 이미지, 별도 예약 상태 볼륨 |
 | 신규 자체 에이전트 | 별도 `JBNU-COALA/coala-agent` 레포 | API·큐·native engine·공급자 어댑터, 독립 상태 볼륨, 자료 읽기 전용 |
 | 수동 운영 도구 | `scripts/ops/` | 수동 실행, 결과는 `.migration/ops/` 등 비공개 경로 |
 | 이전·복원 | `scripts/server-migration.py`, `scripts/migrate-s3.py` | 코드와 비공개 데이터 백업 분리 |

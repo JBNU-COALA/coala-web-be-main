@@ -14,6 +14,7 @@ GitHub에는 실행 코드와 재현 가능한 설정만 올린다. 비밀키·�
 | 현재 JPU 전용 설정, 유료 OpenAI 캠페인 비활성 상태 | `compose.migration.yml`, `infra/migration/hermes-jpu.yaml` |
 | Hermes 기억·SOUL·스킬·플러그인·대화·SQLite·cron 작업/출력 | `coala-web-be-main_hermes-data.tar.gz` 전체 |
 | 수집 원문·연구·공지·미디어 작업 상태 | `coala-web-be-main_contest-data.tar.gz` 전체 |
+| 별도 유지보수 worker 예약·실행 상태 | `coala-web-be-main_maintenance-state.tar.gz`, 기존 Hermes 예약 8개는 중지 상태 보존 |
 | 외부 S3의 최신 객체 | DB 서버 Garage에서 별도 보존/백업. 앱 서버 묶음에 포함하지 않음 |
 | 이전 로컬 Garage 원본 | 사전 백업의 `coala-web-be-main_object-data.tar.gz`와 `garage.toml`, 롤백 보존용 |
 | Redis, 예산 사용 이력 | `redis-data`, `hermes-budget` 볼륨 백업 |
@@ -73,6 +74,8 @@ python3 -m venv .migration/s3-venv
 아직 남은 전환 작업: 새 서버 정보/네트워크 확정, 쓰기를 멈춘 최종 백업, 앱 볼륨 복원 및 기존 DB·외부 S3 연결과 실제 다운로드/AI 검증, DNS와 배포 Secrets 변경. 신규 native agent의 Java API 연결·회원 subject 매핑은 별도 구현 단계이며 기존 Hermes를 사용하는 현재 운영 기능을 자동 대체하지 않는다. 현재 사전 백업으로 곧바로 최종 전환을 완료했다고 판단하지 않는다.
 
 ## 사전 백업 (현재 서비스 유지)
+
+2026-11-28 점검 후에는 별도 [유지보수 worker](MAINTENANCE_WORKER.md)가 실행 중이다. `maintenance` profile과 `compose.maintenance.yml`을 함께 보존한다. 복원 도구는 이 상태 볼륨을 필수 목록에 포함하고 빌드 소스를 새 checkout의 `.`으로 재설정한다. 프로세스 health와 개별 작업 성공은 별도로 확인한다. 기존 업로드 중 원본을 찾지 못한 7개 파일은 점검 보고서에 기록한다. DB 백업만으로 해당 파일을 복구할 수 없다.
 
 필수 도구: Python 3, Git, Docker, Docker Compose(JSON config 지원), PostgreSQL 16 클라이언트.
 백업 디렉터리는 레포 밖의 디스크를 권장한다. 전체 원본은 약 3GB이며 여유 공간을 확인한다.

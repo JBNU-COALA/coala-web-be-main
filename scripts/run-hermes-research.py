@@ -21,6 +21,8 @@ def main():
     parser.add_argument('--only', type=int, help='One-based lab index')
     parser.add_argument('--setup-only', action='store_true', help='Install weekly jobs without running the model')
     args = parser.parse_args()
+    if 'maintenance-worker' in docker('config', '--services', capture_output=True).stdout.splitlines():
+        raise SystemExit('Research refresh belongs to maintenance-worker; use its runner instead of enabling duplicate Hermes jobs.')
     docker('cp', 'infra/hermes/RESEARCH_HARNESS.md', 'hermes:/contest-data/AGENTS.md', capture_output=True)
     docker('exec', '-T', 'hermes', 'mkdir', '-p', '/contest-data/staging/research', capture_output=True)
     docker('exec', '-T', 'hermes', 'chown', '-R', '1000:1000', '/contest-data/staging', capture_output=True)

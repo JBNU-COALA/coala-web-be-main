@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ -x /snap/bin/docker ]; then compose=(/snap/bin/docker compose); else compose=(docker compose); fi
+source scripts/maintenance-mode.sh
 "${compose[@]}" exec -T hermes mkdir -p /opt/data/scripts /contest-data/staging/research
 "${compose[@]}" cp infra/hermes/RESEARCH_HARNESS.md hermes:/contest-data/AGENTS.md
 "${compose[@]}" cp infra/hermes/research-sources.json hermes:/contest-data/research-sources.json
@@ -20,6 +21,17 @@ else
         'Validate new research checkpoints and promote verified papers only.' \
         --name coala-research-publish --script promote-hermes-research.py --no-agent \
         --deliver local --failure-deliver local --timezone Asia/Seoul
+fi
+if maintenance_worker_enabled; then
+    "${compose[@]}" exec -T hermes python - <<'PYTHON'
+import json, subprocess
+jobs=json.load(open('/opt/data/cron/jobs.json'))['jobs']
+for job in jobs:
+    if job.get('name','').startswith('kora-research-catalog-'):
+        subprocess.run(['hermes','cron','pause',job['id']],check=True,stdout=subprocess.DEVNULL)
+print('Research refresh is scheduled by maintenance-worker.')
+PYTHON
+    exit 0
 fi
 python3 scripts/run-hermes-research.py --setup-only \
     --provider "${HERMES_DISCOVERY_PROVIDER:-custom:jpushare}" \

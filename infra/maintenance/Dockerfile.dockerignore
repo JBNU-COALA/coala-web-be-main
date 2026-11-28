@@ -1,0 +1,10 @@
+**
+!scripts/
+!scripts/build-hermes-knowledge.py
+!scripts/research_library.py
+!scripts/maintenance_common.py
+!scripts/promote-research-catalog.py
+!scripts/review-hermes-content.py
+!infra/
+!infra/maintenance/
+!infra/maintenance/runner.py

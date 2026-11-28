@@ -1,0 +1,33 @@
+# Fixed trusted Python maintenance jobs; Hermes model/tool subprocesses receive no provider key.
+services:
+  maintenance-worker:
+    profiles: [maintenance]
+    image: coala-maintenance:0.1.0
+    build:
+      context: ${COALA_MAINTENANCE_SOURCE:-.}
+      dockerfile: infra/maintenance/Dockerfile
+    environment:
+      JPU_API_KEY: ${JPU_API_KEY:-}
+    depends_on:
+      contest-data-init:
+        condition: service_completed_successfully
+    volumes:
+      - contest-data:/contest-data
+      - maintenance-state:/state
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:${COALA_NO_NEW_PRIVILEGES:-true}"]
+    mem_limit: 192m
+    cpus: 0.5
+    pids_limit: 64
+    restart: unless-stopped
+    stop_grace_period: 25s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "2"
+volumes:
+  maintenance-state:

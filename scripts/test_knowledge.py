@@ -3,12 +3,58 @@ import unittest
 import tempfile
 import json
 import hashlib
+import io
+import sqlite3
 from unittest.mock import patch
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('knowledge',Path(__file__).with_name('build-hermes-knowledge.py'))
 knowledge=importlib.util.module_from_spec(spec);spec.loader.exec_module(knowledge)
 
 class KnowledgeTests(unittest.TestCase):
+    def test_truncated_or_empty_model_output_is_a_provider_failure(self):
+        for finish, content, error in [('length', '{}', 'Incomplete model response'),
+                                       ('stop', '', 'Empty model response')]:
+            response={'choices':[{'finish_reason':finish,'message':{'content':content}}]}
+            with self.subTest(finish=finish),patch.dict('os.environ',{'JPU_API_KEY':'fixture-only'}), \
+                    patch.object(knowledge.urllib.request,'urlopen',return_value=io.BytesIO(json.dumps(response).encode())):
+                with self.assertRaisesRegex(ValueError,error):knowledge.call_model([], 'deepseek')
+
+    def test_provider_failure_stops_the_run_without_repeating_the_same_batch(self):
+        with tempfile.TemporaryDirectory() as temp,patch.object(knowledge,'ROOT',Path(temp)), \
+                patch.dict('os.environ',{'JPU_API_KEY':'fixture-only'}), \
+                patch('sys.argv',['build-knowledge','--limit','48']), \
+                patch.object(knowledge,'call_model',side_effect=ValueError('Empty model response')) as model, \
+                patch.object(knowledge.time,'sleep'),patch('signal.signal'):
+            evidence=Path(temp)/'media/evidence';evidence.mkdir(parents=True)
+            for number in range(12):
+                (evidence/f'{number}.json').write_text(json.dumps({'sourceUrl':f'https://example.org/{number}',
+                    'title':'Fixture','sourceDate':'2026-11-28','tag':'notice','rawOfficialPageText':'Official evidence. '*10}))
+            with self.assertRaisesRegex(SystemExit,'provider request failed'):
+                knowledge.main()
+            self.assertEqual(1,model.call_count)
+            self.assertEqual(4,len(model.call_args.args[0]))
+
+    def test_missing_provider_key_fails_before_creating_or_changing_state(self):
+        with tempfile.TemporaryDirectory() as temp,patch.object(knowledge,'ROOT',Path(temp)), \
+                patch.dict('os.environ',{},clear=True),patch('sys.argv',['build-knowledge']):
+            with self.assertRaisesRegex(SystemExit,'Missing provider credential'):
+                knowledge.main()
+            self.assertEqual([],list(Path(temp).iterdir()))
+
+    def test_provider_outage_is_reported_to_scheduler_without_spending_evidence_retries(self):
+        with tempfile.TemporaryDirectory() as temp,patch.object(knowledge,'ROOT',Path(temp)), \
+                patch.dict('os.environ',{'JPU_API_KEY':'fixture-only'}), \
+                patch('sys.argv',['build-knowledge','--limit','1']), \
+                patch.object(knowledge,'call_model',side_effect=ValueError('Model HTTP 400')), \
+                patch.object(knowledge.time,'sleep'),patch('signal.signal'):
+            root=Path(temp);evidence=root/'media/evidence';evidence.mkdir(parents=True)
+            (evidence/'fixture.json').write_text(json.dumps({'sourceUrl':'https://example.org/notice',
+                'title':'Fixture','sourceDate':'2026-11-28','tag':'notice','rawOfficialPageText':'Official evidence. '*10}))
+            with self.assertRaisesRegex(SystemExit,'provider request failed'):
+                knowledge.main()
+            with sqlite3.connect(root/'knowledge/corpus.sqlite') as db:
+                self.assertEqual(('retry',0),db.execute('SELECT state,attempts FROM corpus').fetchone())
+
     def test_review_feedback_is_bound_to_exact_record_and_bounded(self):
         with tempfile.TemporaryDirectory() as temp,patch.object(knowledge,'ROOT',Path(temp)):
             root=Path(temp);(root/'knowledge').mkdir();(root/'quality/corpus').mkdir(parents=True)

@@ -136,6 +136,8 @@ def required_volumes(all_volumes, services):
     for name in [PROJECT + '_agent-state', 'coala-agent_state']:
         if name in all_volumes or (name == PROJECT + '_agent-state' and 'coala-agent' in services):
             names.append(name)
+    if PROJECT + '_maintenance-state' in all_volumes or 'maintenance-worker' in services:
+        names.append(PROJECT + '_maintenance-state')
     return names
 
 
@@ -145,6 +147,9 @@ def restored_runtime(values):
     if 'agent' in profiles:
         overrides['COMPOSE_FILE'] += ':../coala-agent/deploy/compose.backend.yml'
         overrides['COALA_AGENT_SOURCE'] = '../coala-agent'
+    if 'maintenance' in profiles:
+        overrides['COMPOSE_FILE'] += ':compose.maintenance.yml'
+        overrides['COALA_MAINTENANCE_SOURCE'] = '.'
     return overrides
 
 
@@ -275,6 +280,8 @@ def restore(args):
         raise RuntimeError('Target .env already exists; refusing to overwrite')
     text = (bundle / 'backend.env').read_text()
     runtime = restored_runtime(read_values(text))
+    if 'COALA_MAINTENANCE_SOURCE' in runtime and not (target / 'compose.maintenance.yml').is_file():
+        raise RuntimeError('Maintenance overlay missing from target checkout')
     if external_storage(read_values(text)) and not (target / 'compose.storage-external.yml').is_file():
         raise RuntimeError('External storage overlay missing from target checkout')
     private.mkdir(mode=0o700)
