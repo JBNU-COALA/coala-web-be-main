@@ -1,7 +1,7 @@
 # 수동 운영 도구
 
 기존 `/home/ubuntu/coala-runtime-ops`의 재사용 가능한 Python 코드를 이 폴더로 통합했다.
-서버의 원본은 보존했고 새 서버에서는 이 레포의 파일을 기준으로 사용한다.
+서버의 원본은 `coala-runtime-ops/archive/20261128/`에 보존했고 새 서버에서는 이 레포의 파일을 기준으로 사용한다.
 자동 배포/부팅에서는 실행하지 않는다. 실행 중 DB 수정 작업도 이번 통합 과정에서는 수행하지 않았다.
 
 | 코드 | 용도 |
@@ -28,10 +28,11 @@
 연구 도구는 기존 media 이미지의 의존성(boto3/Pillow/pyvips/bs4 등)이 필요하며
 API 키·볼륨·S3 환경을 전달한 유지보수 환경에서 수동 실행한다.
 
-`coala-harness-check` 12개 파일은 `scripts/`와 `infra/media/`에 모두 대응 파일이 있다.
+과거 `coala-harness-check`의 12개 파일은 `scripts/`와 `infra/media/`에 모두 대응 파일이 있다.
 8개는 동일하고 4개는 최신 레포가 추가 검증/기능/테스트를 포함한다.
 `coala-runtime-ops/media-tests` 2개도 최신 `infra/media`에 반영된 이전 사본이다.
 따라서 중복 디렉터리를 새 레포에 만들지 않는다.
+원본 사본은 운영 archive의 `harness-check/`에 보관했다.
 
 이미 적용된 소스 패치 생성기(`implement-archive.py`, `patch-worker.py`), 프론트 수정기
 (`archive-fe.py`), 일회성 과거 Compose override와 로그는 원본 백업에 보존한다.

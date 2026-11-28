@@ -16,6 +16,7 @@ import tarfile
 import uuid
 from datetime import datetime, timezone
 from urllib.parse import urlsplit, parse_qs
+from storage_config import external_storage, read_values, storage_compose_files
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = 'coala-web-be-main'
@@ -129,6 +130,8 @@ def export_agent_source(source, dest, metadata):
 
 def required_volumes(all_volumes, services):
     names = [PROJECT + '_' + name for name in VOLUMES]
+    if external_storage(services.get('coala-web-be-main', {}).get('environment', {})):
+        names.remove(PROJECT + '_object-data')
     # Support the integrated overlay and the standalone agent deployment.
     for name in [PROJECT + '_agent-state', 'coala-agent_state']:
         if name in all_volumes or (name == PROJECT + '_agent-state' and 'coala-agent' in services):
@@ -160,9 +163,10 @@ def backup(args):
     # Validate source bind mounts BEFORE producing a bundle.
     mounts = cfg['services']['coala-web-be-main']['volumes']
     uploads = next(Path(m['source']) for m in mounts if m['target'] == '/data/uploads')
-    garage = next(Path(m['source']) for m in cfg['services']['object-storage']['volumes']
-                  if m['target'] == '/etc/garage.toml')
-    for p in [uploads, garage, source / '.env']:
+    external = external_storage(cfg['services']['coala-web-be-main']['environment'])
+    garage = None if external else next(Path(m['source']) for m in cfg['services']['object-storage']['volumes']
+                                       if m['target'] == '/etc/garage.toml')
+    for p in [uploads, source / '.env'] + ([garage] if garage else []):
         if not p.exists():
             raise RuntimeError('Required source path missing: ' + str(p))
     pg_env = pg_environment(cfg['services']['coala-web-be-main']['environment'])
@@ -170,8 +174,11 @@ def backup(args):
     dest.mkdir(mode=0o700, parents=True)
     # COMPLETE is written only after every archive and checksum succeeds.
     private_copy(source / '.env', dest / 'backend.env')
-    private_copy(garage, dest / 'garage.toml')
-    manifest = {'format': 2, 'created_utc': datetime.now(timezone.utc).isoformat(),
+    if garage:
+        private_copy(garage, dest / 'garage.toml')
+    manifest = {'format': 3, 'created_utc': datetime.now(timezone.utc).isoformat(),
+                'storage': {'mode': 'external' if external else 'local',
+                            'objects_in_bundle': not external},
                 'mode': args.mode, 'running_writers': running, 'project': PROJECT,
                 'commit': output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD']),
                 'agent_repository': agent_metadata,
@@ -224,8 +231,10 @@ def verify(bundle):
         if Path(name).name != name or digest(bundle / name) != expected:
             raise RuntimeError('Checksum mismatch: ' + name)
     manifest = json.loads((bundle / 'manifest.json').read_text())
-    required = ['manifest.json', 'backend.env', 'garage.toml', 'uploads.tar.gz',
+    required = ['manifest.json', 'backend.env', 'uploads.tar.gz',
                 'postgres.dump', 'source.tar.gz', 'source.bundle', 'supplementary.tar.gz']
+    if manifest.get('format', 1) < 3 or manifest.get('storage', {}).get('mode') != 'external':
+        required.append('garage.toml')
     required += [v + '.tar.gz' for v in manifest['volumes']]
     if manifest.get('format', 1) >= 2:
         if not manifest.get('agent_repository'):
@@ -255,6 +264,10 @@ def restore(args):
         raise RuntimeError('Clone the migration branch into --target first')
     if (target / '.env').exists():
         raise RuntimeError('Target .env already exists; refusing to overwrite')
+    text = (bundle / 'backend.env').read_text()
+    files = storage_compose_files('docker-compose.yml:compose.migration.yml', read_values(text))
+    if external_storage(read_values(text)) and not (target / 'compose.storage-external.yml').is_file():
+        raise RuntimeError('External storage overlay missing from target checkout')
     private.mkdir(mode=0o700)
     upload_dir = private / 'uploads'
     upload_dir.mkdir()
@@ -268,18 +281,20 @@ def restore(args):
         with (bundle / (name + '.tar.gz')).open('rb') as f:
             run([DOCKER, 'run', '--rm', '-i', '--network', 'none',
                  '-v', name + ':/data', HELPER, 'tar', '-xzpf', '-', '-C', '/data'], stdin=f)
-    private_copy(bundle / 'garage.toml', private / 'garage.toml')
+    if (bundle / 'garage.toml').exists():
+        private_copy(bundle / 'garage.toml', private / 'garage.toml')
     overrides = {'COMPOSE_PROJECT_NAME': PROJECT,
                  'HERMES_PRESERVE_STATE': 'true',
-                 'COMPOSE_FILE': 'docker-compose.yml:compose.migration.yml',
+                 'COMPOSE_FILE': files,
                  'APP_STORAGE_HOST_PATH': str(upload_dir),
                  'APP_OBJECT_CONFIG_PATH': str(private / 'garage.toml')}
-    text = (bundle / 'backend.env').read_text()
     lines = [line for line in text.splitlines() if line.split('=', 1)[0].strip() not in overrides]
     lines += [key + '=' + value for key, value in overrides.items()]
     (target / '.env').write_text('\n'.join(lines) + '\n')
     (target / '.env').chmod(0o600)
-    print('Files restored. No services started. Configure NEW DB_URL and restore postgres.dump next.')
+    print('Files restored. No services started. Retain DB_URL if keeping the existing DB; restore the dump only into a NEW empty DB.')
+    if external_storage(read_values(text)):
+        print('External S3 objects remain on their server; allow the new app server source IP before startup.')
     print('Legacy/anonymous volumes and supplementary files remain archived for manual review.')
     if manifest.get('agent_repository'):
         print('Agent source is in agent-source.bundle; clone the pinned companion checkout before enabling its profile.')

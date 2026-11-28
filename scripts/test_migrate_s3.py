@@ -4,6 +4,8 @@ import io
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+from unittest.mock import Mock
+from botocore.exceptions import ClientError
 
 spec = importlib.util.spec_from_file_location('migrate_s3', Path(__file__).with_name('migrate-s3.py'))
 m = importlib.util.module_from_spec(spec)
@@ -42,10 +44,41 @@ class MemoryS3:
         self.puts.append((Key, metadata))
 
     def head_object(self, Bucket, Key):
+        if Key not in self.objects:
+            raise ClientError({'Error': {'Code': '404'}, 'ResponseMetadata': {'HTTPStatusCode': 404}}, 'HeadObject')
         return {'ContentLength': len(self.objects[Key]), 'ETag': self.etag(Key)}
 
 
 class StorageMigrationTests(unittest.TestCase):
+    def test_server_ignoring_conditional_header_is_detected_and_probe_removed(self):
+        client = Mock()
+        self.assertFalse(m.conditional_create_supported(client, 'bucket'))
+        self.assertEqual(2, client.put_object.call_count)
+        key = client.put_object.call_args_list[0].kwargs['Key']
+        client.delete_object.assert_called_once_with(Bucket='bucket', Key=key)
+
+    def test_server_enforcing_conditional_header_is_detected_and_probe_removed(self):
+        client = Mock()
+        client.put_object.side_effect = [None, ClientError({'Error': {'Code': 'PreconditionFailed'},
+            'ResponseMetadata': {'HTTPStatusCode': 412}}, 'PutObject')]
+        self.assertTrue(m.conditional_create_supported(client, 'bucket'))
+        self.assertEqual(1, client.delete_object.call_count)
+
+    def test_target_appearing_after_inventory_is_not_overwritten(self):
+        source = MemoryS3('http://source', {'a': b'a'})
+        target = MemoryS3('http://target', {})
+        original = source.get_object
+
+        def raced(**kwargs):
+            target.objects['a'] = b'external'
+            return original(**kwargs)
+
+        source.get_object = raced
+        with self.assertRaisesRegex(m.MigrationError, 'target_changed_before_upload'):
+            m.transfer(source, 'bucket', target, 'bucket', 'copy')
+        self.assertEqual(b'external', target.objects['a'])
+        self.assertEqual([], target.puts)
+
     def test_copy_preserves_payload_metadata_and_resumes_without_reupload(self):
         source = MemoryS3('http://source', {'a': b'first', 'b': b'second'})
         target = MemoryS3('http://target', {}, 'different-etag-format:')

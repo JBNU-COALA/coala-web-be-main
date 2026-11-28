@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import uuid
 from urllib.parse import urlsplit
 
 import boto3
@@ -76,6 +77,35 @@ def object_response(client, bucket, key, expected):
     return client.get_object(Bucket=bucket, Key=key, IfMatch=expected['etag'])
 
 
+def conditional_create_supported(client, bucket):
+    """Check semantics, not just accepted headers; clean up only our random key."""
+    key = '__coala_migration_probe/' + uuid.uuid4().hex
+    created = False
+    try:
+        client.put_object(Bucket=bucket, Key=key, Body=b'first', IfNoneMatch='*')
+        created = True
+        try:
+            client.put_object(Bucket=bucket, Key=key, Body=b'second', IfNoneMatch='*')
+        except ClientError as error:
+            if error.response['ResponseMetadata']['HTTPStatusCode'] == 412:
+                return True
+            raise
+        return False
+    finally:
+        if created:
+            client.delete_object(Bucket=bucket, Key=key)
+
+
+def assert_missing(client, bucket, key):
+    try:
+        client.head_object(Bucket=bucket, Key=key)
+    except ClientError as error:
+        if error.response['ResponseMetadata']['HTTPStatusCode'] == 404:
+            return
+        raise
+    raise MigrationError('target_changed_before_upload_no_overwrite')
+
+
 def transfer(source, source_bucket, target, target_bucket, mode, progress=None):
     if source.meta.endpoint_url.rstrip('/') == target.meta.endpoint_url.rstrip('/') and source_bucket == target_bucket:
         raise MigrationError('source_equals_target')
@@ -103,6 +133,7 @@ def transfer(source, source_bucket, target, target_bucket, mode, progress=None):
                 if source_hash[0] != record['size']:
                     raise MigrationError('source_size_changed')
                 tmp.seek(0)
+                assert_missing(target, target_bucket, key)
                 metadata = {k: response[k] for k in ['ContentType', 'CacheControl', 'ContentDisposition',
                             'ContentEncoding', 'ContentLanguage', 'Expires', 'Metadata'] if k in response}
                 target.put_object(Bucket=target_bucket, Key=key, Body=tmp, IfNoneMatch='*',
@@ -133,20 +164,31 @@ def main():
     parser.add_argument('--target-env', type=Path, required=True)
     parser.add_argument('--source-endpoint', help='Optional reachable address for the original internal service')
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--exclusive-target', action='store_true',
+                        help='Target is reserved for this migration with ALL other writers stopped; '
+                             'required when the server does not enforce conditional PUT')
     args = parser.parse_args()
     try:
         source, source_bucket = client_from(read_env(args.source_env), args.source_endpoint)
         target, target_bucket = client_from(read_env(args.target_env))
         if args.mode == 'copy' and 'IfNoneMatch' not in target.meta.service_model.operation_model('PutObject').input_shape.members:
             raise MigrationError('conditional_put_sdk_required_install_boto3_1_42_0_or_newer')
+        conditional = None
+        if args.mode == 'copy':
+            conditional = conditional_create_supported(target, target_bucket)
+            if not conditional and not args.exclusive_target:
+                raise MigrationError('target_lacks_conditional_put_stop_other_writers_and_use_exclusive_target')
         result = transfer(source, source_bucket, target, target_bucket, args.mode,
                           progress=lambda event: print(json.dumps(event), flush=True))
+        result.update(conditional_put_enforced=conditional, exclusive_target=args.exclusive_target)
         print(json.dumps(result, indent=2))
         if args.report:
             args.report.write_text(json.dumps(result, indent=2) + '\n')
             args.report.chmod(0o600)
     except MigrationError as error:
         raise SystemExit(str(error)) from None
+    except KeyboardInterrupt:
+        raise SystemExit('migration_interrupted: rerun to verify and resume copied objects') from None
     except (BotoCoreError, ClientError, OSError, KeyError, ValueError) as error:
         # Do not log request URLs, credentials, headers or server error bodies.
         raise SystemExit('migration_failed:' + type(error).__name__) from None

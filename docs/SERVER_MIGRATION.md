@@ -14,11 +14,12 @@ GitHub에는 실행 코드와 재현 가능한 설정만 올린다. 비밀키·�
 | 현재 JPU 전용 설정, 유료 OpenAI 캠페인 비활성 상태 | `compose.migration.yml`, `infra/migration/hermes-jpu.yaml` |
 | Hermes 기억·SOUL·스킬·플러그인·대화·SQLite·cron 작업/출력 | `coala-web-be-main_hermes-data.tar.gz` 전체 |
 | 수집 원문·연구·공지·미디어 작업 상태 | `coala-web-be-main_contest-data.tar.gz` 전체 |
-| S3 객체와 Garage 메타데이터/노드 식별자 | `coala-web-be-main_object-data.tar.gz`와 `garage.toml` |
+| 외부 S3의 최신 객체 | DB 서버 Garage에서 별도 보존/백업. 앱 서버 묶음에 포함하지 않음 |
+| 이전 로컬 Garage 원본 | 사전 백업의 `coala-web-be-main_object-data.tar.gz`와 `garage.toml`, 롤백 보존용 |
 | Redis, 예산 사용 이력 | `redis-data`, `hermes-budget` 볼륨 백업 |
 | 업로드 파일 | `uploads.tar.gz` |
 | 현재 외부 PostgreSQL 전체 앱 DB | `postgres.dump` (custom format, 소유자/권한 제외) |
-| `.env`, Garage RPC/S3 비밀키 | `backend.env`, `garage.toml` (권한 600, Git 제외) |
+| `.env`, S3 비밀키 | `backend.env` (권한 600, Git 제외). 로컬 Garage 구성일 때만 `garage.toml` 포함 |
 | 운영 스크립트·작업 기록·과거 백업 | `supplementary.tar.gz`의 `coala-runtime-ops`, `coala-harness-check`, `backup` |
 | nginx/lighttpd/systemd/cron 설정과 `/var/www` | `supplementary.tar.gz`, 수동 검토용 |
 | 이전/익명 Docker 볼륨 | `--all-volumes`로 보존, 자동 복원하지 않음 |
@@ -31,9 +32,11 @@ GitHub Actions Secrets/Deploy keys, DNS, 외부 DB 방화벽은 서버 파일 �
 
 ## 현재 저장소와 준비 상태 (2026-11-28)
 
-현재 S3 서버는 **Garage v2.6.0**이며 DB 서버가 아니라 백엔드 호스트의 `coala-object-storage` 컨테이너다. 내부 주소는 `http://object-storage:3900`, bucket은 `coala-collected`, 파일/메타데이터는 `coala-web-be-main_object-data` 볼륨이다. PostgreSQL 앱 DB는 별도 외부 서버에 있다. 백엔드 Java 코드는 MinIO **클라이언트 SDK**를 사용해 Garage에 접근하며 MinIO 서버를 띄운 구성은 아니다. 수집 worker는 boto3로 같은 S3 endpoint에 저장한다. 기본 파일 업로드의 `uploads` 디렉터리는 S3와 별도로 백업한다.
+현재 PostgreSQL과 **Garage S3는 같은 외부 DB 서버**에 있다. PostgreSQL 외부 포트는 `13106`, Garage endpoint는 `http://113.198.66.73:10106`, bucket은 `coala-collected`다. 백엔드는 MinIO **클라이언트 SDK**, 수집 worker는 boto3로 Garage에 접근한다. 기본 파일 업로드의 `uploads` 디렉터리는 S3와 별도로 보존한다.
 
-이관 시 Garage의 볼륨·설정·키를 함께 복원한다. 저장소를 별도 호스트로 옮길 때 백엔드와 worker는 공통 `APP_S3_ENDPOINT`/`APP_S3_REGION` 설정을 사용한다. 외부 호스트의 S3 기동·주소·방화벽 구성은 별도로 필요하며 이 Compose의 기본값은 기존 내부 서비스다.
+2026-11-28에 원본 1,843개 객체(1,199,890,001 bytes)를 복사했고, 복사 중 검증과 독립 재검증에서 모든 객체의 실제 내용 SHA-256이 일치했다. 백엔드와 worker를 외부 endpoint로 전환한 뒤 기존 첨부 3개의 HTTP 다운로드 해시, worker 컨테이너의 업로드·조회·삭제를 확인했다. 원본 `coala-object-storage`는 정지했고 `coala-web-be-main_object-data` 볼륨과 이전 설정은 복구용으로 보존했다. 이후 새 파일은 외부 Garage에만 저장되므로 이 원본 볼륨을 최신 백업으로 취급하지 않는다.
+
+현재 운영 `.env`는 기존 JPU override와 `coala-runtime-ops/storage-external.yml`을 사용한다. 새 서버는 레포 안의 `compose.migration.yml`과 `compose.storage-external.yml`을 사용한다. 배포 준비 스크립트는 외부 endpoint를 감지하면 로컬 Garage를 생성하지 않고 외부 저장소 overlay를 유지한다. 이 변경은 이관 브랜치에 있으므로 **다음 자동 배포 전에 해당 브랜치를 main에 병합해야 한다.**
 
 현재 워크로드에는 Garage를 유지한다. 기본 S3 파일 입출력은 지원하지만 객체 버전 관리는 지원하지 않으므로 이전 버전 보존은 별도 백업으로 처리해야 한다([공식 호환성](https://garagehq.deuxfleurs.fr/documentation/reference-manual/s3-compatibility/)). MinIO Community 레포는 2026-04-25 archive됐으며 유지보수 종료가 명시돼 있다([공식 레포](https://github.com/minio/minio)). AIStor는 별도 제품이다. 현재 단일 Garage 노드와 같은 호스트의 백업만으로는 호스트 장애에 대비할 수 없으므로 이관 백업은 다른 호스트에도 전달해야 한다.
 
@@ -57,13 +60,17 @@ python3 -m venv .migration/s3-venv
   --report .migration/s3-verify-report.json
 ```
 
-도구는 대상의 추가 객체나 같은 key의 다른 내용을 발견하면 덮어쓰거나 삭제하지 않고 중단한다. 대상에 없는 key는 conditional PUT(`If-None-Match: *`)으로 생성한다. 대상 서버의 conditional PUT 지원을 확인해야 하며, 이 조건을 제거해 재시도하지 않는다. 각 객체의 실제 GET 내용과 길이를 SHA-256으로 비교하고 시작/종료 시 inventory 변경도 확인한다. ETag는 변경 감지용으로만 쓰며 SHA-256 대용으로 사용하지 않는다. 실패 후 재실행하면 이미 같은 내용인 객체는 검증만 하고 다시 업로드하지 않는다. 임시 디스크 사용량은 한 객체 크기이며 버킷 전체를 로컬에 추가 저장하지 않는다.
+도구는 대상의 추가 객체나 같은 key의 다른 내용을 발견하면 덮어쓰거나 삭제하지 않고 중단한다. 대상에 없는 key는 conditional PUT(`If-None-Match: *`)으로 생성한다. 복사 시작 시 무작위 임시 객체로 서버의 조건 강제 여부를 실제 검사하고 그 임시 객체만 삭제한다. 현재 대상 Garage v2.6.0은 조건을 강제하지 않는 것이 확인됐다. 이 경우에는 **다른 모든 대상 writer를 중지하고 이 도구만 쓰는 이전 전용 상태**에서 `copy --exclusive-target`으로 실행해야 한다. 기존 앱은 검증 완료 전까지 원본 저장소를 사용한다. 업로드 직전에 key 부재를 다시 확인하지만 조건을 강제하지 않는 서버에서 동시 쓰기에 대한 원자적 보호는 보장할 수 없다.
+
+각 객체의 실제 GET 내용과 길이를 SHA-256으로 비교하고 시작/종료 시 inventory 변경도 확인한다. ETag는 변경 감지용으로만 쓰며 SHA-256 대용으로 사용하지 않는다. 실패 후 재실행하면 이미 같은 내용인 객체는 검증만 하고 다시 업로드하지 않는다. 임시 디스크 사용량은 한 객체 크기이며 버킷 전체를 로컬에 추가 저장하지 않는다.
 
 성공 보고서가 나온 후에만 백엔드와 media-worker의 S3 환경변수를 함께 전환하고 실제 다운로드를 확인한다. 원본 bucket/볼륨은 롤백용으로 남긴다. 원본 서비스의 자동 배포 설정도 외부 endpoint를 유지하는지 확인한다. 버킷 정책·IAM·lifecycle 등 관리 설정은 이 객체 복사 도구의 대상이 아니다.
 
-완료된 준비: 기존 사전 백업 37개 파일 checksum 검증, 백엔드 이관 스크립트/복원 리허설, 신규 agent 이미지/실제 모델 smoke, 두 레포 버전 고정 및 통합 Compose 설정 검증. 기존 사전 백업은 agent 분리 전 생성된 format 1이며 `agent-source-20261128`의 별도 소스 묶음을 함께 보존했다. 새 백업은 format 2로 두 레포 소스를 함께 보존한다. 신규 `agent-state` 볼륨이 존재하거나 통합 서비스가 설정돼 있으면 필수 백업/복원 목록에 포함한다.
+외부 저장소로 전환할 때는 `compose.storage-external.yml`을 Compose 파일 목록 마지막에 추가한다. worker의 원본 로컬 저장소 의존성을 제거하고 로컬 Garage는 `local-storage` profile로 분리한다. 기존 로컬 Garage 컨테이너의 정지와 원본 볼륨 보존은 별도 수행한다. 이 override는 `!reset`을 지원하는 Docker Compose가 필요하다. 신규 endpoint의 외부 포트는 실제로 검증한 매핑 값을 사용한다. 현재 DB 서버는 PostgreSQL `13106`, Garage `10106`으로 접근되며 컨테이너 내부 S3 포트 `3900`을 공인 endpoint에 그대로 사용하면 안 된다.
 
-아직 남은 전환 작업: 새 서버 정보/네트워크 확정, 쓰기를 멈춘 최종 백업, 새 DB·볼륨 복원 및 실제 다운로드/AI 검증, DNS와 배포 Secrets 변경. 신규 native agent의 Java API 연결·회원 subject 매핑은 별도 구현 단계이며 기존 Hermes를 사용하는 현재 운영 기능을 자동 대체하지 않는다. 현재 사전 백업으로 곧바로 최종 전환을 완료했다고 판단하지 않는다.
+완료된 준비: 기존 사전 백업 37개 파일 checksum 검증, 백엔드 이관 스크립트/복원 리허설, 신규 agent 이미지/실제 모델 smoke, 두 레포 버전 고정 및 통합 Compose 설정 검증. 기존 사전 백업은 agent 분리 전 생성된 format 1이며 `agent-source-20261128`의 별도 소스 묶음을 함께 보존했다. 새 백업은 format 3으로 두 레포 소스와 저장소 위치를 기록한다. 외부 Garage 객체는 앱 서버 묶음에 포함하지 않으며 DB 서버에서 별도 백업한다. 기존 format 1/2 백업도 검증·복원할 수 있다. 신규 `agent-state` 볼륨이 존재하거나 통합 서비스가 설정돼 있으면 필수 백업/복원 목록에 포함한다.
+
+아직 남은 전환 작업: 새 서버 정보/네트워크 확정, 쓰기를 멈춘 최종 백업, 앱 볼륨 복원 및 기존 DB·외부 S3 연결과 실제 다운로드/AI 검증, DNS와 배포 Secrets 변경. 신규 native agent의 Java API 연결·회원 subject 매핑은 별도 구현 단계이며 기존 Hermes를 사용하는 현재 운영 기능을 자동 대체하지 않는다. 현재 사전 백업으로 곧바로 최종 전환을 완료했다고 판단하지 않는다.
 
 ## 사전 백업 (현재 서비스 유지)
 
@@ -132,12 +139,12 @@ python3 scripts/server-migration.py restore --bundle /안전한경로/coala-fina
 docker network create --driver bridge --opt com.docker.network.driver.mtu=1450 coala-local-mtu1450
 ```
 
-복원은 핵심 5개 볼륨과 manifest에 추가된 agent 상태, 업로드와 설정을 복구하며 컨테이너를 시작하지 않는다. 기존 볼륨,
+복원은 manifest의 필수 볼륨과 추가된 agent 상태, 업로드와 설정을 복구하며 컨테이너를 시작하지 않는다. 외부 S3 구성에서는 로컬 `object-data` 볼륨이 필수 항목에서 제외된다. 기존 볼륨,
 `.migration`, `.env`가 있으면 덮어쓰지 않고 중단한다. 재시도 시 부분 복원 내용을 검토해야 한다.
 기타/과거 볼륨은 manifest를 보고 필요한 것만 별도로 복원한다. 호스트 설정은 새 OS에
 통째로 덮어쓰지 않고 검토한다. `host-postgres.sql`은 앱 DB dump와 다른 보존 자료다.
 
-format 2 백업의 agent 소스는 GitHub 없이도 복원할 수 있다. 아래 clone은 백업에 고정된 커밋을 복원하며 기존 디렉터리를 덮어쓰지 않는다.
+format 2 이상 백업의 agent 소스는 GitHub 없이도 복원할 수 있다. 아래 clone은 백업에 고정된 커밋을 복원하며 기존 디렉터리를 덮어쓰지 않는다.
 
 ```bash
 git clone /안전한경로/coala-final/agent-source.bundle /home/ubuntu/coala-agent
@@ -146,9 +153,9 @@ git -C /home/ubuntu/coala-agent remote set-url origin https://github.com/JBNU-CO
 
 신규 native agent도 배치하려면 해당 레포의 `docs/migration.md`에 따라 `deploy/compose.backend.yml`을 기존 Compose 뒤에 병합한다. 공유 자료는 읽기 전용, 작업 상태는 별도 볼륨이며 호스트 포트는 공개하지 않는다. `agent` profile은 선택 사항이다.
 
-`.env`의 `DB_URL`은 원본 외부 DB 주소가 유지되어 있으므로 **서비스 시작 전에 새 DB로 변경한다.**
-메일/JPU/JWT/S3 비밀키는 유지한다. Garage 설정/노드 데이터는 함께 복원하고
-`setup-local-object-storage.py`로 키를 새로 생성하지 않는다.
+**현재 계획은 앱 서버만 이전하고 외부 PostgreSQL·Garage는 그대로 사용한다.** 복원된 `.env`의 `DB_URL`과 `APP_S3_*`를 유지한다. 기존 DB에 `postgres.dump`를 복원하지 않는다. DB 서버의 PostgreSQL/S3 접근 허용 목록에 새 앱 서버의 실제 소스 IP를 추가한 뒤 연결을 확인한다. 아래 DB 복원 절차는 DB도 별도 서버로 옮기는 경우에만 적용한다.
+
+메일/JPU/JWT/S3 비밀키를 유지한다. 외부 Garage의 최신 데이터는 DB 서버에서 별도 백업한다. 앱 서버 백업의 오래된 로컬 Garage 볼륨을 외부 Garage에 덮어쓰지 않는다. 로컬 Garage를 사용하는 과거 백업은 설정/노드 데이터를 함께 복원한다.
 
 ### DB도 새 서버 Docker로 옮기는 경우
 
@@ -180,7 +187,8 @@ chmod +x gradlew
 docker compose config --quiet
 docker compose build
 # Hermes의 예약 작업 중복 실행을 막기 위해 먼저 API/파일 서비스만 확인한다.
-docker compose up -d redis object-storage contest-data-init coala-web-be-main
+# 현재 외부 Garage 구성에는 object-storage를 시작하지 않는다.
+docker compose up -d redis contest-data-init coala-web-be-main
 docker compose ps
 ```
 

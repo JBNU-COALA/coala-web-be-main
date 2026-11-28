@@ -14,6 +14,42 @@ spec.loader.exec_module(m)
 
 
 class MigrationTests(unittest.TestCase):
+    def test_external_storage_does_not_require_retired_local_volume(self):
+        services = {'coala-web-be-main': {'environment': {'APP_S3_ENDPOINT': 'http://db.example:10106'}}}
+        names = m.required_volumes([], services)
+        self.assertNotIn(m.PROJECT + '_object-data', names)
+        self.assertIn(m.PROJECT + '_contest-data', names)
+        self.assertIn(m.PROJECT + '_hermes-data', names)
+
+    def test_external_bundle_restore_keeps_endpoint_without_starting_local_storage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle = root / 'bundle'
+            bundle.mkdir()
+            self.bundle(bundle)
+            manifest = json.loads((bundle / 'manifest.json').read_text())
+            manifest.update(format=3, storage={'mode': 'external', 'objects_in_bundle': False},
+                            agent_repository={'commit': 'fixture'})
+            m.write_json(bundle / 'manifest.json', manifest)
+            (bundle / 'garage.toml').unlink()
+            (bundle / 'backend.env').write_text('APP_S3_ENDPOINT=http://db.example:10106\nDB_URL=jdbc:postgresql://db.example:13106/app\n')
+            for name in ('agent-source.tar.gz', 'agent-source.bundle'):
+                (bundle / name).write_text('fixture')
+            m.write_json(bundle / 'checksums.json', {p.name: m.digest(p) for p in bundle.iterdir()
+                                                    if p.name not in ('checksums.json', 'COMPLETE')})
+            target = root / 'target'
+            target.mkdir()
+            (target / 'compose.migration.yml').write_text('{}')
+            (target / 'compose.storage-external.yml').write_text('{}')
+            with patch.object(m, 'output', return_value=''), patch.object(m, 'run') as run:
+                m.restore(SimpleNamespace(bundle=bundle, target=target, allow_online=False))
+            result = (target / '.env').read_text()
+            self.assertIn('APP_S3_ENDPOINT=http://db.example:10106', result)
+            self.assertIn('DB_URL=jdbc:postgresql://db.example:13106/app', result)
+            self.assertIn('COMPOSE_FILE=docker-compose.yml:compose.migration.yml:compose.storage-external.yml', result)
+            self.assertFalse((target / '.migration/garage.toml').exists())
+            self.assertTrue(all('up' not in call.args[0] for call in run.call_args_list))
+
     def test_agent_source_export_roundtrip_omits_ignored_private_state(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

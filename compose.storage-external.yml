@@ -1,0 +1,9 @@
+# Merge after the base Compose when APP_S3_ENDPOINT points to an external S3 server.
+services:
+  media-worker:
+    environment:
+      APP_S3_ENDPOINT: ${APP_S3_ENDPOINT:?Configure the external S3 endpoint}
+      APP_S3_REGION: ${APP_S3_REGION:-garage}
+    depends_on: !reset {}
+  object-storage:
+    profiles: [local-storage]

@@ -173,4 +173,5 @@ docker compose exec media-worker python /app/verify_archive.py
 
 - [서버 이관 절차](docs/SERVER_MIGRATION.md): 프론트를 제외한 DB·파일·Hermes 상태 백업/복원.
 - [통합 운영 도구](scripts/ops/README.md): 서버에 분산됐던 수동 운영 코드와 공통 경로 설정.
-- 운영 환경 재현: `docker-compose.yml` + `compose.migration.yml`.
+- [코드·실행 설정·데이터 배치](docs/OPERATIONS_LAYOUT.md): 각 레포와 이미지의 책임, 현재 폴더와 새 서버 경로.
+- 현재 외부 S3 환경 재현: `docker-compose.yml` + `compose.migration.yml` + `compose.storage-external.yml`.
