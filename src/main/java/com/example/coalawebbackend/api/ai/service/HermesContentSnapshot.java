@@ -88,11 +88,11 @@ public class HermesContentSnapshot {
         if (target instanceof InfoArticle a) {
             return make("INFO", a.getId().toString(), a.getTitle(), a.getContent(), "",
                     a.getPublicationYear() == null ? a.getSourceDate().toString() : a.getPublicationYear().toString(),
-                    agent(a.getAuthor()) && (a.getPublicationYear() == null || a.isPublicationManaged()), false, "", "ACTIVE", a.getImageUrl());
+                    agent(a.getAuthor()) && !a.isHumanEdited() && (a.getPublicationYear() == null || a.isPublicationManaged()), false, "", "ACTIVE", a.getImageUrl());
         }
         if (target instanceof Post p && visible(p)) {
             return make("POST", p.getPostId().toString(), p.getTitle(), p.getContent(), "", date(p.getCreatedAt()),
-                    agent(p.getUser()), false, "", p.isLocked() ? "LOCKED" : "ACTIVE", "");
+                    agent(p.getUser()) && !p.isHumanEdited(), false, "", p.isLocked() ? "LOCKED" : "ACTIVE", "");
         }
         if (target instanceof Comment c && visible(c)) {
             Post p = c.getPost();

@@ -98,7 +98,7 @@ public class ResearchCatalogImportService {
                 String content = row.content();
                 int media = existing.getContent().indexOf("\n\n[첨부 자료]\n");
                 if (media >= 0) { content += existing.getContent().substring(media); }
-                if (existing.isPublicationManaged() && (!existing.getContent().equals(content) || !java.util.Objects.equals(existing.getPublicationYear(), row.year()))) {
+                if (existing.isPublicationManaged() && (!templateText(existing.getContent()).equals(templateText(content)) || !java.util.Objects.equals(existing.getPublicationYear(), row.year()))) {
                     existing.enrichResearchContent(content, row.key());
                     existing.reviseResearchYear(row.year(), row.meta());
                     archive.saveInfoArticleSnapshot(existing);
@@ -118,6 +118,13 @@ public class ResearchCatalogImportService {
         if (imported > 0) { log.info("Imported {} verified research papers", imported); }
         if (enriched > 0) { log.info("Enriched {} managed research papers", enriched); }
         return imported;
+    }
+
+    private String templateText(String content) {
+        // A new writing template alone must not silently rewrite an existing publication.
+        return content.replace("연구실/교수 공개 논문 목록에 등재된 자료입니다. 과거 논문의 당시 전북대 소속을 의미하지 않습니다.",
+                        "연구실·교수의 공개 논문 목록에서 확인할 수 있습니다.")
+                .replace("소속 근거: ", "논문 목록: ").replace("년 (월·일을 추정하지 않음)", "년");
     }
 
     private Prepared prepare(Catalog catalog, Paper paper) throws Exception {
@@ -143,9 +150,9 @@ public class ResearchCatalogImportService {
                 : text(String.join(", ", paper.authors()), 4000);
         String body = "[핵심 요약]\n- " + summary.replace("\n", " ")
                 + "\n\n[연구 내용]\n- 원문 제목: " + title + "\n- 저자: " + authors
-                + "\n\n[연구실 연관성]\n- 연구실/교수 공개 논문 목록에 등재된 자료입니다. 과거 논문의 당시 전북대 소속을 의미하지 않습니다."
-                + "\n- 소속 근거: " + evidence
-                + "\n\n[발표 정보]\n- 발표 연도: " + paper.year() + "년 (월·일을 추정하지 않음)"
+                + "\n\n[연구실 연관성]\n- 연구실·교수의 공개 논문 목록에서 확인할 수 있습니다."
+                + "\n- 논문 목록: " + evidence
+                + "\n\n[발표 정보]\n- 발표 연도: " + paper.year() + "년"
                 + "\n- 발표처: " + venue + (doi.isEmpty() ? "" : "\n- DOI: " + doi)
                 + "\n\n[연구실]\n" + catalog.labName() + "\n\n[출처]\n" + source;
         if (paper.openAccessUrl() != null && !paper.openAccessUrl().isBlank()) {

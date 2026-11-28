@@ -52,10 +52,10 @@ Corrections target only agent-managed articles/posts, preserve source/attachment
 Hiding community content uses existing moderator checks/history. Recruitment content is reviewable without an automatic
 mutation adapter. Repeated decisions cannot duplicate replies. Changed targets and reviews older than three days need rechecking.
 
-Server policy `HERMES_AUTO_COMMENT_REPLIES` defaults to `false`. When enabled, only verified responses to an explicit
-Kora/Hermes mention, an agent-authored post or a reply to the bot are eligible. Locked/notice posts and bot loops are excluded.
-`HERMES_MAX_COMMENT_REPLIES_PER_DAY` defaults to 20 (maximum 50). Artifact files cannot enable these server settings.
-Other people's content is never automatically rewritten or hidden.
+Unattended detection only creates admin dashboard notifications. No automatic reply, edit, hiding or deletion path exists.
+Human-authored or human-edited content is never copyedited. Only explicitly authorized, agent-owned content may receive
+editorial changes. Read `/contest-data/KOREAN_STYLE.md` before drafting Korean; editorial model approval is not operator approval.
+The current bulk copyediting operation is separately authorized by the user and is not a recurring permission.
 
 ## Persistent evaluation
 

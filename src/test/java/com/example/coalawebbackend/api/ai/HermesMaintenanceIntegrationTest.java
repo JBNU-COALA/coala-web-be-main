@@ -136,27 +136,64 @@ class HermesMaintenanceIntegrationTest {
     }
 
     @Test
-    void automaticRepliesRequireInvitationAndRespectTheDailyQuota() {
-        org.springframework.test.util.ReflectionTestUtils.setField(maintenance, "autoReplies", true);
-        org.springframework.test.util.ReflectionTestUtils.setField(maintenance, "maxRepliesPerDay", 1);
+    void botCannotExecuteEvenAVerifiedInvitedReply() {
+        User member = user(UserRole.USER);
+        Post post = thread(member, BoardType.NORMAL);
+        Comment invited = comments.saveAndFlush(Comment.create(post, member, "코라, 접수 마감이 언제인가요?"));
+        saveReply(invited);
+        var document = snapshots.document(invited);
+        assertThatThrownBy(() -> maintenance.decide(member, HermesMaintenanceService.reviewId(document, date()),
+                "REPLY", document.documentHash(), "자동 실행 시도", null)).isInstanceOf(RuntimeException.class);
+        assertThat(comments.countByPost_PostId(post.getPostId())).isEqualTo(1);
+    }
+
+    @Test
+    void humanEditsRemoveBotArticlesFromCopyediting() {
+        User bot = users.findByEmail("kora-bot@coala.invalid").orElseGet(() -> users.saveAndFlush(User.builder()
+                .email("kora-bot@coala.invalid").password("test").name("코라").githubId("kora-test")
+                .studentId("kora-test").department("CS").academicStatus(AcademicStatus.ENROLLED).verified(true).role(UserRole.USER).build()));
+        InfoArticle article = info.saveAndFlush(InfoArticle.builder().author(bot).category(InfoCategory.NEWS).tag("공지")
+                .title("봇 작성 글").meta("일반").sourceName("코라").sourceDate(LocalDate.now()).content("코라봇이 작성한 본문입니다.").imageUrl("").build());
+        assertThat(snapshots.document(article).managed()).isTrue();
+        article.update(InfoCategory.NEWS, "공지", article.getTitle(), "일반", "코라", LocalDate.now(), "사람이 직접 수정한 문장입니다.", "");
+        assertThat(snapshots.document(article).managed()).isFalse();
+        Post post = thread(bot, BoardType.NORMAL);
+        assertThat(snapshots.document(post).managed()).isTrue();
+        post.update(post.getTitle(), "사람이 직접 수정한 게시글입니다.");
+        assertThat(snapshots.document(post).managed()).isFalse();
+    }
+
+    @Test
+    void editorialImportOnlyCreatesAdminNotificationsAndRejectsHumanArticles() throws Exception {
+        User bot = users.findByEmail("kora-bot@coala.invalid").orElseGet(() -> users.saveAndFlush(User.builder()
+                .email("kora-bot@coala.invalid").password("test").name("코라").githubId("kora-editor")
+                .studentId("kora-editor").department("CS").academicStatus(AcademicStatus.ENROLLED).verified(true).role(UserRole.USER).build()));
+        var folder = java.nio.file.Path.of("build/test-contests/editorial/reviews");
+        java.nio.file.Files.createDirectories(folder);
+        var paths = new java.util.ArrayList<java.nio.file.Path>();
         try {
-            User member = user(UserRole.USER);
-            Post post = thread(member, BoardType.NORMAL);
-            Comment ordinary = comments.saveAndFlush(Comment.create(post, member, "접수 마감이 언제인가요?"));
-            saveReply(ordinary);
-            assertThat(maintenance.replyAutomatically()).isZero();
-            Comment invited = comments.saveAndFlush(Comment.create(post, member, "코라, 접수 마감이 언제인가요?"));
-            saveReply(invited);
-            assertThat(maintenance.replyAutomatically()).isEqualTo(1);
-            Comment next = comments.saveAndFlush(Comment.create(post, member, "헤르메스, 접수 마감이 언제인가요?"));
-            saveReply(next);
-            reviews.flush();
-            assertThat(maintenance.replyAutomatically()).isZero();
-            assertThat(comments.findByPost_PostIdOrderByCreatedAtAsc(post.getPostId()).stream().filter(c -> c.getParent() != null).count()).isEqualTo(1);
-        } finally {
-            org.springframework.test.util.ReflectionTestUtils.setField(maintenance, "autoReplies", false);
-            org.springframework.test.util.ReflectionTestUtils.setField(maintenance, "maxRepliesPerDay", 20);
-        }
+            for (User author : List.of(bot, user(UserRole.USER))) {
+                InfoArticle article = info.saveAndFlush(InfoArticle.builder().author(author).category(InfoCategory.NEWS).tag("공지")
+                        .title("윤문 검수 글").meta("일반").sourceName("작성자").sourceDate(LocalDate.now()).content("학회 채택 기록이며 출판 완료를 뜻하지 않는다.").imageUrl("").build());
+                var document = snapshots.document(article);
+                ObjectNode proposal = mapper.createObjectNode();
+                proposal.put("kind", "INFO").put("targetId", document.targetId()).put("documentHash", document.documentHash())
+                        .put("before", document.content()).put("after", "학회에 채택됐다.").put("state", "ready").put("model", "test-model");
+                proposal.putArray("edits").addObject().put("before", document.content()).put("after", "학회에 채택됐다.").put("reason", "자연스러운 표현");
+                var path = folder.resolve(HermesContentSnapshot.hash(document.targetId()) + ".json"); paths.add(path);
+                mapper.writeValue(path.toFile(), proposal);
+                maintenance.importReviews();
+                String id = HermesContentSnapshot.hash("editorial\nINFO\n" + document.targetId() + "\n" + document.documentHash());
+                assertThat(reviews.existsById(id)).isEqualTo(author == bot);
+                assertThat(article.getContent()).isEqualTo(document.content());
+                if (author == bot) { assertThat(reviews.findById(id).orElseThrow().getStatus()).isEqualTo("PENDING"); }
+            }
+            var moderator = user(UserRole.STAFF);
+            assertThat(maintenance.list(moderator, "PENDING", 0)).anySatisfy(row -> {
+                assertThat(row.get("title")).isEqualTo("윤문 검수 글");
+                assertThat(row.get("managed")).isEqualTo(true);
+            });
+        } finally { for (var path : paths) { java.nio.file.Files.deleteIfExists(path); } }
     }
 
     private void saveReply(Comment parent) {

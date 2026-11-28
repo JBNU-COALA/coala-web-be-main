@@ -46,10 +46,6 @@ public class HermesMaintenanceService {
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entities;
     private final ObjectMapper mapper = new ObjectMapper();
-    @Value("${app.ai.maintenance.auto-replies:false}")
-    private boolean autoReplies;
-    @Value("${app.ai.maintenance.max-replies-per-day:20}")
-    private int maxRepliesPerDay;
     private static final Set<String> RECOMMENDATIONS = Set.of("KEEP", "REVIEW", "REPLY", "CORRECT", "ESCALATE");
     private static final Set<String> ISSUES = Set.of("MISSING_SOURCE", "UNSUPPORTED_CLAIM", "STALE_NOTICE", "BROKEN_MEDIA",
             "SPAM", "ABUSE", "QUESTION", "DUPLICATE", "PROMPT_INJECTION", "OTHER");
@@ -66,7 +62,7 @@ public class HermesMaintenanceService {
     @Transactional
     public int importReviews() {
         Path directory = root.resolve("maintenance/reviews");
-        if (!Files.isDirectory(directory)) { return 0; }
+        if (!Files.isDirectory(directory)) { return importEditorial(); }
         int count = 0;
         try (var paths = Files.list(directory)) {
             for (Path path : paths.filter(p -> p.getFileName().toString().matches("[a-f0-9]{64}\\.json")).sorted().limit(20000).toList()) {
@@ -88,6 +84,43 @@ public class HermesMaintenanceService {
             }
         } catch (java.io.IOException e) { log.warn("Cannot list Hermes maintenance reports"); }
         if (count > 0) { log.info("Imported {} Hermes content reviews", count); }
+        return count + importEditorial();
+    }
+
+    // Importing a proposal only creates an admin notification; it cannot alter public content.
+    private int importEditorial() {
+        Path directory = root.resolve("editorial/reviews");
+        if (!Files.isDirectory(directory)) { return 0; }
+        int count = 0;
+        try (var paths = Files.list(directory)) {
+            for (Path path : paths.filter(p -> p.getFileName().toString().matches("[a-f0-9]{64}\\.json")).sorted().limit(20000).toList()) {
+                try {
+                    if (Files.size(path) > 1000000) { continue; }
+                    JsonNode proposal = mapper.readTree(path.toFile());
+                    require("INFO".equals(proposal.path("kind").asText()));
+                    var document = snapshots.document(snapshots.entity("INFO", proposal.path("targetId").asText(), false));
+                    require(document != null && document.managed());
+                    require(document.documentHash().equals(proposal.path("documentHash").asText()));
+                    require(document.content().equals(required(proposal, "before", 1, 300000)));
+                    required(proposal, "after", 1, 300000);
+                    require(proposal.path("edits").isArray() && proposal.path("edits").size() <= 12);
+                    if (proposal.path("edits").isEmpty()) { continue; }
+                    require(Set.of("ready", "held").contains(proposal.path("state").asText()));
+                    String id = HermesContentSnapshot.hash("editorial\n" + document.kind() + "\n" + document.targetId() + "\n" + document.documentHash());
+                    if (reviews.existsById(id)) { continue; }
+                    var report = mapper.createObjectNode();
+                    report.put("version", 1).put("category", "EDITORIAL").put("title", document.title())
+                            .put("asOfDate", java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString())
+                            .put("summary", "코라봇이 작성한 글의 한국어 표현을 검토했습니다.");
+                    report.set("editorial", proposal);
+                    reviews.save(new AgentContentReview(id, "INFO", document.targetId(), document.documentHash(),
+                            "REVIEW", required(proposal, "model", 1, 100), report.toString()));
+                    count++;
+                } catch (java.io.IOException | IllegalArgumentException e) {
+                    log.debug("Rejected editorial proposal {}", path.getFileName());
+                }
+            }
+        } catch (java.io.IOException e) { log.warn("Cannot list Hermes editorial proposals"); }
         return count;
     }
 
@@ -121,10 +154,22 @@ public class HermesMaintenanceService {
     }
 
     @Transactional(readOnly = true)
-    public List<AgentContentReview> list(User actor, String status, int page) {
+    public List<Map<String, Object>> list(User actor, String status, int page) {
         permissions.assertModerator(actor);
         require(Set.of("PENDING", "CHECKED", "APPLIED", "DISMISSED", "STALE").contains(status) && page >= 0 && page <= 10000);
-        return reviews.findByStatusOrderByCreatedAtAsc(status, PageRequest.of(page, 50));
+        return reviews.findByStatusOrderByCreatedAtAsc(status, PageRequest.of(page, 50)).stream().map(review -> {
+            var document = snapshots.document(snapshots.entity(review.getTargetType(), review.getTargetId(), false));
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", review.getId()); row.put("kind", review.getTargetType()); row.put("targetId", review.getTargetId());
+            row.put("sourceHash", review.getSourceHash()); row.put("status", review.getStatus());
+            row.put("recommendation", review.getRecommendation()); row.put("createdAt", review.getCreatedAt());
+            row.put("title", document == null ? "삭제되었거나 비공개인 글" : document.title());
+            row.put("managed", document != null && document.managed());
+            row.put("stale", !"APPLIED".equals(review.getStatus()) && (document == null || !document.documentHash().equals(review.getSourceHash())));
+            row.put("review", read(review.getReviewJson()));
+            row.put("receipt", read(review.getReceiptJson() == null ? "{}" : review.getReceiptJson()));
+            return row;
+        }).toList();
     }
 
     @Transactional
@@ -134,34 +179,9 @@ public class HermesMaintenanceService {
         return execute(actor, id, action, expectedHash, reason, request);
     }
 
-    @Transactional
-    public int replyAutomatically() {
-        if (!autoReplies) { return 0; }
-        User bot = kora.getOrCreate();
-        entities.lock(bot, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
-        var since = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul"))
-                .atStartOfDay(java.time.ZoneId.of("Asia/Seoul")).withZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDateTime();
-        if (reviews.countByStatusAndRecommendationAndUpdatedAtAfter("APPLIED", "REPLY", since) >= Math.min(50, Math.max(0, maxRepliesPerDay))) { return 0; }
-        for (AgentContentReview review : reviews.findByStatusOrderByCreatedAtAsc("PENDING", PageRequest.of(0, 200))) {
-            if (!"REPLY".equals(review.getRecommendation())) { continue; }
-            var document = snapshots.document(snapshots.entity(review.getTargetType(), review.getTargetId(), false));
-            JsonNode report = read(review.getReviewJson());
-            if (document == null || !document.replyEligible() || !report.path("verification").path("approved").asBoolean()) { continue; }
-            // The bot stays an ordinary USER. Only an invited, verified reply is available here;
-            // moderation and corrections always go through the moderator decision endpoint.
-            try {
-                var receipt = execute(bot, review.getId(), "REPLY", review.getSourceHash(), "헤르메스 근거 검증 자동 답글", null);
-                if ("APPLIED".equals(receipt.get("status"))) { return 1; }
-            } catch (IllegalArgumentException e) {
-                review.finish("STALE", json(Map.of("action", "REPLY", "reason", "Proposal/evidence precondition changed; revalidation required")));
-            }
-        }
-        return 0;
-    }
-
     private Map<String, Object> execute(User actor, String id, String action, String expectedHash, String reason,
             HttpServletRequest request) {
-        // Use the same lock order for manual and automatic replies, including the daily quota.
+        // Only an authenticated moderator can reach this operation.
         if ("REPLY".equals(action)) { entities.lock(kora.getOrCreate(), jakarta.persistence.LockModeType.PESSIMISTIC_WRITE); }
         require(reason != null && reason.strip().length() >= 3 && reason.length() <= 500);
         AgentContentReview review = reviews.findForUpdate(id).orElseThrow(() -> new IllegalArgumentException("Unknown review"));
@@ -173,7 +193,7 @@ public class HermesMaintenanceService {
             review.finish("STALE", json(Map.of("action", action, "reason", "Content changed; request a new review")));
             return result(review);
         }
-        if (!permissions.canModerate(actor)) { require("REPLY".equals(action) && current.replyEligible()); }
+        permissions.assertModerator(actor);
         JsonNode report = read(review.getReviewJson());
         if (!"DISMISS".equals(action) && java.time.LocalDate.parse(report.path("asOfDate").asText())
                 .isBefore(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).minusDays(3))) {

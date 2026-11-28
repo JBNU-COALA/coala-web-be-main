@@ -87,6 +87,10 @@ public class InfoArticle extends BaseEntity {
     @Builder.Default
     private long bookmarkCount = 0;
 
+    @Column(name = "human_edited", nullable = false)
+    @Builder.Default
+    private boolean humanEdited = false;
+
     public void update(InfoCategory category, String tag, String title, String meta,
                        String sourceName, LocalDate sourceDate, String content, String imageUrl) {
         this.category = category;
@@ -96,6 +100,7 @@ public class InfoArticle extends BaseEntity {
         this.sourceName = sourceName;
         this.sourceDate = sourceDate;
         this.content = content;
+        this.humanEdited = true;
         this.imageUrl = imageUrl;
         this.publicationManaged = false;
     }
@@ -120,6 +125,7 @@ public class InfoArticle extends BaseEntity {
 
     public void reviseAutomatedContent(String content) {
         this.content = content;
+        this.publicationManaged = false;
     }
 
     public void increaseViewCount() {

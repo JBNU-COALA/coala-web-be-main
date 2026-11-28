@@ -11,7 +11,6 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface AgentContentReviewRepository extends JpaRepository<AgentContentReview, String> {
     List<AgentContentReview> findByStatusOrderByCreatedAtAsc(String status, Pageable pageable);
-    long countByStatusAndRecommendationAndUpdatedAtAfter(String status, String recommendation, java.time.LocalDateTime since);
     List<AgentContentReview> findTop500ByOrderByUpdatedAtDesc();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

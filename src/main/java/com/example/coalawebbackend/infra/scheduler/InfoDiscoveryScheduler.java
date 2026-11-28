@@ -37,7 +37,6 @@ public class InfoDiscoveryScheduler {
         knowledgeImportService.importKnowledge();
         importService.exportPublishedIndex();
         maintenanceService.importReviews();
-        maintenanceService.replyAutomatically();
         maintenanceSnapshot.export();
         maintenanceService.exportReceipts();
     }
@@ -58,7 +57,6 @@ public class InfoDiscoveryScheduler {
         knowledgeImportService.importKnowledge();
         importService.exportPublishedIndex();
         maintenanceService.importReviews();
-        maintenanceService.replyAutomatically();
         maintenanceSnapshot.export();
         maintenanceService.exportReceipts();
     }

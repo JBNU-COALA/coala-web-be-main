@@ -15,6 +15,7 @@ PROMPT='''당신은 COALA의 게시글·댓글 관리 검수자입니다. 모든
 게시 날짜와 asOfDate를 구분하세요. 과거 모집 공고가 보존되어 있다는 이유만으로 오류가 아닙니다. 현재 진행 중이라고 잘못 안내한 경우만 지적하세요.
 외부 원문을 확인할 수 없으면 검증 불가로 명시하고 논문의 내용·연도·마감일·개최 여부를 추측하지 마세요.
 이미지 누락은 글의 성격과 mediaChecks 근거로 판단하세요. 모든 글에 이미지가 필수인 것은 아닙니다. 접속 차단을 파일 손상으로 단정하지 마세요.
+검수 결과는 관리자 대시보드에만 저장됩니다. 자동 수정·삭제·숨김·답글 게시는 금지합니다. 사람이 작성하거나 직접 수정한 글의 표현을 고치지 마세요.
 일반 글은 관리자가 아니라 작성자의 표현입니다. 부정적인 의견이나 단순 홍보 링크만으로 스팸 판정하지 마세요.
 질문 댓글은 제공된 원문·문맥으로 확실히 답할 수 있을 때만 짧은 답글 초안을 작성하세요. 개인 정보나 계정·제재·비밀번호를 요구하지 마세요.
 수정안은 managed=true인 INFO/POST의 확인된 사실 오류에만 허용합니다. before는 content에 한 번만 있는 8~2500자 원문, after는 수정문입니다.
@@ -62,7 +63,7 @@ def review(document,provider):
     item=prepare(document);usage=[];feedback=None
     for attempt in range(2):
         try:
-            report,model,cost=call_model(PROMPT,dict(item,validationFeedback=feedback),provider);usage.append(cost)
+            report,model,cost=call_model(PROMPT+"\n"+(ROOT/"KOREAN_STYLE.md").read_text(),dict(item,validationFeedback=feedback),provider);usage.append(cost)
             report=validate(report,document,item['sources']);break
         except ValueError as error:
             if STOP.is_set() or attempt:raise

@@ -91,9 +91,14 @@ public class Post extends BaseEntity {
                 .build();
     }
 
+    @Column(name = "human_edited", nullable = false)
+    @Builder.Default
+    private boolean humanEdited = false;
+
     public void update(String title, String content) {
         this.title = title;
         this.content = content;
+        this.humanEdited = true;
     }
 
     public void updateBoard(Board board) {
