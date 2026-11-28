@@ -166,9 +166,11 @@ def normalize(data, is_pdf=False):
     with Image.open(io.BytesIO(data)) as source:
         if source.width < 180 or source.height < 100:
             raise ValueError('Decorative image excluded')
-        if source.width * source.height > 20_000_000 or max(source.size)>8000:
+        if source.width * source.height > 8_000_000 or max(source.size)>8000:
             # Demand-driven decoding bounds working memory for tall PNGs and large posters.
-            normalized=pyvips.Image.new_from_buffer(data,'',access='sequential',fail_on='error').thumbnail_image(2400,height=30000,size='down')
+            large=source.width * source.height > 20_000_000 or max(source.size)>8000
+            normalized=pyvips.Image.new_from_buffer(data,'',access='sequential',fail_on='error').thumbnail_image(
+                2400 if large else 3000,height=30000 if large else 5000,size='down')
             return normalized.write_to_buffer('.jpg',Q=90,strip=True),'jpg','image/jpeg'
         source.draft('RGB', (1500, 2500))
         image = ImageOps.exif_transpose(source).convert('RGB')
