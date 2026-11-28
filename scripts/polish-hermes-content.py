@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Stage Korean copyedits with independent meaning checks; no database credentials or writes."""
+from collections import Counter
 import argparse
 import concurrent.futures
 import difflib
@@ -40,7 +41,7 @@ def apply_edits(text,edits):
         if any(start<y and end>x for x,y,_ in spans):raise ValueError('Overlapping edits')
         if LINK.search(a) or LINK.search(b):raise ValueError('Links are protected')
         if re.search(r'<|!\[|^\[',a,re.M) or re.search(r'<|!\[|^\[',b,re.M):raise ValueError('Markup is protected')
-        if set(re.findall(r'\d+(?:[.,:/-]\d+)*',a))!=set(re.findall(r'\d+(?:[.,:/-]\d+)*',b)):
+        if Counter(re.findall(r'\d+(?:[.,:/-]\d+)*',a))!=Counter(re.findall(r'\d+(?:[.,:/-]\d+)*',b)):
             raise ValueError('Numbers changed')
         spans.append((start,end,b))
     result=text
@@ -51,6 +52,7 @@ def apply_edits(text,edits):
 
 
 def polish(document,provider,recheck=False):
+    if document.get('kind')!='INFO' or not document.get('managed'):raise ValueError('Human content is read-only')
     folder=ROOT/'editorial';key=digest(document['kind']+'\n'+document['targetId']+'\n'+document['documentHash'])
     path=folder/'reviews'/(key+'.json')
     if path.exists():
@@ -63,7 +65,6 @@ def polish(document,provider,recheck=False):
             result['state']='ready' if check['approved'] else 'held'
             atomic(path,result)
         return result
-    if document.get('kind')!='INFO' or not document.get('managed'):raise ValueError('Human content is read-only')
     original=document['content'];feedback=None;usage=[]
     for attempt in range(2):
         try:
