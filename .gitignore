@@ -49,3 +49,8 @@ AGENTS.md
 *.education-import.json
 __pycache__/
 *.pyc
+
+# Server migration: credentials, database dumps and agent state stay private.
+/.migration/
+/migration-backups/
+*.migration-backup.tar.gz

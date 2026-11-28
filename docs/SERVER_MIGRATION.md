@@ -1,0 +1,154 @@
+# COALA 서버 이관
+
+`coala-web-fe`와 `coala-web-fe-research`는 이관 대상에서 제외한다.
+백엔드, Hermes, 수집 파이프라인, Redis, Garage 파일 저장소와 운영 자료를 보존한다.
+GitHub에는 실행 코드와 재현 가능한 설정만 올린다. 비밀키·실제 회원 데이터·에이전트
+대화/기억은 아래 비공개 백업 디렉터리로 별도 전달한다. private 레포에도 백업을 커밋하지 않는다.
+
+## 포함 항목
+
+| 항목 | 전달 방식 |
+| --- | --- |
+| 백엔드 소스, DB migration, Hermes 도구·프롬프트·수집 소스 | 이 Git 레포 및 `source.tar.gz`, `source.bundle` |
+| 현재 JPU 전용 설정, 유료 OpenAI 캠페인 비활성 상태 | `compose.migration.yml`, `infra/migration/hermes-jpu.yaml` |
+| Hermes 기억·SOUL·스킬·플러그인·대화·SQLite·cron 작업/출력 | `coala-web-be-main_hermes-data.tar.gz` 전체 |
+| 수집 원문·연구·공지·미디어 작업 상태 | `coala-web-be-main_contest-data.tar.gz` 전체 |
+| S3 객체와 Garage 메타데이터/노드 식별자 | `coala-web-be-main_object-data.tar.gz`와 `garage.toml` |
+| Redis, 예산 사용 이력 | `redis-data`, `hermes-budget` 볼륨 백업 |
+| 업로드 파일 | `uploads.tar.gz` |
+| 현재 외부 PostgreSQL 전체 앱 DB | `postgres.dump` (custom format, 소유자/권한 제외) |
+| `.env`, Garage RPC/S3 비밀키 | `backend.env`, `garage.toml` (권한 600, Git 제외) |
+| 운영 스크립트·작업 기록·과거 백업 | `supplementary.tar.gz`의 `coala-runtime-ops`, `coala-harness-check`, `backup` |
+| nginx/lighttpd/systemd/cron 설정과 `/var/www` | `supplementary.tar.gz`, 수동 검토용 |
+| 이전/익명 Docker 볼륨 | `--all-volumes`로 보존, 자동 복원하지 않음 |
+| 호스트 로컬 PostgreSQL | `--host-postgres`로 `host-postgres.sql` 별도 보존 |
+
+홈의 SSH/GitHub 로그인 자격증명, Codex/Claude 전체 계정 데이터, 캐시, OS 패키지는 복제하지 않는다.
+현재 Hermes는 홈 폴더가 아닌 Docker `hermes-data` 볼륨을 사용한다.
+프론트 관련 작업 기록이 운영 폴더에 들어 있을 수 있지만 프론트 프로젝트 자체는 포함하지 않는다.
+GitHub Actions Secrets/Deploy keys, DNS, 외부 DB 방화벽은 서버 파일 백업에 포함되지 않는다.
+
+## 사전 백업 (현재 서비스 유지)
+
+필수 도구: Python 3, Git, Docker, Docker Compose(JSON config 지원), PostgreSQL 16 클라이언트.
+백업 디렉터리는 레포 밖의 디스크를 권장한다. 전체 원본은 약 3GB이며 여유 공간을 확인한다.
+
+```bash
+python3 scripts/server-migration.py backup \
+  --source /home/ubuntu/coala-web-be-main \
+  --bundle /home/ubuntu/coala-migration-backups/preflight-YYYYMMDD \
+  --mode online --all-volumes --host-postgres
+python3 scripts/server-migration.py verify \
+  --bundle /home/ubuntu/coala-migration-backups/preflight-YYYYMMDD
+```
+
+`online`은 리허설/보존용이다. 실행 중인 SQLite/WAL, Garage, Redis, 업로드 파일과
+DB가 서로 다른 시점일 수 있으므로 최종 운영 복원에는 쓰지 않는다. `COMPLETE`는
+파일 생성과 checksum 기록이 끝났다는 뜻이며 시점 일관성을 보장하지 않는다.
+DB dump 자체는 PostgreSQL의 일관된 스냅샷이다.
+
+## 최종 백업과 전환
+
+1. 새 서버의 Docker, Compose, Java 21, Python 3, PostgreSQL 클라이언트와 디스크를 준비한다.
+2. 기존 서비스의 외부 쓰기 요청과 배포 Actions를 중지한다. 외부 DB를 쓰는 다른 서버도
+   있다면 그 쓰기를 중지한다. 아래 명령은 서비스 중단을 일으키므로 전환 시간에 실행한다.
+3. 기존 서버에서 모든 기본/연구 서비스의 쓰기를 정지하고 최종 백업한다.
+
+```bash
+cd /home/ubuntu/coala-web-be-main
+# 이 서버는 /snap/bin/docker compose를 사용한다.
+/snap/bin/docker compose --profile research stop
+python3 /home/ubuntu/coala-server-migration/scripts/server-migration.py backup \
+  --source "$PWD" --bundle /외장디스크/coala-final \
+  --mode stopped --all-volumes --host-postgres
+python3 /home/ubuntu/coala-server-migration/scripts/server-migration.py verify \
+  --bundle /외장디스크/coala-final
+```
+
+`stopped`는 선택된 볼륨을 사용하는 실행 중 컨테이너가 있으면 실패한다. 도구가 서비스를
+자동 중지하거나 재시작하지 않는다. 외부 DB의 다른 writer는 운영자가 별도로 확인한다.
+백업 실패 시 구서버에서 `/snap/bin/docker compose up -d`로 기존 기본 서비스를 복구한다.
+최종 백업 후 구서버를 다시 쓰기 가능하게 만들었다면 전환 전에 백업을 다시 생성한다.
+
+디렉터리 전체를 SSH/SCP/rsync로 새 서버에 전달하고 디렉터리 700/파일 600 권한을 유지한다.
+백업은 암호화되지 않은 비공개 파일이므로 공개 링크나 GitHub Release로 전달하지 않는다.
+
+## 새 서버 복원
+
+현재 배포 workflow의 경로와 맞추려면 `/home/ubuntu/coala-web-be-main`으로 clone한다.
+운영 기존 Docker와 볼륨 이름이 충돌하지 않는 **새 Docker 호스트**에서 실행한다.
+
+```bash
+git clone --branch codex/server-migration-20261128 \
+  https://github.com/JBNU-COALA/coala-web-be-main.git /home/ubuntu/coala-web-be-main
+cd /home/ubuntu/coala-web-be-main
+python3 scripts/server-migration.py verify --bundle /안전한경로/coala-final
+python3 scripts/server-migration.py restore --bundle /안전한경로/coala-final --target "$PWD"
+docker network create --driver bridge --opt com.docker.network.driver.mtu=1450 coala-local-mtu1450
+```
+
+복원은 핵심 5개 볼륨, 업로드와 설정만 복구하며 컨테이너를 시작하지 않는다. 기존 볼륨,
+`.migration`, `.env`가 있으면 덮어쓰지 않고 중단한다. 재시도 시 부분 복원 내용을 검토해야 한다.
+기타/과거 볼륨은 manifest를 보고 필요한 것만 별도로 복원한다. 호스트 설정은 새 OS에
+통째로 덮어쓰지 않고 검토한다. `host-postgres.sql`은 앱 DB dump와 다른 보존 자료다.
+
+`.env`의 `DB_URL`은 원본 외부 DB 주소가 유지되어 있으므로 **서비스 시작 전에 새 DB로 변경한다.**
+메일/JPU/JWT/S3 비밀키는 유지한다. Garage 설정/노드 데이터는 함께 복원하고
+`setup-local-object-storage.py`로 키를 새로 생성하지 않는다.
+
+### DB도 새 서버 Docker로 옮기는 경우
+
+`.env`에서 다음 두 줄을 수정한다. 이 외의 복원된 비밀값은 그대로 유지한다.
+
+```dotenv
+DB_URL=jdbc:postgresql://database:5432/coala_db_main
+COMPOSE_FILE=docker-compose.yml:compose.migration.yml:compose.migration-db.yml
+```
+
+```bash
+docker compose up -d database
+# DB가 준비될 때까지 확인한 뒤, 비어 있는 새 DB에 한 번만 복원한다.
+docker compose exec -T database sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+docker compose exec -T database sh -c \
+  'pg_restore --exit-on-error --single-transaction --no-owner --no-acl -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < /안전한경로/coala-final/postgres.dump
+```
+
+다른 외부 PostgreSQL로 옮긴다면 신규 빈 DB를 생성하고 `pg_restore --exit-on-error
+--single-transaction --no-owner --no-acl`로 같은 dump를 복원한 뒤 그 주소를 설정한다.
+기존 원본 DB에 복원하지 않는다. 원본 DB의 역할/접근 권한은 별도 설정한다.
+
+### 시작과 검증
+
+```bash
+chmod +x gradlew
+./gradlew bootJar
+docker compose config --quiet
+docker compose build
+# Hermes의 예약 작업 중복 실행을 막기 위해 먼저 API/파일 서비스만 확인한다.
+docker compose up -d redis object-storage contest-data-init coala-web-be-main
+docker compose ps
+```
+
+먼저 DB 테이블/주요 행 수, 로그인, 기존 업로드 다운로드, 수집 PDF·이미지·원문,
+Garage 객체 접근을 확인한다. 이 시점에는 Hermes를 아직 시작하지 않아 AI 요청은 사용할 수 없다.
+구서버 Hermes와 worker가 멈췄는지 확인한 뒤 시작한다.
+
+```bash
+docker compose up -d searxng hermes media-worker media-ocr-local
+docker compose ps
+docker compose exec -T hermes python -c \
+  "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8642/health').status)"
+```
+
+Hermes의 cron 활성/비활성 상태와 작업 수, 기억·SOUL·스킬, 기존 대화가 유지되는지 확인한다.
+`setup-hermes-*.sh`는 복원 직후 실행하지 않는다. 현재 꺼둔 작업까지 재등록할 수 있다.
+복원 도구가 `HERMES_PRESERVE_STATE=true`를 설정하며 수정된 배포 workflow는 그 상태를 유지한다.
+OpenAI 연구 profile을 임의로 켜지 않는다. 마이그레이션 override는 현재 운영 중 이미지의
+digest를 고정한다. CPU 아키텍처가 다른 서버는 사전 검증이 필요하다.
+
+최종 전환 때 DNS/리버스 프록시와 CORS를 새 서버에 맞추고, GitHub Actions의
+`SERVER_HOST`, `SERVER_USERNAME`, `SERVER_PORT`, `SSH_KEY` 및 DB Secrets를 갱신한다.
+기존 Actions는 main push 시 구서버에 배포하므로, 전환 전에 workflow를 중지/수정하고
+이 브랜치를 검토·병합한다. 롤백 시 신서버 writer를 먼저 정지하고 데이터 변경분의
+처리 방침을 정한 후 구서버를 재개한다. 이전 볼륨을 삭제하는 `down -v`는 사용하지 않는다.

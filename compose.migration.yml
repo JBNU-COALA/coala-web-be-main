@@ -1,0 +1,86 @@
+{
+  "services": {
+    "coala-web-be-main": {
+      "environment": {
+        "KORA_API_KEY": "${JPU_API_KEY}",
+        "KORA_BASE_URL": "https://share.jedutools.io/v1/llm",
+        "KORA_MODEL": "deepseek-v4-flash",
+        "KORA_PROTOCOL": "chat-completions",
+        "OPENAI_API_KEY": "disabled",
+        "JPU_API_KEY": "${JPU_API_KEY}",
+        "JPU_BASE_URL": "https://share.jedutools.io/v1/llm",
+        "JPU_MODEL": "deepseek-v4-flash",
+        "SPRING_AI_OPENAI_API_KEY": "${JPU_API_KEY}",
+        "SPRING_AI_OPENAI_BASE_URL": "https://share.jedutools.io/v1/llm",
+        "SPRING_AI_OPENAI_CHAT_MODEL": "deepseek-v4-flash",
+        "HERMES_BASE_URL": "http://hermes:8642/v1"
+      }
+    },
+    "hermes": {
+      "environment": {
+        "JPU_API_KEY": "${JPU_API_KEY}",
+        "OPENAI_API_KEY": "disabled",
+        "OPENAI_BASE_URL": "http://127.0.0.1:1/v1",
+        "OPENAI_API_BASE": "http://127.0.0.1:1/v1"
+      },
+      "volumes": [
+        "./infra/migration/hermes-jpu.yaml:/opt/data/config.yaml:ro"
+      ],
+      "restart": "unless-stopped",
+      "image": "nousresearch/hermes-agent@sha256:ef0650d523ee1b5ab32c779acabc446d9936869a9932591553688a62bcf0c42f"
+    },
+    "openai-budget": {
+      "entrypoint": [
+        "sleep",
+        "infinity"
+      ],
+      "command": [],
+      "restart": "no",
+      "environment": {
+        "OPENAI_API_KEY": "disabled",
+        "CAMPAIGN_BUDGET_USD": "0"
+      }
+    },
+    "knowledge-campaign": {
+      "entrypoint": [
+        "sleep",
+        "infinity"
+      ],
+      "command": [],
+      "restart": "no"
+    },
+    "maintenance-campaign": {
+      "entrypoint": [
+        "sleep",
+        "infinity"
+      ],
+      "command": [],
+      "restart": "no"
+    },
+    "quality-campaign": {
+      "entrypoint": [
+        "sleep",
+        "infinity"
+      ],
+      "command": [],
+      "restart": "no"
+    },
+    "media-ocr": {
+      "entrypoint": [
+        "sleep",
+        "infinity"
+      ],
+      "command": [],
+      "restart": "no"
+    },
+    "searxng": {
+      "image": "searxng/searxng@sha256:a7fc607aa6723f5a8982105bcc5ffba4d1b9fc7c6922a31a88d6e4cba49ef12a"
+    },
+    "redis": {
+      "image": "redis@sha256:ba125ee995db4c9cf937bb5a771722f443ac96176c7aa5cd03711485ab77c852"
+    },
+    "object-storage": {
+      "image": "dxflrs/garage@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013"
+    }
+  }
+}

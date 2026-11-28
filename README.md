@@ -169,3 +169,8 @@ docker compose exec media-worker python /app/verify_archive.py
 [Reflexion](https://arxiv.org/abs/2303.11366)의 실패 피드백,
 [VisualWebArena](https://aclanthology.org/2024.acl-long.50/)의 시각 자료 기반 평가에서 아이디어를 적용했습니다.
 해당 논문의 벤치마크를 재현했다는 의미는 아닙니다. 참고 논문은 대학 연구실 논문 목록과 별도로 저장합니다.
+# 서버 이관 및 운영 코드
+
+- [서버 이관 절차](docs/SERVER_MIGRATION.md): 프론트를 제외한 DB·파일·Hermes 상태 백업/복원.
+- [통합 운영 도구](scripts/ops/README.md): 서버에 분산됐던 수동 운영 코드와 공통 경로 설정.
+- 운영 환경 재현: `docker-compose.yml` + `compose.migration.yml`.

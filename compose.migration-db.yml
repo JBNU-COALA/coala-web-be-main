@@ -1,0 +1,13 @@
+# Optional NEW database. Restore the dump before starting the backend.
+services:
+  database:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: coala_db_main
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - migration-db:/var/lib/postgresql/data
+    restart: unless-stopped
+volumes:
+  migration-db:

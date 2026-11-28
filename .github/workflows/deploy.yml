@@ -89,6 +89,17 @@ jobs:
               APP_S3_SECRET_KEY="$(read_env_value APP_S3_SECRET_KEY)"
               APP_OBJECT_CONFIG_PATH="$(read_env_value APP_OBJECT_CONFIG_PATH)"
               MEDIA_MAX_BYTES="$(read_env_value MEDIA_MAX_BYTES)"
+              COMPOSE_FILE="$(read_env_value COMPOSE_FILE)"
+              COMPOSE_PROJECT_NAME="$(read_env_value COMPOSE_PROJECT_NAME)"
+              APP_STORAGE_HOST_PATH="$(read_env_value APP_STORAGE_HOST_PATH)"
+              HERMES_PRESERVE_STATE="$(read_env_value HERMES_PRESERVE_STATE)"
+              MAIL_USERNAME="$(read_env_value MAIL_USERNAME)"
+              MAIL_PASSWORD="$(read_env_value MAIL_PASSWORD)"
+              MAIL_FROM="$(read_env_value MAIL_FROM)"
+              MAIL_PORT="$(read_env_value MAIL_PORT)"
+              MAIL_SERVER="$(read_env_value MAIL_SERVER)"
+              MAIL_STARTTLS="$(read_env_value MAIL_STARTTLS)"
+              MAIL_SSL_TLS="$(read_env_value MAIL_SSL_TLS)"
 
               umask 077
               cat > .env <<EOF
@@ -124,6 +135,17 @@ jobs:
             APP_S3_SECRET_KEY=${APP_S3_SECRET_KEY:-}
             APP_OBJECT_CONFIG_PATH=${APP_OBJECT_CONFIG_PATH:-}
             MEDIA_MAX_BYTES=${MEDIA_MAX_BYTES:-}
+            COMPOSE_FILE=${COMPOSE_FILE:-docker-compose.yml}
+            COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-coala-web-be-main}
+            APP_STORAGE_HOST_PATH=${APP_STORAGE_HOST_PATH:-/home/ubuntu/coala-data/uploads}
+            HERMES_PRESERVE_STATE=${HERMES_PRESERVE_STATE:-false}
+            MAIL_USERNAME=${MAIL_USERNAME:-}
+            MAIL_PASSWORD=${MAIL_PASSWORD:-}
+            MAIL_FROM=${MAIL_FROM:-}
+            MAIL_PORT=${MAIL_PORT:-587}
+            MAIL_SERVER=${MAIL_SERVER:-}
+            MAIL_STARTTLS=${MAIL_STARTTLS:-true}
+            MAIL_SSL_TLS=${MAIL_SSL_TLS:-false}
             EOF
             fi
 
@@ -235,7 +257,9 @@ jobs:
               deploy_with_compose "docker-compose"
             fi
 
-            ./scripts/setup-hermes-contest-cron.sh
-            bash ./scripts/setup-hermes-research.sh
-            bash ./scripts/setup-hermes-knowledge.sh
-            bash ./scripts/setup-hermes-maintenance.sh
+            if [ "$(read_env_value HERMES_PRESERVE_STATE)" != "true" ]; then
+              ./scripts/setup-hermes-contest-cron.sh
+              bash ./scripts/setup-hermes-research.sh
+              bash ./scripts/setup-hermes-knowledge.sh
+              bash ./scripts/setup-hermes-maintenance.sh
+            fi
