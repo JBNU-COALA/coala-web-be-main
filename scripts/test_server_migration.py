@@ -12,6 +12,18 @@ spec.loader.exec_module(m)
 
 
 class MigrationTests(unittest.TestCase):
+    def test_binary_backup_has_no_docker_logs_and_cleans_up_after_failure(self):
+        with patch.object(m, 'stream_to_file', side_effect=OSError('disk full')) as stream, \
+                patch.object(m.subprocess, 'run') as cleanup:
+            with self.assertRaisesRegex(OSError, 'disk full'):
+                m.archive_mount('fixture-volume', Path('/unused/archive'))
+            cmd = stream.call_args.args[0]
+            self.assertEqual('none', cmd[cmd.index('--log-driver') + 1])
+            self.assertIn('fixture-volume:/data:ro', cmd)
+            name = cmd[cmd.index('--name') + 1]
+            self.assertTrue(name.startswith('coala-migration-'))
+            self.assertEqual(['docker', 'rm', '-f', name], cleanup.call_args.args[0])
+
     def bundle(self, root, mode='stopped'):
         manifest = {'mode': mode, 'required_volumes': ['test_hermes-data'], 'volumes': ['test_hermes-data']}
         names = ['backend.env', 'garage.toml', 'uploads.tar.gz', 'postgres.dump', 'source.tar.gz',

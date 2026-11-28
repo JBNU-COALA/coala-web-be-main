@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import uuid
 from datetime import datetime, timezone
 from urllib.parse import urlsplit, parse_qs
 
@@ -80,6 +81,20 @@ def stream_to_file(command, path, **kwargs):
         run(command, stdout=f, **kwargs)
 
 
+def archive_mount(source, path):
+    # Binary tar output must NEVER also enter Docker's json-file logs: escaping
+    # binary data can consume many times the archive's size on the source disk.
+    name = 'coala-migration-' + uuid.uuid4().hex
+    try:
+        stream_to_file([DOCKER, 'run', '--name', name, '--rm', '--log-driver', 'none',
+                        '--network', 'none', '-v', str(source) + ':/data:ro', HELPER,
+                        'tar', '-czf', '-', '-C', '/data', '.'], path)
+    finally:
+        # Only this invocation's helper; also handles disk-full/client errors.
+        subprocess.run([DOCKER, 'rm', '-f', name], stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL)
+
+
 def host_archive(path, sources):
     # No frontend trees, home credentials, caches, or operating-system binaries.
     with tarfile.open(path, 'w:gz') as tar:
@@ -140,9 +155,7 @@ def backup(args):
     print('Archiving uploads and supplementary server files...', flush=True)
     # Uploads may be owned by the backend container's root UID. Read through a
     # read-only helper mount instead of changing permissions on production data.
-    stream_to_file([DOCKER, 'run', '--rm', '--network', 'none',
-                    '-v', str(uploads) + ':/data:ro', HELPER,
-                    'tar', '-czf', '-', '-C', '/data', '.'], dest / 'uploads.tar.gz')
+    archive_mount(uploads, dest / 'uploads.tar.gz')
     host_archive(dest / 'supplementary.tar.gz', [source.parent / 'coala-runtime-ops',
                  source.parent / 'coala-harness-check', source.parent / 'backup',
                  source / '.claude', Path('/etc/nginx'), Path('/etc/lighttpd'),
@@ -156,9 +169,7 @@ def backup(args):
         (dest / 'user-crontab.txt').write_text(crontab.stdout)
     for name in selected:
         print('Archiving volume ' + name, flush=True)
-        stream_to_file([DOCKER, 'run', '--rm', '--network', 'none',
-                        '-v', name + ':/data:ro', HELPER,
-                        'tar', '-czf', '-', '-C', '/data', '.'], dest / (name + '.tar.gz'))
+        archive_mount(name, dest / (name + '.tar.gz'))
     records = {p.name: digest(p) for p in sorted(dest.iterdir()) if p.is_file()}
     write_json(dest / 'checksums.json', records)
     (dest / 'COMPLETE').write_text(args.mode + '\n')
