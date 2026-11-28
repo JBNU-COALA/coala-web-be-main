@@ -206,17 +206,20 @@ jobs:
             deploy_with_compose() {
               local compose_cmd="$1"
               require_runtime_env
+              # Native OCR dependencies can take minutes to build. Keep the live
+              # backend serving requests until all replacement images are ready.
+              $compose_cmd build
               docker rm -f coala-web-be-main 2>/dev/null || true
 
               if [ "${RESET_DATABASE_ON_DEPLOY:-false}" = "true" ]; then
                 echo "Resetting database schema and creating tables from backend entities."
                 reset_schema
-                SPRING_JPA_HIBERNATE_DDL_AUTO=create $compose_cmd up -d --build
+                SPRING_JPA_HIBERNATE_DDL_AUTO=create $compose_cmd up -d --no-build
                 ensure_container_running
                 docker rm -f coala-web-be-main 2>/dev/null || true
               fi
 
-              SPRING_JPA_HIBERNATE_DDL_AUTO=validate $compose_cmd up -d --build
+              SPRING_JPA_HIBERNATE_DDL_AUTO=validate $compose_cmd up -d --no-build
               ensure_container_running
             }
 
