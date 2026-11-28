@@ -22,6 +22,7 @@ public class InfoDiscoveryScheduler {
 
     private final InfoDiscoveryImportService importService;
     private final ResearchCatalogImportService researchImportService;
+    private final com.example.coalawebbackend.api.ai.service.ResearchArchiveImportService researchArchive;
     private final CollectedMediaImportService mediaImportService;
     private final DiscoveryKnowledgeImportService knowledgeImportService;
     private final HermesContentSnapshot maintenanceSnapshot;
@@ -34,6 +35,7 @@ public class InfoDiscoveryScheduler {
         logImported(importService.importLatestDiscoveries());
         researchImportService.importCatalogues();
         mediaImportService.importMedia();
+        researchArchive.importPapers();
         knowledgeImportService.importKnowledge();
         importService.exportPublishedIndex();
         maintenanceService.importReviews();
@@ -54,6 +56,7 @@ public class InfoDiscoveryScheduler {
         logImported(importService.importLatestDiscoveries());
         researchImportService.importCatalogues();
         mediaImportService.importMedia();
+        researchArchive.importPapers();
         knowledgeImportService.importKnowledge();
         importService.exportPublishedIndex();
         maintenanceService.importReviews();

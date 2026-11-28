@@ -41,6 +41,7 @@ public class ArchiveItemService {
         String normalizedQuery = normalizeQuery(query);
 
         return items.stream()
+                .filter(item -> !item.isRemoved())
                 .filter(item -> normalizedQuery.isBlank() || matches(item, normalizedQuery))
                 .map(ArchiveItemResponse::from)
                 .toList();
@@ -75,7 +76,8 @@ public class ArchiveItemService {
 
     @Transactional
     public ArchiveItemResponse updateItem(User actor, Long itemId, ArchiveItemRequest request) {
-        ArchiveItem item = getItemEntity(itemId);
+        ArchiveItem item = archiveItemRepository.findForUpdate(itemId)
+                .filter(row -> !row.isRemoved()).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
         assertCanManage(actor, item);
         ArchiveCategory category = ArchiveCategory.from(request.category());
         validateCategoryMetadata(category, request);
@@ -97,14 +99,17 @@ public class ArchiveItemService {
 
     @Transactional
     public void deleteItem(User actor, Long itemId) {
-        ArchiveItem item = getItemEntity(itemId);
+        ArchiveItem item = archiveItemRepository.findForUpdate(itemId)
+                .filter(row -> !row.isRemoved()).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
         assertCanManage(actor, item);
         attachmentService.markArchiveAttachmentsDeleted(item.getId(), actor);
-        archiveItemRepository.delete(item);
+        if (item.getPaperId() != null) { item.removePaper(); }
+        else { archiveItemRepository.delete(item); }
     }
 
     private ArchiveItem getItemEntity(Long itemId) {
         return archiveItemRepository.findById(itemId)
+                .filter(item -> !item.isRemoved())
                 .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     }
 
@@ -138,7 +143,7 @@ public class ArchiveItemService {
         if (category != ArchiveCategory.LABS) {
             return;
         }
-        if (!StringUtils.hasText(request.labName()) || request.eventDate() == null) {
+        if (!StringUtils.hasText(request.labName()) || (request.eventDate() == null && !"PAPER".equalsIgnoreCase(request.materialType()))) {
             throw new CustomException(ErrorCode.VALIDATION_FAILED);
         }
     }

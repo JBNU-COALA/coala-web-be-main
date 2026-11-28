@@ -52,7 +52,7 @@ public class ArchiveItem extends BaseEntity {
     @Column(name = "owner_name", nullable = false, length = 80)
     private String ownerName;
 
-    @Column(name = "title", nullable = false, length = 150)
+    @Column(name = "title", nullable = false, length = 500)
     private String title;
 
     @Column(name = "summary", nullable = false, length = 500)
@@ -78,6 +78,21 @@ public class ArchiveItem extends BaseEntity {
 
     @Column(name = "tags", nullable = false, length = 500)
     private String tags;
+
+    @Column(name = "paper_id", unique = true)
+    private Long paperId;
+
+    @Column(name = "publication_year")
+    private Integer publicationYear;
+
+    @Column(nullable = false)
+    private boolean managed;
+
+    @Column(nullable = false)
+    private boolean removed;
+
+    public void attachPaper(String url) { this.sourceUrl = url; }
+    public void removePaper() { this.removed = true; this.managed = false; }
 
     public static ArchiveItem create(
             ArchiveCategory category,
@@ -121,6 +136,7 @@ public class ArchiveItem extends BaseEntity {
             String repositoryUrl,
             String tags
     ) {
+        this.managed = false;
         this.category = category;
         this.title = title;
         this.summary = summary;

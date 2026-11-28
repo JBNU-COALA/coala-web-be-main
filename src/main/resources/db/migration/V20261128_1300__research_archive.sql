@@ -1,0 +1,5 @@
+ALTER TABLE archive_items ALTER COLUMN title TYPE VARCHAR(500);
+ALTER TABLE archive_items ADD COLUMN paper_id BIGINT UNIQUE REFERENCES info_articles(info_article_id) ON DELETE SET NULL;
+ALTER TABLE archive_items ADD COLUMN publication_year INTEGER;
+ALTER TABLE archive_items ADD COLUMN managed BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE archive_items ADD COLUMN removed BOOLEAN NOT NULL DEFAULT FALSE;

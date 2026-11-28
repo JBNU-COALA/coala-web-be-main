@@ -7,7 +7,7 @@ import java.util.List;
 
 public record ArchiveItemRequest(
         @NotBlank @Size(max = 30) String category,
-        @NotBlank @Size(max = 150) String title,
+        @NotBlank @Size(max = 500) String title,
         @NotBlank @Size(max = 500) String summary,
         @Size(max = 120) String labName,
         LocalDate eventDate,

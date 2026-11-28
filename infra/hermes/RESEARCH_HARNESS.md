@@ -54,3 +54,8 @@ If a page fails, try its canonical URL or official alternative once, then record
 - Consult `/contest-data/agent-references.json` for the research behind these engineering choices. Those papers are harness references, not publications of the university's labs. Do not import them into a lab's catalogue.
 
 Read `/contest-data/KOREAN_STYLE.md` for Korean prose. Existing human content is read-only. Detection findings go to the administrator dashboard; do not edit or delete content while reviewing it.
+
+## Research library completion
+Validated catalogues feed both information articles and 자료실 → 연구실 자료 → 논문. The backend imports research, media, then ResearchArchiveImportService in that order. Publication year is stored separately; never invent a month or day. Papers remain searchable by exact DB lab name.
+
+For each official publication detail page, record verified DOI and the canonical public full-text landing page in openAccessUrl. Follow all detail links, pagination and year sections. A PDF URL alone is not proof that a local PDF was saved. The media worker validates publication identity, license and PDF bytes before S3 storage; the backend creates an ARCHIVE attachment for verified PDFs. Verify GET /api/archive?category=labs and each local download before reporting uploaded counts. Report catalogue count, archive count, local PDF count, original-link count and unresolved URLs separately. Human edits and removals are authoritative and must never be recreated or overwritten. Use JPU custom:jpushare / deepseek-v4-flash only.

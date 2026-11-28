@@ -15,8 +15,8 @@ def docker(*args, **kwargs):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--provider', default='custom:openai-budget')
-    parser.add_argument('--model', default='gpt-6.2-sol')
+    parser.add_argument('--provider', default='custom:jpushare')
+    parser.add_argument('--model', default='deepseek-v4-flash')
     parser.add_argument('--reasoning', default='medium')
     parser.add_argument('--only', type=int, help='One-based lab index')
     parser.add_argument('--setup-only', action='store_true', help='Install weekly jobs without running the model')
@@ -39,7 +39,7 @@ def main():
             'Use web_search only to locate missing official pages or corroborating DOI/publisher records. Include all years, journals, conferences and preprints that can be attributed. '
             'Do not limit to recent papers or representative papers. Do not invent a full date where only a year is published. '
             'Record full original titles, authors, year, venue, DOI when verified, and the official affiliationEvidenceUrl that actually lists each paper. '
-            'Summarize briefly in Korean using only retrieved evidence. Bibliographic-only summaries must explicitly say so. '
+            'Summarize briefly in Korean using only retrieved evidence. Use natural Korean; keep verification gaps in coverage.notes, not the public summary. '
             'Write checkpoints after each page, not only at the end. Stop searching in the final quarter of your budget and save all verified work. '
             'Finish with coverage.complete=false if any known publications page/year remains unread and enumerate the missing URLs. '
             'Do not publish to the database or other artifact paths. The validator and backend handle publication.'
