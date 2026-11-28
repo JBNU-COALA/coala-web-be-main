@@ -138,8 +138,11 @@ def backup(args):
     run(['git', '-C', str(ROOT), 'bundle', 'create', str(dest / 'source.bundle'), 'HEAD'],
         stdout=subprocess.DEVNULL)
     print('Archiving uploads and supplementary server files...', flush=True)
-    with tarfile.open(dest / 'uploads.tar.gz', 'w:gz') as tar:
-        tar.add(uploads, arcname='.')
+    # Uploads may be owned by the backend container's root UID. Read through a
+    # read-only helper mount instead of changing permissions on production data.
+    stream_to_file([DOCKER, 'run', '--rm', '--network', 'none',
+                    '-v', str(uploads) + ':/data:ro', HELPER,
+                    'tar', '-czf', '-', '-C', '/data', '.'], dest / 'uploads.tar.gz')
     host_archive(dest / 'supplementary.tar.gz', [source.parent / 'coala-runtime-ops',
                  source.parent / 'coala-harness-check', source.parent / 'backup',
                  source / '.claude', Path('/etc/nginx'), Path('/etc/lighttpd'),
