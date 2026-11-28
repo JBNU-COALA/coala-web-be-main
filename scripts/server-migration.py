@@ -103,16 +103,52 @@ def host_archive(path, sources):
                 tar.add(src, arcname=str(src).lstrip('/'), recursive=True)
 
 
+def agent_source_metadata(source, pinned):
+    """Require the reviewed companion checkout before starting any data export."""
+    source = source.resolve()
+    if Path(output(['git', '-C', str(source), 'rev-parse', '--show-toplevel'])).resolve() != source:
+        raise RuntimeError('Agent source must be a repository root')
+    commit = output(['git', '-C', str(source), 'rev-parse', 'HEAD'])
+    if commit != pinned['commit']:
+        raise RuntimeError('Agent checkout differs from migration-sources.json; checkout the pinned commit')
+    if output(['git', '-C', str(source), 'status', '--porcelain']):
+        raise RuntimeError('Agent checkout has uncommitted files; refusing an incomplete source export')
+    return {**pinned, 'archive': 'agent-source.tar.gz', 'bundle': 'agent-source.bundle'}
+
+
+def export_agent_source(source, dest, metadata):
+    stream_to_file(['git', '-C', str(source), 'archive', '--format=tar.gz', metadata['commit']],
+                   dest / metadata['archive'])
+    run(['git', '-C', str(source), 'bundle', 'create', str(dest / metadata['bundle']), 'HEAD'],
+        stdout=subprocess.DEVNULL)
+    # Fail if HEAD changed between validation and the bundle operation.
+    head = output(['git', 'bundle', 'list-heads', str(dest / metadata['bundle'])])
+    if head != metadata['commit'] + ' HEAD':
+        raise RuntimeError('Agent checkout changed during source export')
+
+
+def required_volumes(all_volumes, services):
+    names = [PROJECT + '_' + name for name in VOLUMES]
+    # Support the integrated overlay and the standalone agent deployment.
+    for name in [PROJECT + '_agent-state', 'coala-agent_state']:
+        if name in all_volumes or (name == PROJECT + '_agent-state' and 'coala-agent' in services):
+            names.append(name)
+    return names
+
+
 def backup(args):
     source = args.source.resolve()
     dest = args.bundle.resolve()
     if dest.exists():
         raise RuntimeError('Bundle path must not already exist')
+    pinned = json.loads((ROOT / 'migration-sources.json').read_text())['coala-agent']
+    agent_source = (getattr(args, 'agent_source', None) or source.parent / 'coala-agent').resolve()
+    agent_metadata = agent_source_metadata(agent_source, pinned)
     cfg = config(source)
     ids = output([DOCKER, 'ps', '-aq']).split()
     containers = json.loads(output([DOCKER, 'inspect', *ids])) if ids else []
     all_volumes = output([DOCKER, 'volume', 'ls', '-q']).split()
-    required = [PROJECT + '_' + name for name in VOLUMES]
+    required = required_volumes(all_volumes, cfg['services'])
     if not set(required).issubset(all_volumes):
         raise RuntimeError('Required source volumes missing; refusing an incomplete backup')
     selected = all_volumes if args.all_volumes else required
@@ -135,9 +171,10 @@ def backup(args):
     # COMPLETE is written only after every archive and checksum succeeds.
     private_copy(source / '.env', dest / 'backend.env')
     private_copy(garage, dest / 'garage.toml')
-    manifest = {'format': 1, 'created_utc': datetime.now(timezone.utc).isoformat(),
+    manifest = {'format': 2, 'created_utc': datetime.now(timezone.utc).isoformat(),
                 'mode': args.mode, 'running_writers': running, 'project': PROJECT,
                 'commit': output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD']),
+                'agent_repository': agent_metadata,
                 'required_volumes': required, 'volumes': selected,
                 'excluded': ['coala-web-fe', 'coala-web-fe-research', 'home login credentials'],
                 'database': 'postgres.dump; source external DB is not changed',
@@ -152,6 +189,7 @@ def backup(args):
     stream_to_file(['git', '-C', str(ROOT), 'archive', '--format=tar.gz', 'HEAD'], dest / 'source.tar.gz')
     run(['git', '-C', str(ROOT), 'bundle', 'create', str(dest / 'source.bundle'), 'HEAD'],
         stdout=subprocess.DEVNULL)
+    export_agent_source(agent_source, dest, agent_metadata)
     print('Archiving uploads and supplementary server files...', flush=True)
     # Uploads may be owned by the backend container's root UID. Read through a
     # read-only helper mount instead of changing permissions on production data.
@@ -189,6 +227,10 @@ def verify(bundle):
     required = ['manifest.json', 'backend.env', 'garage.toml', 'uploads.tar.gz',
                 'postgres.dump', 'source.tar.gz', 'source.bundle', 'supplementary.tar.gz']
     required += [v + '.tar.gz' for v in manifest['volumes']]
+    if manifest.get('format', 1) >= 2:
+        if not manifest.get('agent_repository'):
+            raise RuntimeError('Missing agent repository in migration manifest')
+        required += ['agent-source.tar.gz', 'agent-source.bundle']
     if not set(required).issubset(records):
         raise RuntimeError('Missing required checksum entries')
     print('Verified ' + str(len(records)) + ' files; mode=' + manifest['mode'])
@@ -239,6 +281,8 @@ def restore(args):
     (target / '.env').chmod(0o600)
     print('Files restored. No services started. Configure NEW DB_URL and restore postgres.dump next.')
     print('Legacy/anonymous volumes and supplementary files remain archived for manual review.')
+    if manifest.get('agent_repository'):
+        print('Agent source is in agent-source.bundle; clone the pinned companion checkout before enabling its profile.')
 
 
 def main():
@@ -247,6 +291,7 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     p = sub.add_parser('backup')
     p.add_argument('--source', type=Path, default=ROOT)
+    p.add_argument('--agent-source', type=Path, help='Pinned coala-agent checkout; defaults to a sibling of --source')
     p.add_argument('--bundle', type=Path, required=True)
     p.add_argument('--mode', choices=['online', 'stopped'], required=True)
     p.add_argument('--all-volumes', action='store_true')

@@ -1,5 +1,7 @@
 import importlib.util
 import json
+import subprocess
+import tarfile
 from pathlib import Path
 import tempfile
 import unittest
@@ -12,6 +14,60 @@ spec.loader.exec_module(m)
 
 
 class MigrationTests(unittest.TestCase):
+    def test_agent_source_export_roundtrip_omits_ignored_private_state(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, dest = root / 'repo', root / 'bundle'
+            source.mkdir()
+            dest.mkdir()
+            (source / '.gitignore').write_text('.env\n.state/\n')
+            (source / 'README.md').write_text('agent source')
+            (source / '.env').write_text('PRIVATE_FIXTURE=do-not-export')
+            subprocess.run(['git', 'init', '-q', str(source)], check=True)
+            subprocess.run(['git', '-C', str(source), 'add', '.'], check=True)
+            subprocess.run(['git', '-C', str(source), '-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                            'commit', '-qm', 'fixture'], check=True)
+            commit = m.output(['git', '-C', str(source), 'rev-parse', 'HEAD'])
+            pinned = {'repository': 'https://example.org/coala-agent.git', 'commit': commit}
+            metadata = m.agent_source_metadata(source, pinned)
+            m.export_agent_source(source, dest, metadata)
+            with tarfile.open(dest / 'agent-source.tar.gz') as tar:
+                self.assertEqual({'.gitignore', 'README.md'}, set(tar.getnames()))
+            clone = root / 'restored'
+            subprocess.run(['git', 'clone', '-q', str(dest / 'agent-source.bundle'), str(clone)], check=True)
+            self.assertEqual(commit, m.output(['git', '-C', str(clone), 'rev-parse', 'HEAD']))
+            self.assertFalse((clone / '.env').exists())
+            with self.assertRaisesRegex(RuntimeError, 'pinned commit'):
+                m.agent_source_metadata(source, {**pinned, 'commit': '0' * 40})
+            (source / 'README.md').write_text('uncommitted')
+            with self.assertRaisesRegex(RuntimeError, 'uncommitted'):
+                m.agent_source_metadata(source, pinned)
+
+    def test_new_agent_state_is_required_when_present_or_configured(self):
+        existing = [m.PROJECT + '_' + v for v in m.VOLUMES]
+        self.assertEqual(existing, m.required_volumes(existing, {}))
+        for volume in [m.PROJECT + '_agent-state', 'coala-agent_state']:
+            self.assertIn(volume, m.required_volumes(existing + [volume], {}))
+        self.assertIn(m.PROJECT + '_agent-state', m.required_volumes(existing, {'coala-agent': {}}))
+
+    def test_v2_bundle_requires_agent_archive_and_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.bundle(root)
+            manifest = json.loads((root / 'manifest.json').read_text())
+            manifest.update(format=2, agent_repository={'commit': 'fixture'})
+            m.write_json(root / 'manifest.json', manifest)
+            records = json.loads((root / 'checksums.json').read_text())
+            records['manifest.json'] = m.digest(root / 'manifest.json')
+            m.write_json(root / 'checksums.json', records)
+            with self.assertRaisesRegex(RuntimeError, 'Missing required checksum'):
+                m.verify(root)
+            for name in ['agent-source.tar.gz', 'agent-source.bundle']:
+                (root / name).write_text('fixture')
+                records[name] = m.digest(root / name)
+            m.write_json(root / 'checksums.json', records)
+            m.verify(root)
+
     def test_binary_backup_has_no_docker_logs_and_cleans_up_after_failure(self):
         with patch.object(m, 'stream_to_file', side_effect=OSError('disk full')) as stream, \
                 patch.object(m.subprocess, 'run') as cleanup:

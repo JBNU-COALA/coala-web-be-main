@@ -1,0 +1,6 @@
+{
+  "coala-agent": {
+    "repository": "https://github.com/JBNU-COALA/coala-agent.git",
+    "commit": "8b12197b17fc548784e5f418ee6a9f2645e786a8"
+  }
+}

@@ -10,6 +10,7 @@ GitHub에는 실행 코드와 재현 가능한 설정만 올린다. 비밀키·�
 | 항목 | 전달 방식 |
 | --- | --- |
 | 백엔드 소스, DB migration, Hermes 도구·프롬프트·수집 소스 | 이 Git 레포 및 `source.tar.gz`, `source.bundle` |
+| 독립 COALA agent 소스·Dockerfile·백엔드 배치 overlay | 별도 `coala-agent` 레포 및 `agent-source.tar.gz`, `agent-source.bundle` |
 | 현재 JPU 전용 설정, 유료 OpenAI 캠페인 비활성 상태 | `compose.migration.yml`, `infra/migration/hermes-jpu.yaml` |
 | Hermes 기억·SOUL·스킬·플러그인·대화·SQLite·cron 작업/출력 | `coala-web-be-main_hermes-data.tar.gz` 전체 |
 | 수집 원문·연구·공지·미디어 작업 상태 | `coala-web-be-main_contest-data.tar.gz` 전체 |
@@ -28,10 +29,29 @@ GitHub에는 실행 코드와 재현 가능한 설정만 올린다. 비밀키·�
 프론트 관련 작업 기록이 운영 폴더에 들어 있을 수 있지만 프론트 프로젝트 자체는 포함하지 않는다.
 GitHub Actions Secrets/Deploy keys, DNS, 외부 DB 방화벽은 서버 파일 백업에 포함되지 않는다.
 
+## 현재 저장소와 준비 상태 (2026-11-28)
+
+현재 S3 서버는 **Garage v2.6.0**이며 DB 서버가 아니라 백엔드 호스트의 `coala-object-storage` 컨테이너다. 내부 주소는 `http://object-storage:3900`, bucket은 `coala-collected`, 파일/메타데이터는 `coala-web-be-main_object-data` 볼륨이다. PostgreSQL 앱 DB는 별도 외부 서버에 있다. 백엔드 Java 코드는 MinIO **클라이언트 SDK**를 사용해 Garage에 접근하며 MinIO 서버를 띄운 구성은 아니다. 수집 worker는 boto3로 같은 S3 endpoint에 저장한다. 기본 파일 업로드의 `uploads` 디렉터리는 S3와 별도로 백업한다.
+
+이관 시 Garage의 볼륨·설정·키를 함께 복원한다. 저장소를 별도 호스트로 옮길 때 백엔드와 worker는 공통 `APP_S3_ENDPOINT`/`APP_S3_REGION` 설정을 사용한다. 외부 호스트의 S3 기동·주소·방화벽 구성은 별도로 필요하며 이 Compose의 기본값은 기존 내부 서비스다.
+
+현재 워크로드에는 Garage를 유지한다. 기본 S3 파일 입출력은 지원하지만 객체 버전 관리는 지원하지 않으므로 이전 버전 보존은 별도 백업으로 처리해야 한다([공식 호환성](https://garagehq.deuxfleurs.fr/documentation/reference-manual/s3-compatibility/)). MinIO Community 레포는 2026-04-25 archive됐으며 유지보수 종료가 명시돼 있다([공식 레포](https://github.com/minio/minio)). AIStor는 별도 제품이다. 현재 단일 Garage 노드와 같은 호스트의 백업만으로는 호스트 장애에 대비할 수 없으므로 이관 백업은 다른 호스트에도 전달해야 한다.
+
+완료된 준비: 기존 사전 백업 37개 파일 checksum 검증, 백엔드 이관 스크립트/복원 리허설, 신규 agent 이미지/실제 모델 smoke, 두 레포 버전 고정 및 통합 Compose 설정 검증. 기존 사전 백업은 agent 분리 전 생성된 format 1이며 `agent-source-20261128`의 별도 소스 묶음을 함께 보존했다. 새 백업은 format 2로 두 레포 소스를 함께 보존한다. 신규 `agent-state` 볼륨이 존재하거나 통합 서비스가 설정돼 있으면 필수 백업/복원 목록에 포함한다.
+
+아직 남은 전환 작업: 새 서버 정보/네트워크 확정, 쓰기를 멈춘 최종 백업, 새 DB·볼륨 복원 및 실제 다운로드/AI 검증, DNS와 배포 Secrets 변경. 신규 native agent의 Java API 연결·회원 subject 매핑은 별도 구현 단계이며 기존 Hermes를 사용하는 현재 운영 기능을 자동 대체하지 않는다. 현재 사전 백업으로 곧바로 최종 전환을 완료했다고 판단하지 않는다.
+
 ## 사전 백업 (현재 서비스 유지)
 
 필수 도구: Python 3, Git, Docker, Docker Compose(JSON config 지원), PostgreSQL 16 클라이언트.
 백업 디렉터리는 레포 밖의 디스크를 권장한다. 전체 원본은 약 3GB이며 여유 공간을 확인한다.
+
+먼저 `migration-sources.json`의 커밋으로 `coala-agent`를 checkout한다. 기본 경로는 백엔드와 형제 디렉터리인 `/home/ubuntu/coala-agent`다. 다른 경로는 `--agent-source`로 지정한다. 커밋 불일치나 미커밋 소스가 있으면 실제 데이터 백업 전에 실패한다. `.env`·비공개 상태처럼 Git에서 제외한 파일은 소스 묶음에 들어가지 않는다.
+
+```bash
+git clone https://github.com/JBNU-COALA/coala-agent.git /home/ubuntu/coala-agent
+git -C /home/ubuntu/coala-agent checkout 8b12197b17fc548784e5f418ee6a9f2645e786a8
+```
 
 ```bash
 python3 scripts/server-migration.py backup \
@@ -67,6 +87,7 @@ python3 /home/ubuntu/coala-server-migration/scripts/server-migration.py verify \
 
 `stopped`는 선택된 볼륨을 사용하는 실행 중 컨테이너가 있으면 실패한다. 도구가 서비스를
 자동 중지하거나 재시작하지 않는다. 외부 DB의 다른 writer는 운영자가 별도로 확인한다.
+standalone `coala-agent`도 운영 중이라면 해당 프로젝트를 별도로 정지해야 한다. 통합 profile을 사용하는 경우 복원된 `.env`의 `COMPOSE_FILE`/`COMPOSE_PROFILES`가 agent overlay를 포함하는지도 확인한다.
 백업 실패 시 구서버에서 `/snap/bin/docker compose up -d`로 기존 기본 서비스를 복구한다.
 최종 백업 후 구서버를 다시 쓰기 가능하게 만들었다면 전환 전에 백업을 다시 생성한다.
 
@@ -87,10 +108,19 @@ python3 scripts/server-migration.py restore --bundle /안전한경로/coala-fina
 docker network create --driver bridge --opt com.docker.network.driver.mtu=1450 coala-local-mtu1450
 ```
 
-복원은 핵심 5개 볼륨, 업로드와 설정만 복구하며 컨테이너를 시작하지 않는다. 기존 볼륨,
+복원은 핵심 5개 볼륨과 manifest에 추가된 agent 상태, 업로드와 설정을 복구하며 컨테이너를 시작하지 않는다. 기존 볼륨,
 `.migration`, `.env`가 있으면 덮어쓰지 않고 중단한다. 재시도 시 부분 복원 내용을 검토해야 한다.
 기타/과거 볼륨은 manifest를 보고 필요한 것만 별도로 복원한다. 호스트 설정은 새 OS에
 통째로 덮어쓰지 않고 검토한다. `host-postgres.sql`은 앱 DB dump와 다른 보존 자료다.
+
+format 2 백업의 agent 소스는 GitHub 없이도 복원할 수 있다. 아래 clone은 백업에 고정된 커밋을 복원하며 기존 디렉터리를 덮어쓰지 않는다.
+
+```bash
+git clone /안전한경로/coala-final/agent-source.bundle /home/ubuntu/coala-agent
+git -C /home/ubuntu/coala-agent remote set-url origin https://github.com/JBNU-COALA/coala-agent.git
+```
+
+신규 native agent도 배치하려면 해당 레포의 `docs/migration.md`에 따라 `deploy/compose.backend.yml`을 기존 Compose 뒤에 병합한다. 공유 자료는 읽기 전용, 작업 상태는 별도 볼륨이며 호스트 포트는 공개하지 않는다. `agent` profile은 선택 사항이다.
 
 `.env`의 `DB_URL`은 원본 외부 DB 주소가 유지되어 있으므로 **서비스 시작 전에 새 DB로 변경한다.**
 메일/JPU/JWT/S3 비밀키는 유지한다. Garage 설정/노드 데이터는 함께 복원하고
