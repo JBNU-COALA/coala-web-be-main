@@ -1,6 +1,9 @@
 package com.example.coalawebbackend.infra.scheduler;
 
+import com.example.coalawebbackend.api.ai.service.CollectedMediaImportService;
+import com.example.coalawebbackend.api.ai.service.DiscoveryKnowledgeImportService;
 import com.example.coalawebbackend.api.ai.service.InfoDiscoveryImportService;
+import com.example.coalawebbackend.api.ai.service.ResearchCatalogImportService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -16,12 +19,19 @@ import org.springframework.stereotype.Component;
 public class InfoDiscoveryScheduler {
 
     private final InfoDiscoveryImportService importService;
+    private final ResearchCatalogImportService researchImportService;
+    private final CollectedMediaImportService mediaImportService;
+    private final DiscoveryKnowledgeImportService knowledgeImportService;
 
     @EventListener(ApplicationReadyEvent.class)
     public void initializeDiscovery() {
         importService.ensureKoraAccount();
         importService.exportLabTargets();
         logImported(importService.importLatestDiscoveries());
+        researchImportService.importCatalogues();
+        mediaImportService.importMedia();
+        knowledgeImportService.importKnowledge();
+        importService.exportPublishedIndex();
     }
 
     @Scheduled(cron = "${app.ai.discovery.lab-export-cron:0 30 7 * * *}", zone = "Asia/Seoul")
@@ -35,6 +45,10 @@ public class InfoDiscoveryScheduler {
     )
     public void importDiscoveries() {
         logImported(importService.importLatestDiscoveries());
+        researchImportService.importCatalogues();
+        mediaImportService.importMedia();
+        knowledgeImportService.importKnowledge();
+        importService.exportPublishedIndex();
     }
 
     private void logImported(int imported) {

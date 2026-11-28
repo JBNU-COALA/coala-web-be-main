@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface InfoArticleBookmarkRepository extends JpaRepository<InfoArticleBookmark, Long> {
+    @EntityGraph(attributePaths = "article")
+    List<InfoArticleBookmark> findTop12ByUser_IdOrderByCreatedAtDescIdDesc(Long userId);
     Optional<InfoArticleBookmark> findByUser_IdAndArticle_Id(Long userId, Long articleId);
     boolean existsByUser_IdAndArticle_Id(Long userId, Long articleId);
     long countByArticle_Id(Long articleId);

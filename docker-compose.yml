@@ -34,9 +34,20 @@ services:
       APP_EDUCATION_RUNTIME_URL: ${APP_EDUCATION_RUNTIME_URL:-}
       APP_EDUCATION_RUNTIME_KEY: ${APP_EDUCATION_RUNTIME_KEY:-}
       APP_STORAGE_ROOT_PATH: ${APP_STORAGE_ROOT_PATH:-/data/uploads}
+      APP_S3_ENABLED: ${APP_S3_ENABLED:-false}
+      APP_S3_ENDPOINT: ${APP_S3_ENDPOINT:-http://object-storage:3900}
+      APP_S3_REGION: ${APP_S3_REGION:-garage}
+      APP_S3_BUCKET: ${APP_S3_BUCKET:-coala-collected}
+      APP_S3_ACCESS_KEY: ${APP_S3_ACCESS_KEY:-}
+      APP_S3_SECRET_KEY: ${APP_S3_SECRET_KEY:-}
       JPU_API_KEY: ${JPU_API_KEY}
       JPU_BASE_URL: https://share.jedutools.io/v1/llm
       JPU_MODEL: ${JPU_MODEL:-auto}
+      KORA_API_KEY: ${KORA_API_KEY:-${OPENAI_API_KEY:-}}
+      KORA_BASE_URL: ${KORA_BASE_URL:-https://api.openai.com/v1}
+      KORA_MODEL: ${KORA_MODEL:-gpt-6.2-sol}
+      KORA_PROTOCOL: ${KORA_PROTOCOL:-responses}
+      KORA_REASONING: ${KORA_REASONING:-medium}
       HERMES_BASE_URL: http://hermes:8642/v1
       HERMES_API_SERVER_KEY: ${HERMES_API_SERVER_KEY:-coala-hermes-internal}
       APP_AI_CONTESTS_LATEST_PATH: /data/contest-info/latest.md
@@ -81,6 +92,7 @@ services:
       API_SERVER_HOST: 0.0.0.0
       API_SERVER_PORT: 8642
       API_SERVER_KEY: ${HERMES_API_SERVER_KEY:-coala-hermes-internal}
+      HERMES_API_SERVER_KEY: ${HERMES_API_SERVER_KEY:-coala-hermes-internal}
       HERMES_UID: ${HERMES_UID:-1000}
       HERMES_GID: ${HERMES_GID:-1000}
       HERMES_WRITE_SAFE_ROOT: /opt/data:/contest-data
@@ -101,6 +113,101 @@ services:
       retries: 20
     restart: unless-stopped
 
+  openai-budget:
+    build:
+      context: ./infra/hermes
+      dockerfile: Dockerfile.budget
+      network: host
+    profiles: ["research"]
+    command: ["python", "/app/openai_budget_proxy.py"]
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      PROXY_TOKEN: ${HERMES_API_SERVER_KEY:-coala-hermes-internal}
+      CAMPAIGN_BUDGET_USD: ${HERMES_CAMPAIGN_BUDGET_USD:-100}
+    volumes:
+      - ./infra/hermes/openai_budget_proxy.py:/app/openai_budget_proxy.py:ro
+      - hermes-budget:/state
+    restart: unless-stopped
+
+  knowledge-campaign:
+    image: nousresearch/hermes-agent:latest
+    profiles: ["research"]
+    container_name: coala-knowledge-campaign
+    stop_grace_period: 250s
+    entrypoint: ["python", "-u", "/app/build-hermes-knowledge.py"]
+    command: ["--provider", "openai", "--limit", "9000", "--workers", "6", "--watch-seconds", "14400"]
+    user: "1000:1000"
+    mem_limit: 192m
+    environment:
+      HERMES_API_SERVER_KEY: ${HERMES_API_SERVER_KEY:-coala-hermes-internal}
+    volumes:
+      - ./scripts/build-hermes-knowledge.py:/app/build-hermes-knowledge.py:ro
+      - contest-data:/contest-data
+    restart: "on-failure:3"
+
+  media-ocr:
+    build:
+      context: ./infra/media
+      network: host
+    profiles: ["research"]
+    container_name: coala-media-ocr
+    stop_grace_period: 200s
+    command: ["python", "-u", "/app/ocr.py"]
+    mem_limit: 192m
+    environment:
+      HERMES_API_SERVER_KEY: ${HERMES_API_SERVER_KEY:-coala-hermes-internal}
+    volumes:
+      - contest-data:/contest-data
+    restart: "no"
+
+  media-ocr-local:
+    build:
+      context: ./infra/media
+      dockerfile: Dockerfile.local-ocr
+      network: host
+    container_name: coala-media-ocr-local
+    mem_limit: 192m
+    cpus: 0.5
+    volumes:
+      - contest-data:/contest-data
+    restart: unless-stopped
+
+  media-worker:
+    build:
+      context: ./infra/media
+      network: host
+    container_name: coala-media-worker
+    mem_limit: 384m
+    environment:
+      APP_S3_ENDPOINT: http://object-storage:3900
+      APP_S3_REGION: garage
+      APP_S3_BUCKET: ${APP_S3_BUCKET:-coala-collected}
+      APP_S3_ACCESS_KEY: ${APP_S3_ACCESS_KEY:-}
+      APP_S3_SECRET_KEY: ${APP_S3_SECRET_KEY:-}
+      MEDIA_MAX_BYTES: ${MEDIA_MAX_BYTES:-2000000000}
+    volumes:
+      - contest-data:/contest-data
+    depends_on:
+      object-storage:
+        condition: service_started
+    restart: unless-stopped
+
+  object-storage:
+    image: dxflrs/garage:v2.6.0
+    container_name: coala-object-storage
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    mem_limit: 256m
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: ${APP_S3_ACCESS_KEY:-}
+      GARAGE_DEFAULT_SECRET_KEY: ${APP_S3_SECRET_KEY:-}
+      GARAGE_DEFAULT_BUCKET: ${APP_S3_BUCKET:-coala-collected}
+    expose:
+      - "3900"
+    volumes:
+      - ${APP_OBJECT_CONFIG_PATH:-/home/ubuntu/.config/coala/garage.toml}:/etc/garage.toml:ro
+      - object-data:/var/lib/garage
+    restart: unless-stopped
+
   redis:
     image: redis:7
     container_name: coala-web-be-main-redis
@@ -118,6 +225,13 @@ services:
     restart: always
 
 volumes:
+  object-data:
+  hermes-budget:
   redis-data:
   hermes-data:
   contest-data:
+
+networks:
+  default:
+    name: coala-local-mtu1450
+    external: true

@@ -268,7 +268,8 @@ public class InfoArticleService {
                 article.getTag(),
                 article.getTitle(),
                 article.getMeta(),
-                authorName + " | " + article.getSourceDate().format(DISPLAY_DATE_FORMAT),
+                authorName + " | " + (article.getPublicationYear() == null
+                        ? article.getSourceDate().format(DISPLAY_DATE_FORMAT) : article.getPublicationYear() + "년"),
                 authorName,
                 article.getAuthor() == null ? null : article.getAuthor().getId(),
                 authorName,
@@ -283,7 +284,8 @@ public class InfoArticleService {
                 isLikedBy(article, currentUserId),
                 article.getCreatedAt() == null ? null : article.getCreatedAt().toString(),
                 article.getUpdatedAt() == null ? null : article.getUpdatedAt().toString(),
-                currentUserId != null && infoArticleBookmarkRepository.existsByUser_IdAndArticle_Id(currentUserId, article.getId())
+                currentUserId != null && infoArticleBookmarkRepository.existsByUser_IdAndArticle_Id(currentUserId, article.getId()),
+                article.getPublicationYear()
         );
     }
 

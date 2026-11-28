@@ -39,6 +39,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-mail'
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     implementation 'org.flywaydb:flyway-database-postgresql'
+    implementation 'io.minio:minio:8.6.0'
 
     // AI (JPUShare exposes an OpenAI-compatible Chat Completions API)
     implementation 'org.springframework.ai:spring-ai-starter-model-openai'
@@ -84,6 +85,13 @@ tasks.named('test') {
 }
 
 // ===== Spotless 설정 =====
+// Manual only: performs paid provider requests against synthetic data; never starts the application.
+tasks.register('koraSmoke', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath.filter { !it.name.startsWith('spring-dotenv-') }
+    mainClass = 'com.example.coalawebbackend.api.ai.kora.KoraLiveSmoke'
+}
+
 tasks.register('educationPreviewClasspath') {
     dependsOn testClasses
     doLast {

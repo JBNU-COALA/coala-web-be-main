@@ -23,6 +23,7 @@ public record InfoArticleResponse(
         boolean likedByMe,
         String createdAt,
         String updatedAt,
-        boolean bookmarkedByMe
+        boolean bookmarkedByMe,
+        Integer publicationYear
 ) {
 }

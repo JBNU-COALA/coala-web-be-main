@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
@@ -71,6 +72,52 @@ class BoardParser(HTMLParser):
                 self._row["sourceDate"] = value
 
 
+class DetailParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.title_parts = []
+        self.source_date = None
+        self._capture_title = False
+        self._capture_date_label = False
+        self._capture_date_value = False
+        self._date_label_parts = []
+        self._date_value_parts = []
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "h2" and "artclViewTitle" in attributes.get("class", "").split():
+            self._capture_title = True
+        elif tag == "dt":
+            self._capture_date_label = True
+            self._date_label_parts = []
+        elif tag == "dd" and "".join(self._date_label_parts).strip() == "작성일":
+            self._capture_date_value = True
+            self._date_value_parts = []
+
+    def handle_endtag(self, tag):
+        if tag == "h2":
+            self._capture_title = False
+        elif tag == "dt":
+            self._capture_date_label = False
+        elif tag == "dd" and self._capture_date_value:
+            value = "".join(self._date_value_parts).strip().replace(".", "-")
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+                self.source_date = value
+            self._capture_date_value = False
+
+    def handle_data(self, data):
+        if self._capture_title:
+            self.title_parts.append(data)
+        if self._capture_date_label:
+            self._date_label_parts.append(data)
+        if self._capture_date_value:
+            self._date_value_parts.append(data)
+
+    @property
+    def title(self):
+        return " ".join("".join(self.title_parts).split())
+
+
 def fetch(url):
     request = Request(url, headers={"User-Agent": "COALA-Kora/1.0 (+official notice backfill)"})
     with urlopen(request, timeout=20) as response:
@@ -100,6 +147,28 @@ def collect_board(tag, board_id, start_date, end_date):
     return collected
 
 
+def verify_notice_detail(notice):
+    parser = DetailParser()
+    parser.feed(fetch(notice["sourceUrl"]))
+    if not parser.title:
+        raise ValueError(f"official detail title is missing: {notice['sourceUrl']}")
+    if parser.source_date != notice["sourceDate"]:
+        raise ValueError(
+            f"official detail date mismatch: {notice['sourceUrl']} "
+            f"list={notice['sourceDate']} detail={parser.source_date}"
+        )
+    return {**notice, "title": parser.title}
+
+
+def verify_notice_details(notices):
+    verified = []
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        futures = {executor.submit(verify_notice_detail, notice): notice for notice in notices}
+        for future in as_completed(futures):
+            verified.append(future.result())
+    return verified
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--start", required=True, type=date.fromisoformat)
@@ -115,12 +184,13 @@ def main():
     for tag, board_id in BOARDS:
         notices.extend(collect_board(tag, board_id, args.start, args.end))
     unique = {notice["sourceUrl"]: notice for notice in notices}
+    verified_notices = verify_notice_details(list(unique.values()))
     document = {
         "generatedAt": date.today().isoformat(),
         "startDate": args.start.isoformat(),
         "endDate": args.end.isoformat(),
         "notices": sorted(
-            unique.values(),
+            verified_notices,
             key=lambda notice: (notice["sourceDate"], notice["tag"], notice["sourceUrl"]),
         ),
     }

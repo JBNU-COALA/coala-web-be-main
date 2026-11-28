@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [ -x /snap/bin/docker ]; then compose=(/snap/bin/docker compose); else compose=(docker compose); fi
+"${compose[@]}" exec -T hermes mkdir -p /opt/data/scripts
+"${compose[@]}" cp scripts/build-hermes-knowledge.py hermes:/opt/data/scripts/build-hermes-knowledge.py
+"${compose[@]}" cp infra/hermes/RESEARCH_HARNESS.md hermes:/contest-data/AGENTS.md
+"${compose[@]}" exec -T hermes chown 1000:1000 /opt/data/scripts/build-hermes-knowledge.py
+job_id="$("${compose[@]}" exec -T hermes python -c 'import json;d=json.load(open("/opt/data/cron/jobs.json"));print(next((j["id"] for j in d["jobs"] if j.get("name")=="coala-knowledge-build"),""))')"
+if [ -n "$job_id" ]; then
+    "${compose[@]}" exec -T hermes hermes cron edit "$job_id" --schedule '7,22,37,52 * * * *' \
+        --script build-hermes-knowledge.py --no-agent --deliver local --failure-deliver local --repeat 0
+    "${compose[@]}" exec -T hermes hermes cron resume "$job_id"
+else
+    "${compose[@]}" exec -T hermes hermes cron create '7,22,37,52 * * * *' \
+        'Build grounded retrieval records from official archived evidence using the recurring DeepSeek provider.' \
+        --name coala-knowledge-build --script build-hermes-knowledge.py --no-agent \
+        --deliver local --failure-deliver local --timezone Asia/Seoul
+fi

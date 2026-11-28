@@ -2,16 +2,25 @@ timezone: Asia/Seoul
 
 model:
   provider: custom:jpushare
-  default: qwen3.8-27b
+  default: deepseek-v4-flash
   api_mode: chat_completions
 
 providers:
+  openai-budget:
+    name: OpenAI research campaign
+    api: http://openai-budget:8090/v1
+    key_env: HERMES_API_SERVER_KEY
+    transport: codex_responses
+    default_model: gpt-6.2-sol
+    discover_models: false
+    models:
+      - gpt-6.2-sol
   jpushare:
     name: JPUShare
     api: https://share.jedutools.io/v1/llm
     key_env: JPU_API_KEY
     transport: chat_completions
-    default_model: qwen3.8-27b
+    default_model: deepseek-v4-flash
     discover_models: true
     models:
       - auto
@@ -20,9 +29,6 @@ providers:
       - qwen3.6-35b-a3b
       - qwen3.8-27b
       - qwen3.8-flash-next
-    extra_body:
-      chat_template_kwargs:
-        enable_thinking: false
 
 web:
   search_backend: searxng
@@ -38,7 +44,9 @@ platform_toolsets:
     - file
 
 agent:
-  max_turns: 14
+  max_turns: 32
+  budget_warning_ratio: 0.75
+  run_budget_seconds: 900
   reasoning_effort: none
 
 cron:

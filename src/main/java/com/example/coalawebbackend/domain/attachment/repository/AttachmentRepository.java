@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
 
+    boolean existsByTargetTypeAndTargetIdAndChecksum(AttachmentTargetType targetType, Long targetId, String checksum);
+
     List<Attachment> findByStudyRecordIdAndStatusOrderByDisplayOrderAsc(String recordId, AttachmentStatus status);
 
     List<Attachment> findByIdIn(Collection<Long> ids);

@@ -8,6 +8,27 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface InfoArticleRepository extends JpaRepository<InfoArticle, Long> {
+    java.util.List<InfoArticle> findByTitleIgnoreCaseAndPublicationYearIsNotNull(String title);
+
+    boolean existsByPublicationKey(String publicationKey);
+    boolean existsByPublicationYearAndTitleIgnoreCaseAndMeta(Integer publicationYear, String title, String meta);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    java.util.Optional<InfoArticle> findByPublicationKey(String publicationKey);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    java.util.Optional<InfoArticle> findByPublicationYearAndTitleIgnoreCaseAndMeta(Integer publicationYear, String title, String meta);
+
+    @Query("""
+            select a from InfoArticle a
+            where (:category is null or a.category = :category)
+              and (lower(a.title) like :query escape '!'
+                or lower(a.meta) like :query escape '!'
+                or lower(a.content) like :query escape '!')
+            order by a.sourceDate desc, a.id desc
+            """)
+    List<InfoArticle> searchForKora(@Param("category") InfoCategory category,
+            @Param("query") String query, org.springframework.data.domain.Pageable pageable);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select article from InfoArticle article where article.id = :id")

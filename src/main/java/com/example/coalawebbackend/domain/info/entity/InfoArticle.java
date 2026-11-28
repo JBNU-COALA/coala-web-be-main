@@ -47,7 +47,7 @@ public class InfoArticle extends BaseEntity {
     @Column(name = "tag", nullable = false, length = 30)
     private String tag;
 
-    @Column(name = "title", nullable = false, length = 150)
+    @Column(name = "title", nullable = false, length = 500)
     private String title;
 
     @Column(name = "meta", nullable = false, length = 100)
@@ -69,6 +69,16 @@ public class InfoArticle extends BaseEntity {
     @Column(name = "image_url", nullable = false, length = 500)
     private String imageUrl;
 
+    @Column(name = "publication_year")
+    private Integer publicationYear;
+
+    @Column(name = "publication_key", length = 64, unique = true)
+    private String publicationKey;
+
+    @Column(name = "publication_managed", nullable = false)
+    @Builder.Default
+    private boolean publicationManaged = false;
+
     @Column(name = "view_count", nullable = false)
     @Builder.Default
     private long viewCount = 0;
@@ -85,6 +95,25 @@ public class InfoArticle extends BaseEntity {
         this.meta = meta;
         this.sourceName = sourceName;
         this.sourceDate = sourceDate;
+        this.content = content;
+        this.imageUrl = imageUrl;
+        this.publicationManaged = false;
+    }
+
+    public void enrichResearchContent(String content, String publicationKey) {
+        if (!publicationManaged) { return; }
+        this.content = content;
+        this.publicationKey = publicationKey;
+    }
+
+    public void reviseResearchYear(int year, String meta) {
+        if (!publicationManaged) { return; }
+        this.publicationYear = year;
+        this.sourceDate = LocalDate.of(year, 1, 1);
+        this.meta = meta;
+    }
+
+    public void attachCollectedMedia(String content, String imageUrl) {
         this.content = content;
         this.imageUrl = imageUrl;
     }

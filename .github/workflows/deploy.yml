@@ -68,6 +68,24 @@ jobs:
               APP_EDUCATION_RUNTIME_URL="$(read_env_value APP_EDUCATION_RUNTIME_URL)"
               APP_EDUCATION_RUNTIME_KEY="$(read_env_value APP_EDUCATION_RUNTIME_KEY)"
 
+              OPENAI_API_KEY="$(read_env_value OPENAI_API_KEY)"
+              KORA_API_KEY="$(read_env_value KORA_API_KEY)"
+              KORA_BASE_URL="$(read_env_value KORA_BASE_URL)"
+              KORA_MODEL="$(read_env_value KORA_MODEL)"
+              KORA_PROTOCOL="$(read_env_value KORA_PROTOCOL)"
+              KORA_REASONING="$(read_env_value KORA_REASONING)"
+              HERMES_API_SERVER_KEY="$(read_env_value HERMES_API_SERVER_KEY)"
+              HERMES_CAMPAIGN_BUDGET_USD="$(read_env_value HERMES_CAMPAIGN_BUDGET_USD)"
+
+              APP_S3_ENABLED="$(read_env_value APP_S3_ENABLED)"
+              APP_S3_ENDPOINT="$(read_env_value APP_S3_ENDPOINT)"
+              APP_S3_REGION="$(read_env_value APP_S3_REGION)"
+              APP_S3_BUCKET="$(read_env_value APP_S3_BUCKET)"
+              APP_S3_ACCESS_KEY="$(read_env_value APP_S3_ACCESS_KEY)"
+              APP_S3_SECRET_KEY="$(read_env_value APP_S3_SECRET_KEY)"
+              APP_OBJECT_CONFIG_PATH="$(read_env_value APP_OBJECT_CONFIG_PATH)"
+              MEDIA_MAX_BYTES="$(read_env_value MEDIA_MAX_BYTES)"
+
               umask 077
               cat > .env <<EOF
             DB_URL=${DB_URL}
@@ -86,6 +104,22 @@ jobs:
             APP_EDUCATION_SEED_KEY=${APP_EDUCATION_SEED_KEY:-}
             APP_EDUCATION_RUNTIME_URL=${APP_EDUCATION_RUNTIME_URL:-}
             APP_EDUCATION_RUNTIME_KEY=${APP_EDUCATION_RUNTIME_KEY:-}
+            OPENAI_API_KEY=${OPENAI_API_KEY:-}
+            KORA_API_KEY=${KORA_API_KEY:-}
+            KORA_BASE_URL=${KORA_BASE_URL:-}
+            KORA_MODEL=${KORA_MODEL:-}
+            KORA_PROTOCOL=${KORA_PROTOCOL:-}
+            KORA_REASONING=${KORA_REASONING:-}
+            HERMES_API_SERVER_KEY=${HERMES_API_SERVER_KEY:-}
+            HERMES_CAMPAIGN_BUDGET_USD=${HERMES_CAMPAIGN_BUDGET_USD:-}
+            APP_S3_ENABLED=${APP_S3_ENABLED:-}
+            APP_S3_ENDPOINT=${APP_S3_ENDPOINT:-}
+            APP_S3_REGION=${APP_S3_REGION:-}
+            APP_S3_BUCKET=${APP_S3_BUCKET:-}
+            APP_S3_ACCESS_KEY=${APP_S3_ACCESS_KEY:-}
+            APP_S3_SECRET_KEY=${APP_S3_SECRET_KEY:-}
+            APP_OBJECT_CONFIG_PATH=${APP_OBJECT_CONFIG_PATH:-}
+            MEDIA_MAX_BYTES=${MEDIA_MAX_BYTES:-}
             EOF
             fi
 
@@ -119,6 +153,7 @@ jobs:
               done
             }
 
+            python3 scripts/setup-local-object-storage.py
             chmod +x ./gradlew
             ./gradlew clean bootJar
 
@@ -194,3 +229,5 @@ jobs:
             fi
 
             ./scripts/setup-hermes-contest-cron.sh
+            bash ./scripts/setup-hermes-research.sh
+            bash ./scripts/setup-hermes-knowledge.sh

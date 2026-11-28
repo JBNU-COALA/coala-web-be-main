@@ -162,12 +162,12 @@ class InfoDiscoveryImportServiceTest {
                 {"articles":[{
                   "filter":"news","tag":"학사공지","title":"컴퓨터인공지능학부 학사 안내",
                   "meta":"전북대학교 컴퓨터인공지능학부 · %s","sourceDate":"%s",
-                  "content":"[핵심 요약]\\n- 학부 공식 공지\\n\\n[주요 내용]\\n- 안내 내용\\n\\n[대상 및 일정]\\n- 재학생 대상\\n\\n[확인 사항]\\n- 원문 확인",
+                  "content":"[핵심 요약]\\n- 컴퓨터인공지능학부가 재학생 대상 학사 일정을 공식 안내했습니다.\\n\\n[주요 내용]\\n- 신청 절차와 제출 서류는 학부 공지에 적힌 기준을 따릅니다.\\n\\n[대상 및 일정]\\n- 재학생은 %s까지 신청할 수 있습니다.\\n\\n[확인 사항]\\n- 제출 전 학번과 연락처가 정확한지 확인해야 합니다.",
                   "sourceUrl":"https://csai.jbnu.ac.kr/bbs/csai/4929/123456/artclView.do",
                   "imageUrl":"https://csai.jbnu.ac.kr/images/notice-poster.png",
                   "deadline":null,"labName":null
                 }]}
-                """.formatted(today, today));
+                """.formatted(today, today, today));
 
         assertThat(service.importLatestDiscoveries()).isEqualTo(1);
 
@@ -181,5 +181,76 @@ class InfoDiscoveryImportServiceTest {
                 .startsWith("![관련 공식 이미지](<https://csai.jbnu.ac.kr/images/notice-poster.png>)")
                 .contains("[주요 내용]")
                 .contains("https://csai.jbnu.ac.kr/bbs/csai/4929/123456/artclView.do");
+    }
+
+    @Test
+    void usesOfficialDepartmentAndUniversityLogosWhenContentImageIsMissing() throws Exception {
+        String today = LocalDate.now().toString();
+        Files.writeString(directory.resolve("latest-department-notices.json"), """
+                {"articles":[{
+                  "filter":"news","tag":"일반공지","title":"학부 공식 행사 안내",
+                  "meta":"전북대학교 컴퓨터인공지능학부 · %s","sourceDate":"%s",
+                  "content":"[핵심 요약]\\n- 컴퓨터인공지능학부가 재학생 대상 행사를 공식 안내했습니다.\\n\\n[주요 내용]\\n- 참가자는 공식 안내에 따라 사전 신청서를 제출해야 합니다.\\n\\n[대상 및 일정]\\n- 재학생은 %s까지 온라인으로 신청할 수 있습니다.\\n\\n[확인 사항]\\n- 신청 전 입력한 학번과 연락처를 다시 확인해야 합니다.",
+                  "sourceUrl":"https://csai.jbnu.ac.kr/bbs/csai/4928/123457/artclView.do",
+                  "imageUrl":null,"deadline":null,"labName":null
+                }]}
+                """.formatted(today, today, today));
+        Files.writeString(directory.resolve("latest-resources.json"), """
+                {"articles":[{
+                  "filter":"resource","tag":"교육","title":"전북대학교 공식 교육 안내",
+                  "meta":"전북대학교 · 교육","sourceDate":"%s",
+                  "content":"[핵심 요약]\\n- 전북대학교 공식 교육입니다.\\n\\n[추천 대상]\\n- 재학생\\n\\n[활용 방법]\\n- 공식 페이지에서 신청합니다.\\n\\n[공식 정보]\\n- 대학 공지를 확인합니다.",
+                  "sourceUrl":"https://www.jbnu.ac.kr/web/Board/12345/detailView.do",
+                  "imageUrl":null,"deadline":null,"labName":null
+                }]}
+                """.formatted(today));
+
+        assertThat(service.importLatestDiscoveries()).isEqualTo(2);
+
+        ArgumentCaptor<InfoArticle> article = ArgumentCaptor.forClass(InfoArticle.class);
+        verify(articleRepository, org.mockito.Mockito.times(2)).save(article.capture());
+        assertThat(article.getAllValues())
+                .extracting(InfoArticle::getImageUrl)
+                .containsExactlyInAnyOrder(
+                        "https://csai.jbnu.ac.kr/sites/csai/images/logo.png",
+                        "https://www.jbnu.ac.kr/resources/user/web/img/icon/icon_logo_blue.svg");
+    }
+
+    @Test
+    void rejectsDepartmentNoticeWithWrongBoardTagOrInternalFailureText() throws Exception {
+        String today = LocalDate.now().toString();
+        Files.writeString(directory.resolve("latest-department-notices.json"), """
+                {"articles":[{
+                  "filter":"news","tag":"학사공지","title":"학부 행사 안내",
+                  "meta":"전북대학교 컴퓨터인공지능학부 · %s","sourceDate":"%s",
+                  "content":"[핵심 요약]\\n- 상세 페이지가 SSL 타임아웃으로 접근에 실패했습니다.\\n\\n[주요 내용]\\n- 목록 제목만 확인했습니다.\\n\\n[대상 및 일정]\\n- 확인된 상세 정보 없음\\n\\n[확인 사항]\\n- 재접속 후 본문 확인이 필요합니다.",
+                  "sourceUrl":"https://csai.jbnu.ac.kr/bbs/csai/4928/123458/artclView.do",
+                  "imageUrl":null,"deadline":null,"labName":null
+                }]}
+                """.formatted(today, today));
+
+        assertThat(service.importLatestDiscoveries()).isZero();
+    }
+
+    @Test
+    void rejectsEntireDepartmentBackfillWhenOneInventoryArticleIsMissing() throws Exception {
+        String today = LocalDate.now().toString();
+        Files.writeString(directory.resolve("department-notice-inventory.json"), """
+                {"generatedAt":"%s","startDate":"%s","endDate":"%s","notices":[
+                  {"tag":"일반공지","title":"첫 번째 공지","sourceDate":"%s","sourceUrl":"https://csai.jbnu.ac.kr/bbs/csai/4928/200001/artclView.do"},
+                  {"tag":"학사공지","title":"두 번째 공지","sourceDate":"%s","sourceUrl":"https://csai.jbnu.ac.kr/bbs/csai/4929/200002/artclView.do"}
+                ]}
+                """.formatted(today, today, today, today, today));
+        Files.writeString(directory.resolve("backfill-news-%s-%s.json".formatted(today, today)), """
+                {"backfill":true,"articles":[{
+                  "filter":"news","tag":"일반공지","title":"첫 번째 공지",
+                  "meta":"전북대학교 컴퓨터인공지능학부 · %s","sourceDate":"%s",
+                  "content":"[핵심 요약]\\n- 컴퓨터인공지능학부가 첫 번째 공지를 게시했습니다.\\n\\n[주요 내용]\\n- 공지에 명시된 절차에 따라 신청서를 제출해야 합니다.\\n\\n[대상 및 일정]\\n- 재학생은 %s까지 신청할 수 있습니다.\\n\\n[확인 사항]\\n- 제출 전 학번과 연락처를 확인해야 합니다.",
+                  "sourceUrl":"https://csai.jbnu.ac.kr/bbs/csai/4928/200001/artclView.do",
+                  "imageUrl":null,"deadline":null,"labName":null
+                }]}
+                """.formatted(today, today, today));
+
+        assertThat(service.importLatestDiscoveries()).isZero();
     }
 }

@@ -79,6 +79,12 @@ app:
   email-verification:
     ttl-minutes: ${EMAIL_VERIFICATION_TTL_MINUTES:10}
   ai:
+    kora:
+      base-url: ${KORA_BASE_URL:https://api.openai.com/v1}
+      api-key: ${KORA_API_KEY:${OPENAI_API_KEY:}}
+      model: ${KORA_MODEL:gpt-6.2-sol}
+      protocol: ${KORA_PROTOCOL:responses}
+      reasoning: ${KORA_REASONING:medium}
     hermes:
       base-url: ${HERMES_BASE_URL:http://localhost:8642/v1}
       api-key: ${HERMES_API_SERVER_KEY:coala-hermes-internal}
@@ -90,6 +96,13 @@ app:
       lab-export-cron: ${APP_AI_LAB_EXPORT_CRON:0 30 7 * * *}
       import-initial-delay: ${APP_AI_IMPORT_INITIAL_DELAY:PT2M}
       import-delay: ${APP_AI_IMPORT_DELAY:PT15M}
+  s3:
+    enabled: ${APP_S3_ENABLED:false}
+    endpoint: ${APP_S3_ENDPOINT:http://object-storage:3900}
+    region: ${APP_S3_REGION:garage}
+    bucket: ${APP_S3_BUCKET:coala-collected}
+    access-key: ${APP_S3_ACCESS_KEY:}
+    secret-key: ${APP_S3_SECRET_KEY:}
   storage:
     root-path: ${APP_STORAGE_ROOT_PATH:/data/uploads}
     max-file-size: ${APP_STORAGE_MAX_FILE_SIZE:10485760}
