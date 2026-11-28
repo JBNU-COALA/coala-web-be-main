@@ -152,7 +152,7 @@ services:
     profiles: ["research"]
     container_name: coala-quality-campaign
     stop_grace_period: 200s
-    command: ["python", "-u", "/app/quality.py", "--corpus-limit", "3000", "--poster-limit", "250", "--workers", "4", "--watch-seconds", "3600"]
+    command: ["python", "-u", "/app/quality.py", "--corpus-limit", "3000", "--poster-limit", "2000", "--workers", "4", "--watch-seconds", "3600"]
     mem_limit: 256m
     environment:
       HERMES_API_SERVER_KEY: ${HERMES_API_SERVER_KEY:-coala-hermes-internal}

@@ -157,7 +157,7 @@ docker compose --profile research up -d --build quality-campaign
 docker compose exec media-worker python /app/verify_archive.py
 ```
 
-검증 캠페인은 `gpt-6.2-sol`로 요약 최대 3,000건과 포스터 최대 250개를 원문·이미지에 대조합니다.
+검증 캠페인은 `gpt-6.2-sol`로 요약 최대 3,000건과 포스터 최대 2,000개를 원문·이미지에 대조합니다.
 버전이 있는 판정 기준, 입력 파일 해시, 사용량, 오류를 `quality/`에 남기며 재시작 시 검증된 항목을 건너뜁니다.
 이는 모델 판정이며 사람의 정답 라벨과 같지 않습니다. 정확히 같은 파일에 대한 오류 판정은 검색 DB에서 제외하고,
 요약은 최대 두 번, 날짜·금액 등 중요한 OCR 오류는 한 번 수정한 뒤 다시 검증합니다. 수정 전 OCR도 보존합니다.

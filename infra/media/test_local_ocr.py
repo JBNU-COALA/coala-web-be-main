@@ -1,4 +1,6 @@
 import subprocess
+import shutil
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -7,6 +9,15 @@ import local_ocr
 
 
 class LocalOcrTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('vips') and shutil.which('tesseract'), 'Requires local OCR image')
+    def test_real_native_commands_accept_a_tall_image(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'poster.jpg'
+            subprocess.run(['vips', 'black', str(source), '600', '4500'], check=True, capture_output=True)
+            text, panels = local_ocr.transcribe(source)
+            self.assertGreater(panels, 1)
+            self.assertIsInstance(text, str)
+
     def test_tall_poster_is_read_to_bottom_with_bounded_overlapping_panels(self):
         calls = []
 

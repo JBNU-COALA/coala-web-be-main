@@ -24,7 +24,7 @@ def transcribe(source):
         while top < height:
             panel = Path(directory) / 'panel.png'
             rows = min(panel_height, height - top)
-            subprocess.run(['vips', '--vips-cache-max-mem=16000000', '--vips-cache-max=0',
+            subprocess.run(['vips', '--vips-cache-max-memory=16000000', '--vips-cache-max=0',
                             'crop', str(source), str(panel), '0', str(top), str(width), str(rows)],
                            capture_output=True, timeout=45, check=True)
             result = subprocess.run(['tesseract', str(panel), 'stdout', '-l', 'kor+eng'],
