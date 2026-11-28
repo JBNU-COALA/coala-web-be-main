@@ -36,8 +36,14 @@ class MediaTests(unittest.TestCase):
         data,extension,mime=worker.normalize(buffer.getvalue())
         self.assertEqual(('jpg','image/jpeg'),(extension,mime))
         with Image.open(io.BytesIO(data)) as result:
-            self.assertEqual(30000,result.height)
-            self.assertGreaterEqual(result.width,400)
+            self.assertEqual(40000,result.height)
+            self.assertEqual(600,result.width)
+
+    def test_original_jpeg_is_not_silently_draft_decoded_at_half_resolution(self):
+        buffer=io.BytesIO()
+        with Image.new('RGB',(2200,3300),'white') as poster:poster.save(buffer,'JPEG')
+        data,_,_=worker.normalize(buffer.getvalue())
+        with Image.open(io.BytesIO(data)) as result:self.assertEqual((2200,3300),result.size)
 
     def test_retries_deduplicate_identical_bytes_and_enforce_storage_budget(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(worker,'STATE',Path(temp)):

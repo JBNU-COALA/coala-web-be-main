@@ -226,8 +226,8 @@ class InfoDiscoveryImportServiceTest {
         assertThat(article.getAllValues())
                 .extracting(InfoArticle::getImageUrl)
                 .containsExactlyInAnyOrder(
-                        "https://csai.jbnu.ac.kr/sites/csai/images/logo.png",
-                        "https://www.jbnu.ac.kr/resources/user/web/img/icon/icon_logo_blue.svg");
+                        "/api/brand/jbnu.svg",
+                        "/api/brand/jbnu.svg");
     }
 
     @Test

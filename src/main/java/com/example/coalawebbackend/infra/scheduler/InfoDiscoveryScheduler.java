@@ -2,6 +2,8 @@ package com.example.coalawebbackend.infra.scheduler;
 
 import com.example.coalawebbackend.api.ai.service.CollectedMediaImportService;
 import com.example.coalawebbackend.api.ai.service.DiscoveryKnowledgeImportService;
+import com.example.coalawebbackend.api.ai.service.HermesContentSnapshot;
+import com.example.coalawebbackend.api.ai.service.HermesMaintenanceService;
 import com.example.coalawebbackend.api.ai.service.InfoDiscoveryImportService;
 import com.example.coalawebbackend.api.ai.service.ResearchCatalogImportService;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,8 @@ public class InfoDiscoveryScheduler {
     private final ResearchCatalogImportService researchImportService;
     private final CollectedMediaImportService mediaImportService;
     private final DiscoveryKnowledgeImportService knowledgeImportService;
+    private final HermesContentSnapshot maintenanceSnapshot;
+    private final HermesMaintenanceService maintenanceService;
 
     @EventListener(ApplicationReadyEvent.class)
     public void initializeDiscovery() {
@@ -32,6 +36,10 @@ public class InfoDiscoveryScheduler {
         mediaImportService.importMedia();
         knowledgeImportService.importKnowledge();
         importService.exportPublishedIndex();
+        maintenanceService.importReviews();
+        maintenanceService.replyAutomatically();
+        maintenanceSnapshot.export();
+        maintenanceService.exportReceipts();
     }
 
     @Scheduled(cron = "${app.ai.discovery.lab-export-cron:0 30 7 * * *}", zone = "Asia/Seoul")
@@ -49,6 +57,10 @@ public class InfoDiscoveryScheduler {
         mediaImportService.importMedia();
         knowledgeImportService.importKnowledge();
         importService.exportPublishedIndex();
+        maintenanceService.importReviews();
+        maintenanceService.replyAutomatically();
+        maintenanceSnapshot.export();
+        maintenanceService.exportReceipts();
     }
 
     private void logImported(int imported) {

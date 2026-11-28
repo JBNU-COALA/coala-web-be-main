@@ -80,7 +80,8 @@ public class SecurityConfig {
                                     "/api/posts/*/comments/*/replies",
                                     "/api/posts/*/resources",
                                     "/api/attachments/*/download",
-                                    "/media/attachments/*/download"
+                                    "/media/attachments/*/download",
+                                    "/api/brand/jbnu.svg"
                             ).permitAll()
                             .requestMatchers(
                                     "/api/auth/signup",

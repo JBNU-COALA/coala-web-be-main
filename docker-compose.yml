@@ -10,6 +10,8 @@ services:
       - contest-data:/data/contest-info
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      APP_AI_MAINTENANCE_AUTO_REPLIES: ${HERMES_AUTO_COMMENT_REPLIES:-false}
+      APP_AI_MAINTENANCE_MAX_REPLIES_PER_DAY: ${HERMES_MAX_COMMENT_REPLIES_PER_DAY:-20}
       DB_URL: ${DB_URL}
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
@@ -142,6 +144,23 @@ services:
       HERMES_API_SERVER_KEY: ${HERMES_API_SERVER_KEY:-coala-hermes-internal}
     volumes:
       - ./scripts/build-hermes-knowledge.py:/app/build-hermes-knowledge.py:ro
+      - contest-data:/contest-data
+    restart: "on-failure:3"
+
+  maintenance-campaign:
+    image: nousresearch/hermes-agent:latest
+    profiles: ["research"]
+    container_name: coala-maintenance-campaign
+    stop_grace_period: 200s
+    entrypoint: ["python", "-u", "/app/review-hermes-content.py"]
+    command: ["--provider", "openai", "--limit", "1200", "--workers", "4", "--watch-seconds", "7200"]
+    user: "1000:1000"
+    mem_limit: 192m
+    environment:
+      HERMES_API_SERVER_KEY: ${HERMES_API_SERVER_KEY:-coala-hermes-internal}
+    volumes:
+      - ./scripts/review-hermes-content.py:/app/review-hermes-content.py:ro
+      - ./scripts/maintenance_common.py:/app/maintenance_common.py:ro
       - contest-data:/contest-data
     restart: "on-failure:3"
 

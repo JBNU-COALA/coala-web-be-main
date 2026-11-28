@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [ -x /snap/bin/docker ]; then compose=(/snap/bin/docker compose); else compose=(docker compose); fi
+"${compose[@]}" exec -T hermes mkdir -p /opt/data/scripts
+for script in maintenance_common.py review-hermes-content.py hermes-maintenance-tools.py; do
+    "${compose[@]}" cp "scripts/$script" "hermes:/opt/data/scripts/$script"
+done
+"${compose[@]}" cp infra/hermes/MAINTENANCE_HARNESS.md hermes:/contest-data/MAINTENANCE_HARNESS.md
+job_id="$("${compose[@]}" exec -T hermes python -c 'import json;d=json.load(open("/opt/data/cron/jobs.json"));print(next((j["id"] for j in d["jobs"] if j.get("name")=="coala-content-review"),""))')"
+if [ -n "$job_id" ]; then
+    "${compose[@]}" exec -T hermes hermes cron edit "$job_id" --schedule '40 1,7,13,19 * * *' \
+        --script review-hermes-content.py --no-agent --deliver local --failure-deliver local --repeat 0
+    "${compose[@]}" exec -T hermes hermes cron resume "$job_id"
+else
+    "${compose[@]}" exec -T hermes hermes cron create '40 1,7,13,19 * * *' \
+        'Review public posts and comments, stage grounded proposals and retain execution receipts. Use the recurring DeepSeek provider.' \
+        --name coala-content-review --script review-hermes-content.py --no-agent --deliver local --failure-deliver local --timezone Asia/Seoul
+fi

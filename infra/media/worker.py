@@ -4,6 +4,7 @@ The model never receives S3 credentials. Durable SQLite jobs resume after restar
 All downloaded network connections pin a checked public IP and verify TLS against the original host.
 """
 import hashlib
+import math
 import functools
 import unicodedata
 import html
@@ -168,13 +169,12 @@ def normalize(data, is_pdf=False):
             raise ValueError('Decorative image excluded')
         if source.width * source.height > 8_000_000 or max(source.size)>8000:
             # Demand-driven decoding bounds working memory for tall PNGs and large posters.
-            large=source.width * source.height > 20_000_000 or max(source.size)>8000
+            scale=max(1,source.width/3000,source.height/40000,math.sqrt(source.width*source.height/24_000_000))
             normalized=pyvips.Image.new_from_buffer(data,'',access='sequential',fail_on='error').thumbnail_image(
-                2400 if large else 3000,height=30000 if large else 5000,size='down')
+                max(1,int(source.width/scale)),height=max(1,int(source.height/scale)),size='down')
             return normalized.write_to_buffer('.jpg',Q=90,strip=True),'jpg','image/jpeg'
-        source.draft('RGB', (1500, 2500))
         image = ImageOps.exif_transpose(source).convert('RGB')
-        image.thumbnail((3000, 5000))
+        image.thumbnail((3000, 40000))
         result = io.BytesIO()
         image.save(result, 'JPEG', quality=90, optimize=True)
         return result.getvalue(), 'jpg', 'image/jpeg'

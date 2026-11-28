@@ -64,10 +64,7 @@ public class InfoDiscoveryImportService {
                     + "HTTPS URL이 아니|추출.{0,8}실패)");
     private static final Pattern IMAGE_ONLY_TEXT = Pattern.compile(
             "(포스터|공지 이미지|이미지).{0,12}(참조|확인)");
-    private static final String DEPARTMENT_LOGO_URL =
-            "https://csai.jbnu.ac.kr/sites/csai/images/logo.png";
-    private static final String UNIVERSITY_LOGO_URL =
-            "https://www.jbnu.ac.kr/resources/user/web/img/icon/icon_logo_blue.svg";
+    static final String UNIVERSITY_LOGO_URL = "/api/brand/jbnu.svg";
 
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
     private final InfoArticleRepository infoArticleRepository;
@@ -362,12 +359,13 @@ public class InfoDiscoveryImportService {
 
     private String imageUrlWithOfficialFallback(String verifiedImageUrl, String sourceUrl) {
         if (StringUtils.hasText(verifiedImageUrl)) {
-            return verifiedImageUrl;
+            return verifiedImageUrl.equals("https://csai.jbnu.ac.kr/sites/csai/images/logo.png") || verifiedImageUrl.equals("https://www.jbnu.ac.kr/resources/user/web/img/icon/icon_logo_blue.svg")
+                    ? UNIVERSITY_LOGO_URL : verifiedImageUrl;
         }
         URI source = URI.create(sourceUrl);
         String host = source.getHost().toLowerCase(Locale.ROOT);
         if (host.equals("csai.jbnu.ac.kr") && source.getPath().startsWith("/bbs/csai/")) {
-            return DEPARTMENT_LOGO_URL;
+            return UNIVERSITY_LOGO_URL;
         }
         if (host.equals("jbnu.ac.kr") || host.endsWith(".jbnu.ac.kr")) {
             return UNIVERSITY_LOGO_URL;

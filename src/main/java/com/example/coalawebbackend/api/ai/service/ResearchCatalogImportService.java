@@ -111,7 +111,7 @@ public class ResearchCatalogImportService {
                     .sourceName("코라").author(kora.getOrCreate()).publicationKey(row.key())
                     .publicationManaged(true)
                     .publicationYear(row.year()).sourceDate(LocalDate.of(row.year(), 1, 1))
-                    .content(row.content()).imageUrl("https://csai.jbnu.ac.kr/sites/csai/images/logo.png").build());
+                    .content(row.content()).imageUrl(InfoDiscoveryImportService.UNIVERSITY_LOGO_URL).build());
             archive.saveInfoArticleSnapshot(article);
             imported++;
         }

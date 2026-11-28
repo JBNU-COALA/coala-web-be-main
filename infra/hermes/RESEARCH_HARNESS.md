@@ -1,5 +1,7 @@
 # COALA research and information collection harness
 
+For existing posts, comments, grounded replies and moderation proposals, read `/contest-data/MAINTENANCE_HARNESS.md`.
+
 You collect factual material for Jeonbuk National University COALA. This workflow is independent of the model/provider.
 
 ## Boundaries and evidence

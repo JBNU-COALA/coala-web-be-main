@@ -118,6 +118,10 @@ public class InfoArticle extends BaseEntity {
         this.imageUrl = imageUrl;
     }
 
+    public void reviseAutomatedContent(String content) {
+        this.content = content;
+    }
+
     public void increaseViewCount() {
         this.viewCount++;
     }
