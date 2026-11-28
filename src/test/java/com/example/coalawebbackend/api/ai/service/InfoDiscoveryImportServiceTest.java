@@ -55,6 +55,20 @@ class InfoDiscoveryImportServiceTest {
     }
 
     @Test
+    void exportsCanonicalSourceSeparatelyFromPosterAndLicenseLinks() throws Exception {
+        InfoArticle article = mock(InfoArticle.class);
+        when(article.getId()).thenReturn(1L);
+        when(article.getTitle()).thenReturn("대회 공지");
+        when(article.getCategory()).thenReturn(InfoCategory.CONTEST);
+        when(article.getSourceDate()).thenReturn(LocalDate.now());
+        when(article.getContent()).thenReturn("![포스터](https://example.org/poster.jpg)\n[출처]\n- [공식 원문 보기](https://example.org/event)\n[라이선스](https://creativecommons.org/licenses/by/4.0/)");
+        when(articleRepository.findAllByOrderBySourceDateDescIdDesc()).thenReturn(List.of(article));
+        service.exportPublishedIndex();
+        var doc = new com.fasterxml.jackson.databind.ObjectMapper().readTree(directory.resolve("published-index.json").toFile());
+        assertThat(doc.path("articles").get(0).path("sourceUrl").asText()).isEqualTo("https://example.org/event");
+    }
+
+    @Test
     void importsContestInExistingInfoArticleShape() throws Exception {
         String today = LocalDate.now().toString();
         String deadline = LocalDate.now().plusDays(10).toString();

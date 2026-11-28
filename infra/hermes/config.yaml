@@ -31,7 +31,7 @@ providers:
       - qwen3.8-flash-next
 
 web:
-  search_backend: searxng
+  search_backend: firecrawl
   extract_backend: firecrawl
   extract_char_limit: 3500
 

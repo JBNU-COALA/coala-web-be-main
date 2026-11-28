@@ -3,6 +3,7 @@ package com.example.coalawebbackend.api.ai.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import com.example.coalawebbackend.domain.knowledge.repository.DiscoveryKnowledgeRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,6 +22,22 @@ class DiscoveryKnowledgeImportServiceTest {
     private final ObjectMapper mapper = new ObjectMapper();
     private final String url = "https://csai.jbnu.ac.kr/bbs/csai/4929/123/artclView.do";
     private final String text = "신청 기간은 11월 20일까지입니다. 대상은 컴퓨터공학부 재학생입니다. 자세한 내용은 학과 공지를 확인해 주세요.";
+
+    @Test
+    void quarantinesOnlyExactReviewedBytesAndAllowsCorrectedArtifact() throws Exception {
+        Path path = fixture("신청 기간은 11월 20일까지입니다.", "학과 설명회");
+        var repository = mock(DiscoveryKnowledgeRepository.class);
+        var service = new DiscoveryKnowledgeImportService(repository, root.toString());
+        Files.createDirectories(root.resolve("quality/corpus"));
+        mapper.writeValue(root.resolve("quality/corpus/" + path.getFileName()).toFile(), Map.of(
+                "kind", "corpus", "status", "flagged", "recordHash", hash(Files.readString(path)),
+                "review", Map.of("supported", false, "issues", List.of(Map.of("detail", "unsupported statement")))));
+        assertThatThrownBy(() -> service.validate(path)).isInstanceOf(IllegalArgumentException.class);
+        service.importKnowledge();
+        verify(repository).deleteById(hash(url));
+        Files.writeString(path, Files.readString(path) + "\n");
+        assertThat(service.validate(path).getSourceUrl()).isEqualTo(url);
+    }
 
     @Test
     void acceptsGroundedRecordAndRejectsInventedQuoteAndChangedMetadata() throws Exception {

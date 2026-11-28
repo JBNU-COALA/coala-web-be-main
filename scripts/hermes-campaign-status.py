@@ -24,6 +24,10 @@ c=sqlite3.connect(root/'knowledge/corpus.sqlite')
 out['knowledge']=dict(c.execute('select state,count(*) from corpus group by state'));c.close()
 out['evaluationQuestions']=out['knowledge'].get('complete',0)*2
 out['ocr']=dict(collections.Counter(json.load(p.open()).get('model') for p in (root/'media/ocr').glob('*.json')))
+quality=root/'quality/status.json'
+out['quality']=json.load(quality.open()) if quality.exists() else None
+integrity=root/'media/integrity-report.json'
+out['integrity']={k:v for k,v in json.load(integrity.open()).items() if not k.endswith('Receipts')} if integrity.exists() else None
 print(json.dumps(out,ensure_ascii=False))
 ''')
 status['budget']=inside('coala-web-be-main-openai-budget-1',r'''

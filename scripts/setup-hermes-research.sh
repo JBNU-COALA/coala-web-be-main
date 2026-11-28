@@ -5,6 +5,7 @@ if [ -x /snap/bin/docker ]; then compose=(/snap/bin/docker compose); else compos
 "${compose[@]}" exec -T hermes mkdir -p /opt/data/scripts /contest-data/staging/research
 "${compose[@]}" cp infra/hermes/RESEARCH_HARNESS.md hermes:/contest-data/AGENTS.md
 "${compose[@]}" cp infra/hermes/research-sources.json hermes:/contest-data/research-sources.json
+"${compose[@]}" cp infra/hermes/agent-references.json hermes:/contest-data/agent-references.json
 "${compose[@]}" cp scripts/promote-hermes-research.py hermes:/opt/data/scripts/promote-hermes-research.py
 "${compose[@]}" cp scripts/promote-research-catalog.py hermes:/opt/data/scripts/promote-research-catalog.py
 "${compose[@]}" exec -T hermes chown -R 1000:1000 /opt/data/scripts /contest-data/staging

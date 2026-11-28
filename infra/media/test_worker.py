@@ -22,9 +22,20 @@ class MediaTests(unittest.TestCase):
         buffer=io.BytesIO();Image.new('RGB',(16,16)).save(buffer,'PNG')
         with self.assertRaises(ValueError):worker.normalize(buffer.getvalue())
 
+    def test_large_png_is_streamed_and_keeps_legible_vertical_resolution(self):
+        buffer=io.BytesIO()
+        with Image.new('RGB',(600,40000),'white') as poster:poster.save(buffer,'PNG')
+        data,extension,mime=worker.normalize(buffer.getvalue())
+        self.assertEqual(('jpg','image/jpeg'),(extension,mime))
+        with Image.open(io.BytesIO(data)) as result:
+            self.assertEqual(30000,result.height)
+            self.assertGreaterEqual(result.width,400)
+
     def test_retries_deduplicate_identical_bytes_and_enforce_storage_budget(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(worker,'STATE',Path(temp)):
             db=worker.initialize();client=Mock()
+            client.head_object.side_effect=lambda **_: {'ContentLength':len(client.put_object.call_args.kwargs['Body']),
+                                                       'Metadata':client.put_object.call_args.kwargs['Metadata']}
             buffer=io.BytesIO();Image.new('RGB',(400,600),'blue').save(buffer,'PNG')
             a=worker.save_object(db,client,'https://example.org/a.png',buffer.getvalue())
             b=worker.save_object(db,client,'https://example.org/b.png',buffer.getvalue())
@@ -81,6 +92,25 @@ class PaperIdentityTests(unittest.TestCase):
             with self.assertRaises(TimeoutError):worker.collect(Mock(),Mock(),'key',item)
 
 class NoticeQueueTests(unittest.TestCase):
+    def test_lazy_srcset_and_linked_posters_are_found_without_social_logo(self):
+        soup=worker.BeautifulSoup('''<meta property="og:image" content="/brand-logo.png"><article>
+          <img src="/blank.png" data-src="/poster.jpg"><picture><source srcset="/small.webp 400w, /large.webp 1600w"></picture>
+          <a href="/attachment.PNG?download=1">포스터</a><img src="/avatar.jpg" alt="profile photo"></article>''','html.parser')
+        found=worker.image_candidates(soup,'https://official.example/event',explicit='https://official.example/verified.jpg')
+        self.assertEqual(['https://official.example/verified.jpg','https://official.example/poster.jpg',
+                          'https://official.example/large.webp','https://official.example/attachment.PNG?download=1'],[r['url'] for r in found])
+
+    def test_generic_article_uses_explicit_source_not_last_license_link(self):
+        with tempfile.TemporaryDirectory() as temp,patch.object(worker,'ROOT',Path(temp)),patch.object(worker,'STATE',Path(temp)/'media'):
+            db=worker.initialize();url='https://official.example/event'
+            item={'id':1,'title':'Event','category':'contest','automated':True,'sourceDate':'2026-11-28',
+                  'sourceUrl':url,'urls':[url,'https://creativecommons.org/licenses/by/4.0/'],'imageUrl':'/media/attachments/1/download'}
+            (Path(temp)/'published-index.json').write_text(json.dumps({'articles':[item]}))
+            worker.enqueue(db)
+            payload=json.loads(db.execute('SELECT payload FROM jobs').fetchone()[0])
+            self.assertEqual(url,payload['sourceUrl']);self.assertIsNone(payload['imageUrl'])
+            db.close()
+
     def test_new_automated_notices_are_archived_and_inventory_metadata_wins(self):
         with tempfile.TemporaryDirectory() as temp,patch.object(worker,'ROOT',Path(temp)),patch.object(worker,'STATE',Path(temp)/'media'):
             root=Path(temp);db=worker.initialize()

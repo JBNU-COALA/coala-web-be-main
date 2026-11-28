@@ -41,13 +41,18 @@ public class DiscoveryKnowledgeImportService {
                     .sorted().limit(10000).toList()) {
                 DiscoveryKnowledge record;
                 try {
+                    if (flagged(path)) {
+                        repository.deleteById(path.getFileName().toString().replace(".json", ""));
+                        continue;
+                    }
                     record = validate(path);
                 } catch (Exception e) {
                     log.debug("Skipped unverified knowledge {}: {}", path.getFileName(), e.getClass().getSimpleName());
                     continue;
                 }
                 var previous = repository.findById(record.getSourceKey());
-                if (previous.isPresent() && previous.get().getEvidenceHash().equals(record.getEvidenceHash())) { continue; }
+                if (previous.isPresent() && previous.get().getEvidenceHash().equals(record.getEvidenceHash())
+                        && previous.get().getContent().equals(record.getContent())) { continue; }
                 repository.save(record); count++;
             }
         } catch (java.io.IOException e) { log.warn("Cannot list knowledge corpus"); }
@@ -56,6 +61,7 @@ public class DiscoveryKnowledgeImportService {
     }
 
     DiscoveryKnowledge validate(Path path) throws Exception {
+        require(!flagged(path));
         JsonNode doc = read(path);
         String key = required(doc, "sourceKey", 64, 64);
         String url = required(doc, "sourceUrl", 1, 1000);
@@ -97,6 +103,20 @@ public class DiscoveryKnowledgeImportService {
         }
         return new DiscoveryKnowledge(key, title, url, date, tag, digest,
                 required(doc, "model", 1, 100), content.toString());
+    }
+
+    private boolean flagged(Path path) throws Exception {
+        Path review = root.resolve("quality/corpus/" + path.getFileName());
+        if (!Files.isRegularFile(review)) { return false; }
+        JsonNode report = read(review);
+        String recordHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path)));
+        return "corpus".equals(report.path("kind").asText())
+                && "flagged".equals(report.path("status").asText())
+                && recordHash.equals(report.path("recordHash").asText())
+                && report.path("review").path("supported").isBoolean()
+                && !report.path("review").path("supported").asBoolean()
+                && report.path("review").path("issues").isArray()
+                && !report.path("review").path("issues").isEmpty();
     }
 
     private JsonNode read(Path path) throws Exception {

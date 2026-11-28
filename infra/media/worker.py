@@ -21,21 +21,80 @@ import time
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from datetime import datetime,timedelta
+from zoneinfo import ZoneInfo
 from urllib.parse import quote, urljoin, urlsplit
 
 import boto3
 from botocore.config import Config
 from bs4 import BeautifulSoup
 from PIL import Image, ImageOps
+import pyvips
 
 ROOT = Path(os.getenv('DISCOVERY_ROOT', '/contest-data'))
 STATE = ROOT / 'media'
 MAX_BYTES = 30_000_000
 MAX_TOTAL = int(os.getenv('MEDIA_MAX_BYTES', '2000000000'))
-Image.MAX_IMAGE_PIXELS = 80_000_000
+Image.MAX_IMAGE_PIXELS = 160_000_000
+pyvips.cache_set_max_mem(16_000_000)
+pyvips.cache_set_max(0)
+pyvips.block_untrusted_set(True)
 LICENSE = re.compile(r'https?://creativecommons\.org/(?:licenses/(?:by|by-sa)/[\d.]+|publicdomain/zero/[\d.]+)/?', re.I)
 OBJECT_LOCK = threading.Lock()
 NORMALIZER = ThreadPoolExecutor(max_workers=1)
+TRACE = threading.local()
+MEDIA_POLICY = 2
+
+
+def event(stage, **fields):
+    if hasattr(TRACE, 'events') and len(TRACE.events)<80:
+        TRACE.events.append(dict(stage=stage, at=time.time(), **fields))
+
+
+def atomic_json(path, value):
+    temporary=path.with_suffix('.tmp')
+    temporary.write_text(json.dumps(value,ensure_ascii=False,indent=2))
+    temporary.chmod(0o644);temporary.replace(path)
+
+
+def image_candidates(soup, page_url, explicit=None, notice=False):
+    """Prefer the supplied poster and article body; exclude page chrome and social logos."""
+    body=soup.select_one('.artclView, .view-con, .artclViewBody, article, [itemprop="articleBody"], .entry-content, .post-content')
+    candidates=[]
+    def add(value, origin):
+        if not value or not isinstance(value,str):return
+        url=urljoin(page_url,html.unescape(value.strip()))
+        if url.startswith('http://') and urlsplit(url).hostname==urlsplit(page_url).hostname:
+            url='https://'+url[7:]
+        if not url.startswith('https://'):return
+        if re.search(r'(?:logo|favicon|sprite|tracking|/icons?/|spacer|blank\.(?:gif|png))',url,re.I):return
+        if url not in {x['url'] for x in candidates}:candidates.append({'url':url,'origin':origin})
+    add(explicit,'explicit')
+    if body:
+        for element in body.select('img, picture source, a[href]'):
+            if element.name=='a':
+                if re.search(r'\.(?:png|jpe?g|webp)(?:[?#]|$)',element.get('href',''),re.I):add(element['href'],'body-attachment')
+                continue
+            if re.search(r'logo|icon|avatar|profile|tracker',element.get('alt',''),re.I):continue
+            # Lazy-loaded full image takes precedence over a transparent placeholder.
+            for attribute in ('data-original','data-src','data-lazy-src'):
+                add(element.get(attribute),'body-lazy')
+            srcset=element.get('data-srcset') or element.get('srcset','')
+            variants=[]
+            for candidate in srcset.split(','):
+                parts=candidate.strip().split()
+                if parts:
+                    try:weight=float(re.sub(r'[wx]$','',parts[-1])) if len(parts)>1 else 1
+                    except ValueError:weight=1
+                    variants.append((weight,parts[0]))
+            if variants:add(max(variants)[1],'body-srcset')
+            if not any(element.get(a) for a in ('data-original','data-src','data-lazy-src')) and not variants:
+                add(element.get('src'),'body-img')
+    # OG is a last resort, and never used for a department notice's content.
+    if not candidates and not notice:
+        for meta in soup.select('meta[property="og:image"], meta[name="twitter:image"]'):
+            add(meta.get('content'),'social-fallback')
+    return candidates[:10]
 
 
 def public_target(url):
@@ -53,13 +112,16 @@ def fetch(url, limit=MAX_BYTES):
         u, address = public_target(url)
         connection = http.client.HTTPSConnection(u.hostname, timeout=30)
         raw = socket.create_connection((address, 443), timeout=30)
-        connection.sock = ssl.create_default_context().wrap_socket(raw, server_hostname=u.hostname)
+        try:connection.sock = ssl.create_default_context().wrap_socket(raw, server_hostname=u.hostname)
+        except Exception:
+            raw.close();raise
         path = quote(u.path or '/', safe="/%:@!$&'()*+,;=-._~")
         if u.query:
             path += '?' + quote(u.query, safe="%=&/:?+,-._~")
         try:
             connection.request('GET', path, headers={'User-Agent': 'COALA-Public-Research-Archive/1.0', 'Accept-Encoding': 'identity'})
             response = connection.getresponse()
+            event('fetch',url=url,status=response.status)
             if response.status in (301, 302, 303, 307, 308):
                 url = urljoin(url, response.getheader('Location', ''))
                 continue
@@ -70,6 +132,7 @@ def fetch(url, limit=MAX_BYTES):
             data = response.read(limit + 1)
             if len(data) > limit:
                 raise ValueError('Source exceeds size limit')
+            event('download',url=url,bytes=len(data),contentType=response.getheader('Content-Type',''))
             return url, response.getheader('Content-Type', '').split(';')[0], data
         finally:
             connection.close()
@@ -95,13 +158,17 @@ def normalize(data, is_pdf=False):
             raise ValueError('Downloaded document is not a PDF')
         return data, 'pdf', 'application/pdf'
     with Image.open(io.BytesIO(data)) as source:
-        if source.width * source.height > 80_000_000:raise ValueError('Image pixel limit exceeded')
+        if source.width * source.height > 160_000_000:raise ValueError('Image pixel limit exceeded')
+        if source.format not in ('JPEG','PNG','WEBP','GIF'):raise ValueError('Unsupported raster format')
         source.verify()
     with Image.open(io.BytesIO(data)) as source:
         if source.width < 180 or source.height < 100:
             raise ValueError('Decorative image excluded')
+        if source.width * source.height > 20_000_000 or max(source.size)>8000:
+            # Demand-driven decoding bounds working memory for tall PNGs and large posters.
+            normalized=pyvips.Image.new_from_buffer(data,'',access='sequential',fail_on='error').thumbnail_image(2400,height=30000,size='down')
+            return normalized.write_to_buffer('.jpg',Q=90,strip=True),'jpg','image/jpeg'
         source.draft('RGB', (1500, 2500))
-        if source.width * source.height > 20_000_000:raise ValueError('Decoded image pixel limit exceeded')
         image = ImageOps.exif_transpose(source).convert('RGB')
         image.thumbnail((3000, 5000))
         result = io.BytesIO()
@@ -113,6 +180,7 @@ def initialize():
     STATE.mkdir(parents=True, exist_ok=True)
     (STATE / 'evidence').mkdir(exist_ok=True)
     (STATE / 'ocr-input').mkdir(exist_ok=True)
+    (STATE / 'traces').mkdir(exist_ok=True)
     db = sqlite3.connect(STATE / 'catalog.sqlite', timeout=30)
     db.execute('PRAGMA journal_mode=WAL')
     db.execute('CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,payload TEXT,state TEXT,attempts INTEGER DEFAULT 0,next_attempt REAL DEFAULT 0,error TEXT,updated REAL)')
@@ -125,7 +193,7 @@ def enqueue(db):
     documents = []
     for path in sorted(ROOT.glob('*notice-inventory*.json')):
         try:
-            documents += [dict(kind='notice', **item) for item in json.loads(path.read_text()).get('notices', [])]
+            documents += [dict(kind='notice', mediaPolicyVersion=MEDIA_POLICY, **item) for item in json.loads(path.read_text()).get('notices', [])]
         except (OSError, ValueError):
             continue
     for path in (ROOT / 'research').glob('*.json'):
@@ -135,6 +203,12 @@ def enqueue(db):
                 documents.append(dict(kind='paper', registryPolicyVersion=1, labName=data['labName'], **paper))
         except (OSError, ValueError, KeyError):
             continue
+    references=ROOT/'agent-references.json'
+    if references.exists():
+        try:
+            documents += [dict(kind='paper',registryPolicyVersion=1,labName='Hermes harness references',**p)
+                          for p in json.loads(references.read_text()).get('papers',[])]
+        except (OSError,ValueError,KeyError):pass
     published = ROOT/'published-index.json'
     if published.exists():
         try:
@@ -144,13 +218,16 @@ def enqueue(db):
                 if item.get('category')=='news':
                     official=next((u for u in urls if re.fullmatch(r'https://csai\.jbnu\.ac\.kr/bbs/csai/\d+/\d+/artclView\.do',u)),None)
                     if official and item.get('tag') and not any(d.get('kind')=='notice' and d['sourceUrl']==official for d in documents):
-                        documents.append(dict(kind='notice',title=item['title'],tag=item['tag'],
+                        documents.append(dict(kind='notice',mediaPolicyVersion=MEDIA_POLICY,title=item['title'],tag=item['tag'],
                                               sourceUrl=official,sourceDate=item['sourceDate']))
                     continue
-                if item.get('category') not in ('contest','resource'):continue
-                if urls:
-                    documents.append(dict(kind='article', articleId=item['id'], title=item['title'],
-                                          sourceUrl=urls[-1], sourceDate=item['sourceDate'], imageUrl=item.get('imageUrl')))
+                if item.get('category') not in ('contest','resource','lab'):continue
+                source=item.get('sourceUrl')
+                if not source:continue
+                original_image=item.get('imageUrl')
+                if original_image and original_image.startswith(('/media/','/api/')):original_image=None
+                documents.append(dict(kind='article', mediaPolicyVersion=MEDIA_POLICY, articleId=item['id'], title=item['title'],
+                                      sourceUrl=source, sourceDate=item['sourceDate'], imageUrl=original_image))
         except (OSError,ValueError,KeyError):pass
     unique = {}
     for item in documents:
@@ -164,6 +241,9 @@ def enqueue(db):
             db.execute('INSERT INTO jobs(id,payload,state,updated) VALUES(?,?,?,?)', (key,payload,'pending',time.time()))
         elif old[0] != payload:
             db.execute("UPDATE jobs SET payload=?,state='pending',attempts=0,next_attempt=0 WHERE id=?", (payload,key))
+    recent=(datetime.now(ZoneInfo('Asia/Seoul')).date()-timedelta(days=14)).isoformat()
+    db.execute("UPDATE jobs SET state='pending',attempts=0,next_attempt=0 WHERE state='complete' AND updated<? AND json_extract(payload,'$.kind')='notice' AND json_extract(payload,'$.sourceDate')>=?",
+               (time.time()-86400,recent))
     db.commit()
 
 
@@ -188,8 +268,12 @@ def save_object(db, client, url, data, is_pdf=False, license_url=None):
                 raise ValueError('Local archive byte budget reached')
             client.put_object(Bucket=os.getenv('APP_S3_BUCKET','coala-collected'), Key=key, Body=payload,
                               ContentType=mime, Metadata={'sha256':digest})
+            stored=client.head_object(Bucket=os.getenv('APP_S3_BUCKET','coala-collected'),Key=key)
+            if stored['ContentLength']!=len(payload) or stored.get('Metadata',{}).get('sha256')!=digest:
+                raise ValueError('Object-store receipt does not match uploaded bytes')
             db.execute('INSERT INTO objects VALUES(?,?,?)',(digest,len(payload),json.dumps(asset,ensure_ascii=False)))
             db.commit()
+    event('object_stored',objectKey=key,sha256=digest,bytes=len(payload))
     if not is_pdf:
         image_path = STATE / 'ocr-input' / (digest + '.jpg')
         if not image_path.exists():
@@ -247,15 +331,16 @@ def collect(db, client, key, item):
         result.update(articleId=item['articleId'],articleTitle=item['title'])
         image_url = item.get('imageUrl') or ''
         # Once attached locally, never fetch our own download URL again.
-        if image_url.startswith('/media/') or image_url.startswith('/api/'):return result
+        if image_url.startswith('/media/') or image_url.startswith('/api/'):image_url=''
         url, _, data = fetch(item['sourceUrl'],5_000_000)
         soup = BeautifulSoup(data,'html.parser')
-        og = soup.find('meta',attrs={'property':'og:image'})
-        if og and og.get('content'):image_url=urljoin(url,og['content'])
-        if image_url.startswith('https://'):
+        for candidate in image_candidates(soup,url,image_url):
+            image_url=candidate['url']
             try:
                 resolved,_,raw=fetch(image_url,12_000_000)
-                assets.append(save_object(db,client,resolved,raw))
+                asset=save_object(db,client,resolved,raw)
+                asset['discoveredVia']=candidate['origin']
+                if asset['sha256'] not in {a['sha256'] for a in assets}:assets.append(asset)
             except Exception as error:
                 if transient(error):raise
                 gaps.append({'url':image_url,'reason':str(error)[:150]})
@@ -268,11 +353,12 @@ def collect(db, client, key, item):
         for element in body.select('script,style'):
             element.decompose()
         evidence = dict(item, rawOfficialPageText=body.get_text('\n',strip=True)[:40000], images=[])
-        for image in body.select('img[src]')[:10]:
-            original = urljoin(url, image.get('src','')).replace('http://csai.jbnu.ac.kr/', 'https://csai.jbnu.ac.kr/')
+        for candidate in image_candidates(soup,url,notice=True):
+            original=candidate['url']
             try:
                 resolved, _, raw = fetch(original, 12_000_000)
                 asset = save_object(db,client,resolved,raw)
+                asset['discoveredVia']=candidate['origin']
                 if asset['sha256'] not in {a['sha256'] for a in assets}:
                     assets.append(asset)
                     evidence['images'].append({'sha256':asset['sha256'],'path':str(STATE/'ocr-input'/(asset['sha256']+'.jpg'))})
@@ -323,10 +409,33 @@ def publish(db):
     temp.write_text(json.dumps({'generatedAt':time.time(),'items':rows},ensure_ascii=False))
     temp.chmod(0o644)
     temp.replace(STATE/'manifest.json')
+    publish_notice_context(db)
     stats = {'jobs':dict(db.execute('SELECT state,COUNT(*) FROM jobs GROUP BY state').fetchall()),
              'objects':db.execute('SELECT COUNT(*),COALESCE(SUM(size),0) FROM objects').fetchone(),'updatedAt':time.time()}
     (STATE/'status.json').write_text(json.dumps(stats))
     print(json.dumps(stats),flush=True)
+
+
+def publish_notice_context(db):
+    """Small file index lets Hermes read visual evidence without shell access or guessing hashes."""
+    cutoff=(datetime.now(ZoneInfo('Asia/Seoul')).date()-timedelta(days=14)).isoformat()
+    index=[];folder=STATE/'context';folder.mkdir(exist_ok=True)
+    for key,payload in db.execute("SELECT id,payload FROM jobs WHERE json_extract(payload,'$.kind')='notice' AND json_extract(payload,'$.sourceDate')>=?",(cutoff,)):
+        evidence=STATE/'evidence'/(key+'.json')
+        if not evidence.exists():continue
+        try:
+            source=json.loads(evidence.read_text());texts=[];pending=0
+            for image in source.get('images',[]):
+                ocr=STATE/'ocr'/(image['sha256']+'.json')
+                if ocr.exists():texts.append({'sha256':image['sha256'],**json.loads(ocr.read_text())})
+                else:pending+=1
+            context={k:source[k] for k in ('title','sourceDate','sourceUrl','tag')}
+            context.update(rawOfficialPageText=source.get('rawOfficialPageText',''),posters=texts,pendingOcr=pending)
+            path=folder/(key+'.json');serialized=json.dumps(context,ensure_ascii=False,indent=2)
+            if not path.exists() or path.read_text()!=serialized:atomic_json(path,context)
+            index.append({k:context[k] for k in ('title','sourceDate','sourceUrl','tag')}|{'contextPath':str(path),'pendingOcr':pending})
+        except (OSError,ValueError,KeyError):continue
+    atomic_json(STATE/'notice-context-index.json',{'notices':sorted(index,key=lambda n:n['sourceDate'],reverse=True)})
 
 
 def main():
@@ -334,15 +443,23 @@ def main():
     def process(row):
         local = sqlite3.connect(STATE/'catalog.sqlite',timeout=30)
         key,payload,attempts = row
+        TRACE.events=[]
+        event('start',attempt=attempts+1)
         try:
             result = collect(local,client,key,json.loads(payload))
+            event('complete',assets=len(result['assets']),gaps=len(result['gaps']))
             local.execute('INSERT OR REPLACE INTO results VALUES(?,?)',(key,json.dumps(result,ensure_ascii=False)))
             local.execute("UPDATE jobs SET state='complete',error=NULL,updated=? WHERE id=?",(time.time(),key))
         except Exception as error:
-            local.execute("UPDATE jobs SET state=?,attempts=attempts+1,next_attempt=?,error=?,updated=? WHERE id=?",
-                          ('failed' if attempts>=4 else 'retry',time.time()+min(3600,30*2**attempts),str(error)[:200],time.time(),key))
+            event('failure',error=type(error).__name__,message=str(error)[:200])
+            # Five transient attempts per day; permanent failures remain visible for review.
+            delay=86400 if attempts>=4 else min(3600,30*2**attempts)
+            local.execute("UPDATE jobs SET state=?,attempts=?,next_attempt=?,error=?,updated=? WHERE id=?",
+                          ('retry' if transient(error) else 'failed',0 if attempts>=4 else attempts+1,
+                           time.time()+delay,f'{type(error).__name__}: {error}'[:200],time.time(),key))
         local.commit()
         local.close()
+        atomic_json(STATE/'traces'/(key+'.json'),{'sourceKey':key,'events':TRACE.events})
         time.sleep(0.5)
     while True:
         enqueue(db)

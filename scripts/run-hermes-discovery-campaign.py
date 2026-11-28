@@ -15,7 +15,7 @@ for kind, original in [('resource','daily-student-resources'),('contest','daily-
     prompt = source['prompt'].replace('Keep exactly 1 best high-confidence item', 'Keep up to 6 distinct high-confidence items')
     prompt = prompt.replace('at most 2 web_extract calls', 'at most 8 web_extract calls').replace('second extract', 'eighth extract')
     prompt = ('This is a bounded initial database enrichment. Complete the task now. '
-              'The search engine is currently unreliable: prefer direct official seed pages and follow their article links. '
+              'Use web_search to discover candidates, then inspect official source pages. If search is unavailable, use direct official seed pages and follow their article links. '
               'For developer resources also inspect https://spring.io/blog/ and https://nodejs.org/en/blog for officially dated '
               'technical resources useful to CS students. For contests inspect all six official CSAI boards for current opportunities '
               'and follow the original organizer links. Do not claim missing dates or eligibility. '

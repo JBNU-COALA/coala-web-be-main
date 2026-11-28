@@ -129,6 +129,9 @@ public class InfoDiscoveryImportService {
                     item.put("automated", article.getAuthor() != null && KoraAccountService.KORA_EMAIL.equals(article.getAuthor().getEmail()));
                     item.put("sourceDate", article.getSourceDate().toString());
                     item.put("imageUrl", article.getImageUrl());
+                    var originalSource = Pattern.compile("\\[공식 원문 보기\\]\\((https://[^\\s)<>]+)\\)")
+                            .matcher(article.getContent() == null ? "" : article.getContent());
+                    item.put("sourceUrl", originalSource.find() ? originalSource.group(1) : null);
                     item.put("urls", link.matcher(article.getContent() == null ? "" : article.getContent())
                             .results().map(java.util.regex.MatchResult::group).distinct().toList());
                     return item;

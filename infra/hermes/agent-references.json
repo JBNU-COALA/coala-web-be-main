@@ -1,0 +1,36 @@
+{
+  "purpose": "Engineering references for the Hermes harness; these are not JBNU lab publications.",
+  "reviewedAt": "2026-11-28",
+  "papers": [
+    {
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "authors": ["Shunyu Yao", "Jeffrey Zhao", "Dian Yu", "Nan Du", "Izhak Shafran", "Karthik Narasimhan", "Yuan Cao"],
+      "year": 2023,
+      "sourceUrl": "https://arxiv.org/abs/2210.03629",
+      "readUrl": "https://arxiv.org/html/2210.03629v3",
+      "application": "Record search, extraction, media discovery, object-store receipts and errors as observable steps. A generated claim or written file alone does not prove task completion."
+    },
+    {
+      "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+      "authors": ["Noah Shinn", "Federico Cassano", "Edward Berman", "Ashwin Gopinath", "Karthik Narasimhan", "Shunyu Yao"],
+      "year": 2023,
+      "sourceUrl": "https://arxiv.org/abs/2303.11366",
+      "readUrl": "https://arxiv.org/html/2303.11366v4",
+      "application": "Bind verification feedback to exact artifact hashes. Retry corpus corrections at most twice and critical poster transcription once, retaining the failed observations. This adapts the feedback idea; it does not reproduce the paper's benchmark."
+    },
+    {
+      "title": "VisualWebArena: Evaluating Multimodal Agents on Realistic Visual Web Tasks",
+      "authors": ["Jing Yu Koh", "Robert Lo", "Lawrence Jang", "Vikram Duvvur", "Ming Lim", "Po-Yu Huang", "Graham Neubig", "Shuyan Zhou", "Russ Salakhutdinov", "Daniel Fried"],
+      "year": 2024,
+      "sourceUrl": "https://arxiv.org/abs/2401.13649",
+      "readUrl": "https://aclanthology.org/2024.acl-long.50.pdf",
+      "application": "Evaluate poster images directly, including overlapping detail views, instead of treating extracted text as complete visual evidence. Verify the final downloadable attachment, not only the URL found by the model."
+    }
+  ],
+  "documentation": [
+    {
+      "url": "https://developers.openai.com/api/docs/guides/trace-grading",
+      "application": "Preserve stage-level observations and versioned evaluation rubrics. Distinguish deterministic integrity checks, model judgements, generated test data and human-reviewed labels."
+    }
+  ]
+}
