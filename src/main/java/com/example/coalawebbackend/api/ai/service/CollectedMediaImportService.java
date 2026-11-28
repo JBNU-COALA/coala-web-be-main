@@ -108,7 +108,10 @@ public class CollectedMediaImportService {
         if (item.paperTitle() != null) {
             return item.paperTitle().equalsIgnoreCase(article.getTitle())
                     && java.util.Objects.equals(item.publicationYear(), article.getPublicationYear())
-                    && (item.labName() + " · " + item.publicationYear()).equals(article.getMeta());
+                    && (item.labName() + " · " + item.publicationYear()).equals(article.getMeta())
+                    && item.sourceUrl() != null && item.sourceUrl().startsWith("https://")
+                    && java.util.regex.Pattern.compile("(?<![\\w/])" + java.util.regex.Pattern.quote(item.sourceUrl())
+                            + "(?=[\\s)<>\"]|$)").matcher(article.getContent()).find();
         }
         return item.sourceUrl() != null && item.sourceUrl().matches(
                 "https://csai\\.jbnu\\.ac\\.kr/bbs/csai/\\d+/\\d+/artclView\\.do")

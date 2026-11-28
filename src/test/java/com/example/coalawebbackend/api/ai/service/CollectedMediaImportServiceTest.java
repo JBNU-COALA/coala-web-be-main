@@ -70,6 +70,17 @@ class CollectedMediaImportServiceTest {
     }
 
     @Test
+    void sameTitleAndYearFromAnotherPublicationCannotSupplyThePdf() throws Exception {
+        InfoArticle article = setup();
+        ReflectionTestUtils.setField(article,"title","Same title");
+        ReflectionTestUtils.setField(article,"publicationYear",2025);
+        ReflectionTestUtils.setField(article,"meta","Lab · 2025");
+        write(new CollectedMediaImportService.Item("https://example.org/different-paper", "Same title", 2025, "Lab", List.of(asset("pdf",true)), null, null));
+        assertThat(service().importMedia()).isZero();
+        verifyNoInteractions(storage, attachments, archive);
+    }
+
+    @Test
     void unlicensedPdfAndMismatchedPaperIdentityAreNotAttached() throws Exception {
         setup();
         write(new CollectedMediaImportService.Item(URL,null,null,null,List.of(asset("pdf",false)),null,null));
