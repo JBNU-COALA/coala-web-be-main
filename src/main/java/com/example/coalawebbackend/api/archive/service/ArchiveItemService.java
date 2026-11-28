@@ -35,13 +35,11 @@ public class ArchiveItemService {
 
     public List<ArchiveItemResponse> getItems(String category, String query) {
         boolean hasCategory = StringUtils.hasText(category) && !"all".equalsIgnoreCase(category.trim());
-        List<ArchiveItem> items = hasCategory
-                ? archiveItemRepository.findByCategoryOrderByCreatedAtDescIdDesc(ArchiveCategory.from(category))
-                : archiveItemRepository.findAllByOrderByCreatedAtDescIdDesc();
+        List<ArchiveItem> items = archiveItemRepository.findVisible(
+                hasCategory ? ArchiveCategory.from(category).name() : null);
         String normalizedQuery = normalizeQuery(query);
 
         return items.stream()
-                .filter(item -> !item.isRemoved())
                 .filter(item -> normalizedQuery.isBlank() || matches(item, normalizedQuery))
                 .map(ArchiveItemResponse::from)
                 .toList();
@@ -127,6 +125,7 @@ public class ArchiveItemService {
                 item.getTitle(),
                 item.getSummary(),
                 item.getLabName(),
+                item.getPublicationYear() == null ? "" : item.getPublicationYear().toString(),
                 item.getEventDate() == null ? "" : item.getEventDate().toString(),
                 item.getMaterialType(),
                 item.getContent(),
