@@ -74,6 +74,8 @@ public class SecurityConfig {
                                     "/api/education/algorithms/problems",
                                     "/api/education/algorithms/problems/*",
                                     "/api/education/algorithms/source.tar.gz",
+                                    "/api/education/jupyter/status",
+                                    "/api/education/jupyter/userinfo",
                                     "/api/info",
                                     "/api/info/*",
                                     "/api/recruits",
@@ -86,6 +88,7 @@ public class SecurityConfig {
                                     "/media/attachments/*/download",
                                     "/api/brand/jbnu.svg"
                             ).permitAll()
+                            .requestMatchers(HttpMethod.POST, "/api/education/jupyter/token").permitAll()
                             .requestMatchers(
                                     "/api/chat/ws",
                                     "/api/auth/signup",
