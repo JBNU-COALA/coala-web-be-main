@@ -39,12 +39,28 @@ class JupyterGpuTest {
         var member = mock(User.class);
         when(member.isVerified()).thenReturn(true);
         when(users.findById("42")).thenReturn(member);
-        var controller = new JupyterGpuController(gpu, redis, users);
+        var controller = new JupyterGpuController(gpu, redis, users, true);
         UUID id = UUID.randomUUID();
         assertThatThrownBy(() -> controller.detail("42", id)).isInstanceOfSatisfying(
                 JupyterGpuClient.GpuFailure.class, ex -> assertThat(ex.status).isEqualTo(HttpStatus.NOT_FOUND));
         assertThatThrownBy(() -> controller.cancel("42", id)).isInstanceOfSatisfying(
                 JupyterGpuClient.GpuFailure.class, ex -> assertThat(ex.status).isEqualTo(HttpStatus.NOT_FOUND));
         verifyNoInteractions(gpu);
+    }
+
+    @Test
+    void pausedGpuRejectsSubmissionsBeforeReachingRedisOrTheProvider() {
+        var gpu = mock(JupyterGpuClient.class);
+        var redis = mock(StringRedisTemplate.class);
+        var users = mock(UserService.class);
+        var member = mock(User.class);
+        when(member.isVerified()).thenReturn(true);
+        when(users.findById("42")).thenReturn(member);
+        var controller = new JupyterGpuController(gpu, redis, users, false);
+        assertThat(controller.status("42")).containsEntry("available", false);
+        var input = new JupyterGpuController.Submission("fixture", "fixture", "jpu-48-edu", 60, "print(1)");
+        assertThatThrownBy(() -> controller.submit("42", input)).isInstanceOfSatisfying(
+                JupyterGpuClient.GpuFailure.class, ex -> assertThat(ex.status).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        verifyNoInteractions(redis, gpu);
     }
 }

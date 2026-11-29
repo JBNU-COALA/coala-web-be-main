@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.http.HttpStatus;
@@ -41,11 +42,14 @@ class JupyterGpuController {
     private final JupyterGpuClient gpu;
     private final StringRedisTemplate redis;
     private final UserService users;
+    private final boolean enabled;
 
-    JupyterGpuController(JupyterGpuClient gpu, StringRedisTemplate redis, UserService users) {
+    JupyterGpuController(JupyterGpuClient gpu, StringRedisTemplate redis, UserService users,
+            @Value("${APP_JUPYTER_GPU_ENABLED:false}") boolean enabled) {
         this.gpu = gpu;
         this.redis = redis;
         this.users = users;
+        this.enabled = enabled;
     }
 
     record Submission(@NotBlank @Size(max = 100) String name, @NotBlank @Size(max = 500) String description,
@@ -55,13 +59,14 @@ class JupyterGpuController {
     @GetMapping("/status")
     Map<String, Object> status(@AuthenticationPrincipal String userId) {
         member(userId);
-        List<JupyterGpuClient.Tier> tiers = gpu.tiers();
+        List<JupyterGpuClient.Tier> tiers = enabled ? gpu.tiers() : List.of();
         return Map.of("available", !tiers.isEmpty(), "tiers", tiers);
     }
 
     @GetMapping("/jobs")
     Set<String> list(@AuthenticationPrincipal String userId) {
         member(userId);
+        requireEnabled();
         Set<String> ids = redis.opsForZSet().reverseRange(jobsKey(userId), 0, 19);
         return ids == null ? Set.of() : ids;
     }
@@ -69,6 +74,7 @@ class JupyterGpuController {
     @PostMapping("/jobs")
     JupyterGpuClient.Job submit(@AuthenticationPrincipal String userId, @Valid @RequestBody Submission input) {
         member(userId);
+        requireEnabled();
         String lockKey = "education:jupyter:gpu:submit:" + userId;
         String lock = UUID.randomUUID().toString();
         if (!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(lockKey, lock, SUBMIT_LOCK))) {
@@ -146,6 +152,7 @@ class JupyterGpuController {
 
     private void owned(String userId, UUID id) {
         member(userId);
+        requireEnabled();
         Double submitted = redis.opsForZSet().score(jobsKey(userId), id.toString());
         if (submitted == null || submitted < System.currentTimeMillis() - RETENTION.toMillis()) {
             throw new GpuFailure(HttpStatus.NOT_FOUND, "내 GPU 작업을 찾을 수 없습니다.");
@@ -154,5 +161,11 @@ class JupyterGpuController {
 
     private static String jobsKey(String userId) {
         return "education:jupyter:gpu:jobs:" + userId;
+    }
+
+    private void requireEnabled() {
+        if (!enabled) {
+            throw new GpuFailure(HttpStatus.SERVICE_UNAVAILABLE, "GPU 작업이 일시 중지되었습니다.");
+        }
     }
 }
