@@ -1,0 +1,126 @@
+name: Deploy background workers
+on:
+  push:
+    branches: [main]
+    paths: ['infra/media/**', 'infra/maintenance/**', 'scripts/**', '.github/workflows/workers.yml']
+  pull_request:
+    paths: ['infra/media/**', 'infra/maintenance/**', 'scripts/**', '.github/workflows/workers.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test media workers with their Linux runtime dependencies
+        run: |
+          docker build -t coala-media-test infra/media
+          docker run --rm --network none --entrypoint python coala-media-test -m unittest discover -s /app -p 'test_*.py'
+      - run: python -m unittest discover -s scripts -p 'test_maintenance_runner.py'
+      - run: python -m unittest discover -s scripts -p 'test_knowledge.py'
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: coala-media-worker
+            context: infra/media
+            file: infra/media/Dockerfile
+          - image: coala-media-ocr
+            context: infra/media
+            file: infra/media/Dockerfile.local-ocr
+          - image: coala-maintenance-worker
+            context: .
+            file: infra/maintenance/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        id: build
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: ghcr.io/jbnu-coala/${{ matrix.image }}:sha-${{ github.sha }}
+          sbom: true
+          provenance: mode=max
+      - uses: sigstore/cosign-installer@v4.1.2
+      - name: Sign image and save digest
+        env:
+          IMAGE: ${{ matrix.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          cosign sign --yes "ghcr.io/jbnu-coala/${IMAGE}@${DIGEST}"
+          printf '%s' "$DIGEST" > "${IMAGE}.digest"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.image }}
+          path: '*.digest'
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    concurrency:
+      group: worker-manifests
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+      - uses: actions/checkout@v4
+        with:
+          repository: JBNU-COALA/coala-k8s-manifests
+          ref: main
+          token: ${{ secrets.MANIFEST_REPO_TOKEN }}
+          path: manifests
+          fetch-depth: 0
+      - name: Record signed worker images together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_TAG: sha-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cd manifests
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3 4 5; do
+            current=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')
+            [ "$current" = "$GITHUB_SHA" ] || exit 0
+            git fetch origin main
+            git reset --hard origin/main
+            for image in coala-media-worker coala-media-ocr coala-maintenance-worker; do
+              export IMAGE_NAME="ghcr.io/jbnu-coala/${image}"
+              export IMAGE_DIGEST="$(cat "../digests/${image}.digest")"
+              python3 ../scripts/update-deployment-image.py apps/workers/kustomization.yaml
+            done
+            git add apps/workers/kustomization.yaml
+            git diff --cached --quiet && exit 0
+            git commit -m "chore: deploy background workers ${IMAGE_TAG}"
+            if git push origin HEAD:main; then exit 0; fi
+            sleep "$attempt"
+          done
+          exit 1

@@ -4,6 +4,7 @@ import argparse
 import concurrent.futures
 import fcntl
 import json
+import os
 import signal
 import sqlite3
 import time
@@ -85,6 +86,9 @@ def main():
     parser=argparse.ArgumentParser();parser.add_argument('--provider',choices=['openai','deepseek'],default='deepseek')
     parser.add_argument('--limit',type=int,default=96);parser.add_argument('--workers',type=int,default=2)
     parser.add_argument('--watch-seconds',type=int,default=0);args=parser.parse_args()
+    credential='JPU_API_KEY' if args.provider=='deepseek' else 'HERMES_API_SERVER_KEY'
+    if not os.environ.get(credential):raise SystemExit(credential+' is required')
+    if args.limit<1 or not 1<=args.workers<=4:raise SystemExit('Invalid review limit or workers')
     directory=ROOT/'maintenance';directory.mkdir(exist_ok=True)
     lock=(directory/'.review.lock').open('w')
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -93,7 +97,7 @@ def main():
     database=directory/'campaign.sqlite';db=sqlite3.connect(database,timeout=30)
     db.execute('PRAGMA journal_mode=WAL')
     db.execute('CREATE TABLE IF NOT EXISTS reviews(kind TEXT,target_id TEXT,document_hash TEXT,date TEXT,state TEXT,attempts INTEGER,reviewed REAL,error TEXT,PRIMARY KEY(kind,target_id))');db.commit()
-    begun=time.monotonic();processed=0
+    begun=time.monotonic();processed=0;failures=0
     def run(document):
         if STOP.is_set():return
         local=sqlite3.connect(database,timeout=30);error=None;state='complete'
@@ -104,6 +108,7 @@ def main():
         local.execute('INSERT INTO reviews VALUES(?,?,?,?,?,1,?,?) ON CONFLICT(kind,target_id) DO UPDATE SET document_hash=excluded.document_hash,date=excluded.date,state=excluded.state,attempts=CASE WHEN document_hash=excluded.document_hash AND date=excluded.date THEN attempts+1 ELSE 1 END,reviewed=excluded.reviewed,error=excluded.error',
                       (document['kind'],document['targetId'],document['documentHash'],today(),state,time.time(),error))
         local.commit();local.close();print(json.dumps({'kind':document['kind'],'targetId':document['targetId'],'state':state,'error':error}),flush=True)
+        return state=='error'
     while not STOP.is_set() and processed<args.limit:
         pending=[]
         try:items=documents()
@@ -116,10 +121,13 @@ def main():
         if not selected:
             if time.monotonic()-begun>=args.watch_seconds:break
             STOP.wait(20);continue
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(4,args.workers)) as pool:list(pool.map(run,selected))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(4,args.workers)) as pool:
+            failures+=sum(bool(failed) for failed in pool.map(run,selected))
         processed+=len(selected)
         atomic(directory/'status.json',{'updatedAt':time.time(),'counts':[{'kind':k,'state':s,'count':n} for k,s,n in db.execute('SELECT kind,state,count(*) FROM reviews GROUP BY kind,state')], 'provider':args.provider})
     db.close()
+    lock.close()
+    if failures:raise SystemExit(1)
 
 
 if __name__=='__main__':main()

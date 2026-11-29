@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Precompute grounded retrieval records and evaluation questions for Hermes.
 
-Runs inside Hermes; defaults to DeepSeek for recurring use. OpenAI campaign mode
+Runs in the maintenance worker; defaults to DeepSeek for recurring use. OpenAI campaign mode
 uses the durable capped proxy. Official metadata is never supplied by the model.
 """
 import argparse
@@ -85,7 +85,11 @@ def call_model(items, provider):
     if provider=='openai':
         if result.get('status')!='completed':raise ValueError('Incomplete model response')
         text='\n'.join(c.get('text','') for out in result.get('output',[]) for c in out.get('content',[]) if c.get('type')=='output_text')
-    else:text=result['choices'][0]['message']['content']
+    else:
+        choice=result['choices'][0]
+        if choice.get('finish_reason')!='stop':raise ValueError('Incomplete model response')
+        text=choice['message'].get('content')
+        if not isinstance(text,str) or not text.strip():raise ValueError('Empty model response')
     return json.loads(text),model,result.get('usage')
 
 
@@ -124,20 +128,26 @@ def discover(db):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--provider',choices=['openai','deepseek'],default='deepseek')
     parser.add_argument('--limit',type=int,default=48);parser.add_argument('--workers',type=int,default=1)
+    parser.add_argument('--batch-size',type=int,default=4)
     parser.add_argument('--watch-seconds',type=int,default=0);args=parser.parse_args()
+    required_key='HERMES_API_SERVER_KEY' if args.provider=='openai' else 'JPU_API_KEY'
+    if not os.environ.get(required_key,'').strip():
+        raise SystemExit('Missing provider credential: '+required_key)
+    if args.limit<1 or not 1<=args.workers<=6 or not 1<=args.batch_size<=12:
+        raise SystemExit('Invalid knowledge limit, workers or batch size')
     destination=ROOT/'knowledge';destination.mkdir(parents=True,exist_ok=True)
     lock=(destination/'.build.lock').open('w')
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError:
-        print('Knowledge builder already running.',flush=True);return
+        lock.close();print('Knowledge builder already running.',flush=True);return
     dbpath=destination/'corpus.sqlite';db=sqlite3.connect(dbpath,timeout=30)
     db.execute('PRAGMA journal_mode=WAL')
     db.execute('CREATE TABLE IF NOT EXISTS corpus(source_key TEXT PRIMARY KEY,evidence_hash TEXT,state TEXT,attempts INTEGER DEFAULT 0,document TEXT,error TEXT)');db.commit()
     __import__('signal').signal(__import__('signal').SIGTERM, lambda *_: STOP.set())
-    begun=time.monotonic();processed=0
+    begun=time.monotonic();processed=0;provider_failed=False;seen=set()
     def run_batch(batch):
         local=sqlite3.connect(dbpath,timeout=30)
-        if STOP.is_set():local.close();return 0
+        if STOP.is_set():local.close();return 0,False
         try:
             result,model,usage=call_model(batch,args.provider)
             records={r['sourceUrl']:r for r in result.get('records',[])}
@@ -157,7 +167,7 @@ def main():
                                   (item['sourceKey'],item['evidenceHash'],str(error)[:150]))
             local.commit()
             print(json.dumps({'validated':count,'batch':len(batch),'model':model,'usage':usage},ensure_ascii=False),flush=True)
-            return len(batch)
+            return len(batch),False
         except Exception as error:
             print(json.dumps({'batchError':str(error),'size':len(batch)}),flush=True)
             # A provider/network outage is not a failed evidence-validation attempt.
@@ -166,20 +176,26 @@ def main():
                               (item['sourceKey'],item['evidenceHash'],str(error)[:150]))
             local.commit()
             if not STOP.is_set():time.sleep(10)
-            return len(batch)
+            return len(batch),True
         finally:local.close()
     while processed<args.limit and not STOP.is_set():
-        items=discover(db)[:min(args.limit-processed,12*args.workers)]
+        items=[item for item in discover(db) if item['sourceKey'] not in seen][:min(args.limit-processed,args.batch_size*args.workers)]
         if not items:
             if time.monotonic()-begun>=args.watch_seconds:break
             time.sleep(30);continue
         with concurrent.futures.ThreadPoolExecutor(max_workers=min(6,args.workers)) as pool:
-            processed+=sum(pool.map(run_batch,[items[n:n+12] for n in range(0,len(items),12)]))
+            outcomes=list(pool.map(run_batch,[items[n:n+args.batch_size] for n in range(0,len(items),args.batch_size)]))
+            processed+=sum(count for count,_ in outcomes)
+            provider_failed=provider_failed or any(failed for _,failed in outcomes)
+        seen.update(item['sourceKey'] for item in items)
         rows=[json.loads(row[0]) for row in db.execute("SELECT document FROM corpus WHERE state='complete'")]
         index=[{k:d[k] for k in ('sourceKey','sourceUrl','title','sourceDate','tag')} for d in rows]
         temp=destination/'index.tmp';temp.write_text(json.dumps({'records':index},ensure_ascii=False));temp.replace(destination/'index.json')
         print(json.dumps({'corpusRecords':len(rows),'groundedEvaluationQuestions':len(rows)*2,'processed':processed}),flush=True)
-    db.close()
+        if provider_failed:break
+    db.close();lock.close()
+    if provider_failed:
+        raise SystemExit('Knowledge provider request failed; retry records retained')
 
 
 if __name__=='__main__':main()
