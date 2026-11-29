@@ -93,8 +93,9 @@ public class EducationLearningService {
         User learner = participant(actor);
         var challenge = catalog.challengeEntity(id, false);
         require("dynamic".equals(challenge.getChallengeType()));
+        reconcileInstances(learner);
         var active = instances.findByUser_IdAndStatusAndExpiresAtAfter(actor.getId(), "ACTIVE", LocalDateTime.now(ZoneOffset.UTC));
-        if (active.size() >= 3 && active.stream().noneMatch(row -> row.getChallenge().getId().equals(id))) throw new CustomException(ErrorCode.RATE_LIMITED);
+        if (active.stream().anyMatch(row -> !row.getChallenge().getId().equals(id))) throw new CustomException(ErrorCode.EDUCATION_INSTANCE_LIMIT);
         var response = runtime.call("launch", actor.getId(), id, Map.of());
         var validated = EducationInstanceContract.validate(id, response.get("instance"));
         var row = instances.findByUser_IdAndChallenge_Id(actor.getId(), id).orElseGet(() -> new EducationInstance(learner, challenge));
@@ -104,8 +105,9 @@ public class EducationLearningService {
 
     @Transactional
     public Map<String, Object> stop(String id, User actor) {
-        participant(actor);
+        User learner = participant(actor);
         catalog.challengeEntity(id, false);
+        reconcileInstances(learner);
         var row = instances.findByUser_IdAndChallenge_Id(actor.getId(), id);
         if (row.isPresent() && "ACTIVE".equals(row.get().getStatus())) {
             runtime.call("stop", actor.getId(), id, Map.of()); row.get().stop();
@@ -113,9 +115,30 @@ public class EducationLearningService {
         return map("ok", true);
     }
 
+    @Transactional
     public Map<String, Object> instances(User actor) {
+        User learner = em.find(User.class, actor.getId(), LockModeType.PESSIMISTIC_WRITE);
+        reconcileInstances(learner);
         return map("instances", instances.findByUser_IdAndStatusAndExpiresAtAfter(actor.getId(), "ACTIVE", LocalDateTime.now(ZoneOffset.UTC))
                 .stream().map(row -> json.object(row.getDetailsJson())).toList());
+    }
+
+    private void reconcileInstances(User learner) {
+        if (!runtime.configured()) return;
+        Object result = runtime.call("instances", learner.getId(), "", Map.of()).get("instances");
+        if (!(result instanceof List<?> live) || live.size() > 2) throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE);
+        Set<String> present = new HashSet<>();
+        for (Object item : live) {
+            if (!(item instanceof Map<?, ?> details) || !(details.get("challenge_id") instanceof String id)) throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE);
+            var validated = EducationInstanceContract.validate(id, item);
+            var challenge = catalog.challengeEntity(id, false);
+            var row = instances.findByUser_IdAndChallenge_Id(learner.getId(), id).orElseGet(() -> new EducationInstance(learner, challenge));
+            row.update(json.write(validated.details()), validated.expiry());
+            instances.save(row); present.add(id);
+        }
+        for (var row : instances.findByUser_IdAndStatusAndExpiresAtAfter(learner.getId(), "ACTIVE", LocalDateTime.now(ZoneOffset.UTC))) {
+            if (!present.contains(row.getChallenge().getId())) row.stop();
+        }
     }
 
     public byte[] file(String id, String name) {

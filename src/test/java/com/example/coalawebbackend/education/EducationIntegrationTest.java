@@ -170,6 +170,31 @@ class EducationIntegrationTest {
         assertThat((List<?>) learning.instances(learner).get("instances")).isEmpty();
     }
 
+    @Test void oneEnvironmentPerAccountReusesCurrentAndRejectsAnother() throws Exception {
+        catalog.saveChallenge("dynamic-one", challenge("dynamic-one", true, true), admin);
+        catalog.saveChallenge("dynamic-two", challenge("dynamic-two", true, true), admin);
+        when(runtime.call(eq("launch"), anyLong(), eq("dynamic-one"), anyMap()))
+                .thenReturn(Map.of("instance", EducationInstanceContractTest.readyInstance()));
+        learning.launch("dynamic-one", learner);
+        learning.launch("dynamic-one", learner);
+        assertThat(instances.count()).isEqualTo(1);
+        mvc.perform(post("/api/education/hacking/launch/dynamic-two").header("Authorization", "Bearer " + token(learner)))
+                .andExpect(status().isConflict());
+        verify(runtime, never()).call(eq("launch"), eq(learner.getId()), eq("dynamic-two"), anyMap());
+        learning.launch("dynamic-one", other);
+        assertThat(instances.count()).isEqualTo(2);
+    }
+
+    @Test void liveInstancesRemoveStaleRecordsAndRecoverOwnedPods() {
+        catalog.saveChallenge("dynamic-one", challenge("dynamic-one", true, true), admin);
+        when(runtime.configured()).thenReturn(true);
+        when(runtime.call(eq("instances"), eq(learner.getId()), eq(""), anyMap()))
+                .thenReturn(Map.of("instances", List.of(EducationInstanceContractTest.readyInstance())))
+                .thenReturn(Map.of("instances", List.of()));
+        assertThat((List<?>) learning.instances(learner).get("instances")).hasSize(1);
+        assertThat((List<?>) learning.instances(learner).get("instances")).isEmpty();
+    }
+
     @Test void runtimeFailureDoesNotInventAnIncorrectSubmission() {
         catalog.saveChallenge("dynamic-one", challenge("dynamic-one", true, true), admin);
         when(runtime.call(eq("verify"), anyLong(), anyString(), anyMap())).thenThrow(new CustomException(com.example.coalawebbackend.common.enums.ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE));
