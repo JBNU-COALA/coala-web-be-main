@@ -2,9 +2,9 @@ name: Deploy background workers
 on:
   push:
     branches: [main]
-    paths: ['infra/media/**', 'infra/maintenance/**', 'scripts/**', '.github/workflows/workers.yml']
+    paths: ['infra/media/**', 'infra/maintenance/**', 'infra/hermes/Dockerfile', 'scripts/**', '.github/workflows/workers.yml']
   pull_request:
-    paths: ['infra/media/**', 'infra/maintenance/**', 'scripts/**', '.github/workflows/workers.yml']
+    paths: ['infra/media/**', 'infra/maintenance/**', 'infra/hermes/Dockerfile', 'scripts/**', '.github/workflows/workers.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,6 +45,9 @@ jobs:
           - image: coala-maintenance-worker
             context: .
             file: infra/maintenance/Dockerfile
+          - image: coala-hermes
+            context: .
+            file: infra/hermes/Dockerfile
     steps:
       - uses: actions/checkout@v4
         with:
@@ -112,12 +115,14 @@ jobs:
             [ "$current" = "$GITHUB_SHA" ] || exit 0
             git fetch origin main
             git reset --hard origin/main
-            for image in coala-media-worker coala-media-ocr coala-maintenance-worker; do
+            for image in coala-media-worker coala-media-ocr coala-maintenance-worker coala-hermes; do
               export IMAGE_NAME="ghcr.io/jbnu-coala/${image}"
               export IMAGE_DIGEST="$(cat "../digests/${image}.digest")"
-              python3 ../scripts/update-deployment-image.py apps/workers/kustomization.yaml
+              manifest=apps/workers/kustomization.yaml
+              if [ "$image" = coala-hermes ]; then manifest=apps/hermes/kustomization.yaml; fi
+              python3 ../scripts/update-deployment-image.py "$manifest"
             done
-            git add apps/workers/kustomization.yaml
+            git add apps/workers/kustomization.yaml apps/hermes/kustomization.yaml
             git diff --cached --quiet && exit 0
             git commit -m "chore: deploy background workers ${IMAGE_TAG}"
             if git push origin HEAD:main; then exit 0; fi
