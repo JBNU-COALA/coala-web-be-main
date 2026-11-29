@@ -25,7 +25,7 @@ public interface StudyRecordRepository extends JpaRepository<StudyRecord, String
     List<StudyRecord> findInRange(@Param("from") LocalDate from, @Param("to") LocalDate to,
                                 @Param("groupId") Long groupId, @Param("userId") Long userId);
 
-    @EntityGraph(attributePaths = {"author", "group"})
+    @EntityGraph(attributePaths = {"author", "group", "attendance", "attendance.user"})
     @Query("""
             select r from StudyRecord r
             where r.author.id = :userId or exists (

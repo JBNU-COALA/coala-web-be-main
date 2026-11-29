@@ -2,9 +2,11 @@ package com.example.coalawebbackend.api.notification.controller;
 
 import com.example.coalawebbackend.api.notification.dto.NotificationResponse;
 import com.example.coalawebbackend.api.notification.dto.UnreadNotificationCountResponse;
+import com.example.coalawebbackend.api.notification.service.InterestNotificationService;
 import com.example.coalawebbackend.api.notification.service.NotificationService;
 import com.example.coalawebbackend.domain.user.entity.User;
 import com.example.coalawebbackend.domain.user.service.UserService;
+import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +14,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,6 +26,16 @@ public class NotificationController {
 
     private final NotificationService notificationService;
     private final UserService userService;
+    private final InterestNotificationService interests;
+
+    @GetMapping("/interests")
+    public InterestNotificationService.Settings getInterests(@AuthenticationPrincipal String userId) {
+        return interests.get(currentUser(userId).getId());
+    }
+    @PutMapping("/interests")
+    public InterestNotificationService.Settings saveInterests(@AuthenticationPrincipal String userId, @Valid @RequestBody InterestNotificationService.Settings input) {
+        return interests.save(currentUser(userId).getId(), input);
+    }
 
     @GetMapping
     public ResponseEntity<List<NotificationResponse>> getNotifications(@AuthenticationPrincipal String userId) {

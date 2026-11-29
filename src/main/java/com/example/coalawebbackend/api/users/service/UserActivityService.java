@@ -78,7 +78,7 @@ public class UserActivityService {
         memberServiceRepository.findByOwnerUser_IdOrderByCreatedAtDesc(userId).stream()
                 .filter(service -> self || "Public".equalsIgnoreCase(service.getVisibility()))
                 .forEach(service -> items.add(memberService(service)));
-        studyRecordRepository.findForMember(userId).forEach(record -> items.add(studyRecord(record)));
+        studyRecordRepository.findForMember(userId).forEach(record -> items.add(studyRecord(record, self ? userId : null)));
         long pending = 0;
         if (self) {
             List<RecruitApplication> applications = recruitApplicationRepository.findByUser_IdOrderBySubmittedAtDesc(userId);
@@ -107,10 +107,12 @@ public class UserActivityService {
         return items.stream().filter(item -> kind.equals(item.kind())).count();
     }
 
-    private ActivityItem studyRecord(StudyRecord record) {
+    private ActivityItem studyRecord(StudyRecord record, Long ownerId) {
+        String attendance = ownerId == null ? "ACTIVE" : record.getAttendance().stream()
+                .filter(entry -> entry.getUser().getId().equals(ownerId)).map(entry -> entry.getStatus()).findFirst().orElse("recorded");
         return new ActivityItem(new UserActivityItemResponse(
                 "study-" + record.getId(), "study", "활동", record.getTitle(), preview(record.getContent()),
-                "ACTIVE", record.getGroup() == null ? "" : record.getGroup().getName(), null, null,
+                attendance, record.getGroup() == null ? "" : record.getGroup().getName(), null, null,
                 record.getId(), null, record.getDate().toString()),
                 LocalDateTime.ofInstant(record.getUpdatedAt(), ZoneId.of("Asia/Seoul")));
     }

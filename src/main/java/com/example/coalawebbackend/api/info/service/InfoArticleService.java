@@ -122,7 +122,6 @@ public class InfoArticleService {
                 request.thumbnailAttachmentId()
         );
         markdownArchiveService.saveInfoArticleSnapshot(savedArticle);
-        notificationService.notifyInterestedInfo(actor, savedArticle);
         return toResponse(savedArticle, actor.getId());
     }
 

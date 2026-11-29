@@ -12,7 +12,6 @@ import com.example.coalawebbackend.domain.post.entity.Post;
 import com.example.coalawebbackend.domain.recruit.entity.RecruitPost;
 import com.example.coalawebbackend.domain.recruit.repository.RecruitBookmarkRepository;
 import com.example.coalawebbackend.domain.user.entity.User;
-import com.example.coalawebbackend.domain.user.repository.UserRepository;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -26,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
-    private final UserRepository userRepository;
     private final RecruitBookmarkRepository recruitBookmarkRepository;
 
     public List<NotificationResponse> getNotifications(User user) {
@@ -100,20 +98,6 @@ public class NotificationService {
                 "%s님이 \"%s\" 글에 답글을 남겼습니다.".formatted(actorName, post.getTitle()),
                 linkUrl,
                 NotificationType.COMMENT);
-    }
-
-    @Transactional
-    public void notifyInterestedInfo(User actor, InfoArticle article) {
-        String linkUrl = infoArticleLink(article);
-        String message = "새 정보공유 글 \"%s\"이 등록되었습니다.".formatted(article.getTitle());
-        userRepository.findByVerifiedTrue().stream()
-                .filter(user -> actor == null || !user.getId().equals(actor.getId()))
-                .forEach(user -> notificationRepository.save(Notification.create(
-                        user,
-                        NotificationType.INTERESTED_INFO,
-                        "관심정보",
-                        message,
-                        linkUrl)));
     }
 
     @Transactional
