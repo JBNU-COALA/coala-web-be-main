@@ -58,7 +58,11 @@ def recover(state, now):
     return state
 
 
-def execute(job, state, path, stop, knowledge_limit=12, timeout=900):
+def execute(job, state, path, stop, knowledge_limit=12, timeout=None):
+    # Reviews stop accepting work at ten minutes and need time to persist the
+    # final in-flight source/model calls. Keep a separate hard safety limit.
+    if timeout is None:
+        timeout = 1800 if job == 'review' else 900
     record = state['jobs'][job]
     for key in ('finished', 'exit_code', 'output'):
         record.pop(key, None)

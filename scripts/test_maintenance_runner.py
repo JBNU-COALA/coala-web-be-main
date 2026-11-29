@@ -89,6 +89,29 @@ if maintenance_worker_enabled; then echo enabled; else echo disabled; fi
 
 
 class ReviewerExitTests(unittest.TestCase):
+    def test_time_budget_preserves_completed_work_and_leaves_pending_for_next_run(self):
+        items = [{'kind': 'POST', 'targetId': str(i), 'documentHash': str(i)} for i in range(3)]
+        clock = [0]
+        def review(document, provider):
+            clock[0] += 601
+            return {'asOfDate': reviewer.today()}
+        with tempfile.TemporaryDirectory() as temp, patch.object(reviewer, 'ROOT', Path(temp)), \
+                patch.dict(os.environ, {'JPU_API_KEY': 'fixture-only'}), \
+                patch.object(sys, 'argv', ['review', '--workers', '1']), \
+                patch.object(reviewer, 'documents', return_value=items), \
+                patch.object(reviewer, 'review', side_effect=review) as model, \
+                patch.object(reviewer.time, 'monotonic', side_effect=lambda: clock[0]), \
+                patch('signal.signal'), contextlib.redirect_stdout(io.StringIO()):
+            reviewer.main()
+            self.assertEqual(1, model.call_count)
+            with sqlite3.connect(Path(temp) / 'maintenance/campaign.sqlite') as db:
+                self.assertEqual([('0', 'complete')], db.execute('SELECT target_id,state FROM reviews').fetchall())
+            clock[0] = 0
+            reviewer.main()
+            self.assertEqual(2, model.call_count)
+            with sqlite3.connect(Path(temp) / 'maintenance/campaign.sqlite') as db:
+                self.assertEqual([('0', 'complete'), ('1', 'complete')], db.execute('SELECT target_id,state FROM reviews ORDER BY target_id').fetchall())
+
     def test_missing_key_is_rejected_without_creating_state(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(reviewer, 'ROOT', Path(temp)), \
                 patch.dict(os.environ, {}, clear=True), patch.object(sys, 'argv', ['review']):

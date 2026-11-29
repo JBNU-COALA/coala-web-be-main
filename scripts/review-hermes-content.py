@@ -85,10 +85,11 @@ def review(document,provider):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--provider',choices=['openai','deepseek'],default='deepseek')
     parser.add_argument('--limit',type=int,default=96);parser.add_argument('--workers',type=int,default=2)
-    parser.add_argument('--watch-seconds',type=int,default=0);args=parser.parse_args()
+    parser.add_argument('--watch-seconds',type=int,default=0)
+    parser.add_argument('--budget-seconds',type=int,default=600);args=parser.parse_args()
     credential='JPU_API_KEY' if args.provider=='deepseek' else 'HERMES_API_SERVER_KEY'
     if not os.environ.get(credential):raise SystemExit(credential+' is required')
-    if args.limit<1 or not 1<=args.workers<=4:raise SystemExit('Invalid review limit or workers')
+    if args.limit<1 or not 1<=args.workers<=4 or args.budget_seconds<1:raise SystemExit('Invalid review limit, workers or budget')
     directory=ROOT/'maintenance';directory.mkdir(exist_ok=True)
     lock=(directory/'.review.lock').open('w')
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -109,7 +110,9 @@ def main():
                       (document['kind'],document['targetId'],document['documentHash'],today(),state,time.time(),error))
         local.commit();local.close();print(json.dumps({'kind':document['kind'],'targetId':document['targetId'],'state':state,'error':error}),flush=True)
         return state=='error'
-    while not STOP.is_set() and processed<args.limit:
+    # Finish and persist the current batch, then resume pending documents next run.
+    # Do not keep starting model calls until the parent forcibly kills the process.
+    while not STOP.is_set() and processed<args.limit and time.monotonic()-begun<args.budget_seconds:
         pending=[]
         try:items=documents()
         except FileNotFoundError:items=[]
@@ -117,7 +120,7 @@ def main():
             old=db.execute('SELECT document_hash,date,state,attempts,reviewed FROM reviews WHERE kind=? AND target_id=?',(item['kind'],item['targetId'])).fetchone()
             if old and old[0]==item['documentHash'] and old[1]==today() and (old[2]=='complete' or old[3]>=3):continue
             pending.append((old[4] if old else 0,item))
-        selected=[item for _,item in sorted(pending,key=lambda x:(x[0],x[1]['kind'] not in ('COMMENT','POST'),x[1]['targetId']))[:min(args.workers*2,args.limit-processed)]]
+        selected=[item for _,item in sorted(pending,key=lambda x:(x[0],x[1]['kind'] not in ('COMMENT','POST'),x[1]['targetId']))[:min(args.workers,args.limit-processed)]]
         if not selected:
             if time.monotonic()-begun>=args.watch_seconds:break
             STOP.wait(20);continue
