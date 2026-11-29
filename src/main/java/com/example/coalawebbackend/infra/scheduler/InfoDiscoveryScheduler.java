@@ -20,6 +20,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class InfoDiscoveryScheduler {
 
+    private final ClusterJobLock jobLock;
+
     private final InfoDiscoveryImportService importService;
     private final ResearchCatalogImportService researchImportService;
     private final com.example.coalawebbackend.api.ai.service.ResearchArchiveImportService researchArchive;
@@ -30,6 +32,7 @@ public class InfoDiscoveryScheduler {
 
     @EventListener(ApplicationReadyEvent.class)
     public void initializeDiscovery() {
+        jobLock.run(1, () -> {
         importService.ensureKoraAccount();
         importService.exportLabTargets();
         logImported(importService.importLatestDiscoveries());
@@ -41,11 +44,12 @@ public class InfoDiscoveryScheduler {
         maintenanceService.importReviews();
         maintenanceSnapshot.export();
         maintenanceService.exportReceipts();
+        });
     }
 
     @Scheduled(cron = "${app.ai.discovery.lab-export-cron:0 30 7 * * *}", zone = "Asia/Seoul")
     public void exportLabTargets() {
-        importService.exportLabTargets();
+        jobLock.run(1, importService::exportLabTargets);
     }
 
     @Scheduled(
@@ -53,6 +57,7 @@ public class InfoDiscoveryScheduler {
             fixedDelayString = "${app.ai.discovery.import-delay:PT15M}"
     )
     public void importDiscoveries() {
+        jobLock.run(1, () -> {
         logImported(importService.importLatestDiscoveries());
         researchImportService.importCatalogues();
         mediaImportService.importMedia();
@@ -62,6 +67,7 @@ public class InfoDiscoveryScheduler {
         maintenanceService.importReviews();
         maintenanceSnapshot.export();
         maintenanceService.exportReceipts();
+        });
     }
 
     private void logImported(int imported) {
