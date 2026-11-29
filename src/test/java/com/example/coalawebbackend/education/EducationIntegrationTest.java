@@ -47,7 +47,17 @@ class EducationIntegrationTest {
     private final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
     User admin, learner, other;
     @DynamicPropertySource static void seedProperties(DynamicPropertyRegistry registry) {
-        registry.add("app.education.seed-key", () -> { try { return Files.readString(Path.of("build/education-seed-key.txt")).trim(); } catch (Exception error) { return ""; } });
+        registry.add("app.education.seed-key", EducationIntegrationTest::seedKey);
+    }
+
+    private static String seedKey() {
+        var configured = System.getenv("APP_EDUCATION_SEED_KEY");
+        if (configured != null && !configured.isBlank()) return configured;
+        try {
+            return Files.readString(Path.of("build/education-seed-key.txt")).trim();
+        } catch (Exception error) {
+            return "";
+        }
     }
 
     @BeforeEach void setup() {
@@ -69,7 +79,7 @@ class EducationIntegrationTest {
     EducationDtos.ChallengeInput challenge(String id, boolean dynamic, boolean published) {
         return new EducationDtos.ChallengeInput(new EducationDtos.ChallengeData(id, "Problem " + id, "misc", "easy", 50,
                 dynamic ? "dynamic" : "static", "Question.", "Coala", List.of("A hint"), List.of(new EducationDtos.FileData("files/task.txt", 10, "/files/" + id + "/files/task.txt")),
-                new EducationDtos.InstanceSpec(dynamic, dynamic ? 8080 : null, dynamic ? "http" : null, dynamic ? 30 : null)), dynamic ? null : "school{test-only-answer}", published, null);
+                new EducationDtos.InstanceSpec(dynamic, dynamic ? 8080 : null, dynamic ? "http" : null, dynamic ? 30 : null), null, null), dynamic ? null : "school{test-only-answer}", published, null);
     }
     EducationDtos.CourseInput course(String id, List<EducationDtos.Week> weeks) {
         return new EducationDtos.CourseInput(id, "hacking", id, "A course", "Summary", "# Content", "beginner", "TRACK", weeks, 0, true, null);
@@ -99,6 +109,46 @@ class EducationIntegrationTest {
         mvc.perform(get("/api/education/hacking/challenges/draft-one")).andExpect(status().isNotFound());
         mvc.perform(get("/api/education/hacking/challenges")).andExpect(jsonPath("$.count").value(1));
         mvc.perform(get("/api/education/hacking/instances")).andExpect(status().isUnauthorized());
+    }
+
+    @Test void storesProvenanceAndPreservesItForOlderEditors() throws Exception {
+        var original = challenge("attributed-problem", false, true);
+        var payload = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.valueToTree(original);
+        var data = (com.fasterxml.jackson.databind.node.ObjectNode) payload.get("challenge");
+        data.put("source", "javascript:invalid");
+        mvc.perform(put("/api/admin/education/challenges/attributed-problem").header("Authorization", "Bearer " + token(admin))
+                .contentType(MediaType.APPLICATION_JSON).content(payload.toString())).andExpect(status().isBadRequest());
+
+        data.put("source", "https://example.org/problem");
+        data.put("license", "MIT");
+        mvc.perform(put("/api/admin/education/challenges/attributed-problem").header("Authorization", "Bearer " + token(admin))
+                .contentType(MediaType.APPLICATION_JSON).content(payload.toString())).andExpect(status().isOk());
+
+        var version = challenges.findById("attributed-problem").orElseThrow().getVersion();
+        catalog.saveChallenge("attributed-problem", new EducationDtos.ChallengeInput(original.challenge(), null, true, version), admin);
+        mvc.perform(get("/api/education/hacking/challenges/attributed-problem")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.challenge.source").value("https://example.org/problem"))
+                .andExpect(jsonPath("$.challenge.license").value("MIT"));
+    }
+
+    @Test void gradesEveryNewStaticProblemFromTheEncryptedRelease() throws Exception {
+        var privateAdditions = Path.of("build/ctf-catalog-additions.json");
+        Assumptions.assumeTrue(Files.isRegularFile(privateAdditions) && !seedKey().isBlank());
+        var additions = mapper.readValue(privateAdditions.toFile(), EducationDtos.ChallengeInput[].class);
+        seed.install(admin);
+        User actor = learner;
+        for (int index = 0; index < additions.length; index++) {
+            if (index > 0 && index % 10 == 0) actor = user(UserRole.USER, true);
+            var item = additions[index];
+            var id = item.challenge().id();
+            assertThat(learning.submit(new EducationDtos.Submission(id, UUID.randomUUID().toString()), actor).get("correct"))
+                    .as("Wrong submission for %s", id).isEqualTo(false);
+            assertThat(learning.submit(new EducationDtos.Submission(id, item.answer()), actor).get("correct"))
+                    .as("Correct submission for %s", id).isEqualTo(true);
+        }
+        assertThat(solves.count()).isEqualTo(additions.length);
+        assertThat(solves.findAll().stream().mapToInt(EducationSolve::getPoints).sum())
+                .isEqualTo(Arrays.stream(additions).mapToInt(item -> item.challenge().points()).sum());
     }
 
     @Test void savesWrongAndCorrectSubmissionsWithoutPersistingFlagsOrDoubleScoring() {
@@ -221,13 +271,15 @@ class EducationIntegrationTest {
         assertThat(catalog.curriculum(null).get("tracks")).asList().hasSize(6);
         assertThat(catalog.importBundle(bundle, admin).get("coursesCreated")).isEqualTo(0);
     }
-    @Test void installsTheEncryptedReleaseIncluding104RealAttachmentsAndPreservesExistingChanges() throws Exception {
-        Assumptions.assumeTrue(Files.isRegularFile(Path.of("build/education-seed-key.txt")));
-        assertThat(seed.status(admin).get("missingChallenges")).isEqualTo(120L);
+    @Test void installsTheEncryptedReleaseAndPreservesExistingChanges() throws Exception {
+        Assumptions.assumeFalse(seedKey().isBlank());
+        var manifest = seed.status(admin);
+        assertThat(manifest.get("available")).isEqualTo(true);
+        assertThat(manifest.get("missingChallenges")).isEqualTo(((Number) manifest.get("challenges")).longValue());
         var result = seed.install(admin);
-        assertThat(result.get("challengesCreated")).isEqualTo(120);
-        assertThat(result.get("assetsCreated")).isEqualTo(104);
-        assertThat(assets.count()).isEqualTo(104);
+        assertThat(result.get("challengesCreated")).isEqualTo(manifest.get("challenges"));
+        assertThat(result.get("assetsCreated")).isEqualTo(manifest.get("assets"));
+        assertThat(assets.count()).isEqualTo(((Number) manifest.get("assets")).longValue());
         assertThat(seed.status(admin).get("missingChallenges")).isEqualTo(0L);
         assertThat(seed.status(admin).get("missingAssets")).isEqualTo(0L);
         var course = courses.findById("hacking-first-year").orElseThrow();

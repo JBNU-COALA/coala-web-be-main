@@ -6,6 +6,7 @@ import com.example.coalawebbackend.domain.education.*;
 import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.user.entity.User;
 import jakarta.validation.Validator;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
@@ -82,7 +83,11 @@ public class EducationCatalogService {
         var data = detail ? json.object(row.getDetailsJson()) : new LinkedHashMap<String, Object>();
         data.putAll(map("id", row.getId(), "title", row.getTitle(), "category", row.getCategory(), "difficulty", row.getDifficulty(),
                 "points", row.getPoints(), "type", row.getChallengeType(), "solved", solved, "published", row.isPublished(), "version", row.getVersion()));
-        if (detail) data.put("solve_count", solves.countByChallenge_Id(row.getId()));
+        if (detail) {
+            data.put("source", row.getSourceUrl());
+            data.put("license", row.getSourceLicense());
+            data.put("solve_count", solves.countByChallenge_Id(row.getId()));
+        }
         return data;
     }
 
@@ -133,6 +138,8 @@ public class EducationCatalogService {
         String hash = row.getAnswerHash();
         if (!dynamic && input.answer() != null && !input.answer().isBlank()) hash = passwords.encode(answerDigest(input.answer().trim()));
         require(dynamic || hash != null);
+        row.updateProvenance(data.source() == null ? row.getSourceUrl() : sourceUrl(data.source()),
+                data.license() == null ? row.getSourceLicense() : blankToNull(data.license()));
         row.update(data.title().trim(), data.category(), data.difficulty(), data.points(), data.type(), json.write(data), dynamic ? null : hash, input.published());
         challenges.saveAndFlush(row);
         return map("id", id, "version", row.getVersion());
@@ -202,6 +209,21 @@ public class EducationCatalogService {
         if (current != null && !current.equals(supplied)) throw new CustomException(ErrorCode.EDUCATION_CONFLICT);
     }
     static void require(boolean condition) { if (!condition) throw new CustomException(ErrorCode.VALIDATION_FAILED); }
+    private static String blankToNull(String value) {
+        return value.isBlank() ? null : value.trim();
+    }
+    private static String sourceUrl(String value) {
+        String url = blankToNull(value);
+        if (url == null) return null;
+        URI parsed;
+        try {
+            parsed = URI.create(url);
+        } catch (IllegalArgumentException error) {
+            throw new CustomException(ErrorCode.VALIDATION_FAILED);
+        }
+        require("https".equalsIgnoreCase(parsed.getScheme()) && parsed.getHost() != null && parsed.getUserInfo() == null);
+        return url;
+    }
     static boolean safeFileName(String name) {
         return !name.startsWith("/") && !name.matches(".*[\\\\?#%\\x00].*") && Arrays.stream(name.split("/", -1)).noneMatch(part -> part.isEmpty() || part.equals("..") || part.equals("."));
     }

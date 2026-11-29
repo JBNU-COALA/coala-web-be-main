@@ -50,7 +50,9 @@ public final class EducationDtos {
             @NotBlank @Size(max = 80) String author,
             @NotNull @Size(max = 20) List<@NotBlank @Size(max = 2000) String> hints,
             @NotNull @Size(max = 30) List<@Valid FileData> files,
-            @NotNull @Valid InstanceSpec instance) {}
+            @NotNull @Valid InstanceSpec instance,
+            @JsonProperty(access = JsonProperty.Access.WRITE_ONLY) @Size(max = 500) String source,
+            @JsonProperty(access = JsonProperty.Access.WRITE_ONLY) @Size(max = 80) String license) {}
     public record ChallengeInput(@NotNull @Valid ChallengeData challenge,
                                   @Size(max = 4096) String answer, boolean published, Long version) {}
     public record ImportBundle(@NotNull @Size(max = 100) List<@Valid SubjectInput> subjects,

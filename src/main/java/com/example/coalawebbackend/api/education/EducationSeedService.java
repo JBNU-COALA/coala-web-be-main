@@ -5,6 +5,7 @@ import com.example.coalawebbackend.common.exception.CustomException;
 import com.example.coalawebbackend.domain.education.*;
 import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.user.entity.User;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -25,13 +26,16 @@ public class EducationSeedService {
     private final EducationCatalogService catalog;
     private final EducationChallengeRepository challenges;
     private final EducationCourseRepository courses;
+    private final EducationSubjectRepository subjects;
     private final EducationAssetRepository assets;
     private final PermissionService permissions;
     private final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
     private volatile Pack cached;
     public EducationSeedService(@Value("${app.education.seed-key:}") String key, EducationCatalogService catalog,
-            EducationChallengeRepository challenges, EducationCourseRepository courses, EducationAssetRepository assets, PermissionService permissions) {
-        this.key = key; this.catalog = catalog; this.challenges = challenges; this.courses = courses; this.assets = assets; this.permissions = permissions;
+            EducationChallengeRepository challenges, EducationCourseRepository courses, EducationSubjectRepository subjects,
+            EducationAssetRepository assets, PermissionService permissions) {
+        this.key = key; this.catalog = catalog; this.challenges = challenges; this.courses = courses; this.subjects = subjects;
+        this.assets = assets; this.permissions = permissions;
     }
     private void manage(User actor) { permissions.assertModerator(actor); if (!actor.isVerified()) throw new CustomException(ErrorCode.EMAIL_NOT_VERIFIED); }
     public Map<String, Object> status(User actor) {
@@ -55,6 +59,8 @@ public class EducationSeedService {
     Map<String, Object> installTrustedPack() {
         Pack pack;
         try { pack = load(); } catch (Exception error) { throw new CustomException(ErrorCode.EDUCATION_SEED_UNAVAILABLE); }
+        // The Flyway-seeded subject serializes installs across backend replicas.
+        subjects.lockHackingSubject();
         var result = new LinkedHashMap<>(catalog.createMissing(pack.catalog()));
         int created = 0;
         for (var file : pack.assets()) {
@@ -70,19 +76,32 @@ public class EducationSeedService {
     }
     private synchronized Pack load() throws Exception {
         if (cached != null) return cached;
+        var base = readPack("school-ctf");
+        var additions = readPack("school-ctf-offline-20261129");
+        var combinedChallenges = new ArrayList<>(base.catalog().challenges());
+        combinedChallenges.addAll(additions.catalog().challenges());
+        var combinedAssets = new ArrayList<>(base.assets());
+        combinedAssets.addAll(additions.assets());
+        var bundle = new EducationDtos.ImportBundle(base.catalog().subjects(), combinedChallenges, base.catalog().courses());
+        cached = new Pack(bundle, combinedAssets);
+        return cached;
+    }
+    private Pack readPack(String resourceName) throws Exception {
         byte[] secret = Base64.getDecoder().decode(key.trim());
         if (secret.length != 32) throw new IllegalStateException("Seed key not configured");
-        var manifest = mapper.readTree(new ClassPathResource("education/school-ctf.json").getInputStream());
+        JsonNode manifest;
+        try (var input = new ClassPathResource("education/" + resourceName + ".json").getInputStream()) {
+            manifest = mapper.readTree(input);
+        }
         byte[] encrypted;
-        try (var input = new ClassPathResource("education/school-ctf.enc").getInputStream()) { encrypted = input.readAllBytes(); }
+        try (var input = new ClassPathResource("education/" + resourceName + ".enc").getInputStream()) { encrypted = input.readAllBytes(); }
         var cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(secret, "AES"), new GCMParameterSpec(128, Base64.getDecoder().decode(manifest.get("nonce").asText())));
         cipher.updateAAD(manifest.get("id").asText().getBytes(StandardCharsets.UTF_8));
         try (var input = new GZIPInputStream(new ByteArrayInputStream(cipher.doFinal(encrypted)))) {
             byte[] json = input.readNBytes(67108865);
             if (json.length > 67108864) throw new IllegalStateException("Seed pack too large");
-            cached = mapper.readValue(json, Pack.class);
+            return mapper.readValue(json, Pack.class);
         }
-        return cached;
     }
 }

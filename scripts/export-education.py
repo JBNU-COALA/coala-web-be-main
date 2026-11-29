@@ -31,6 +31,9 @@ def bundle(source):
                           "instance": {"required": dynamic, "port": instance.get("port") if dynamic else None,
                                        "kind": instance.get("kind", "http") if dynamic else None,
                                        "ttl_minutes": instance.get("ttl_minutes", 30) if dynamic else None}})
+        for field in ("source", "license"):
+            if value := data.get(field):
+                challenge[field] = value
         challenges.append({"challenge": challenge, "answer": None if dynamic else data.get("flag"), "published": True})
     courses = []
     preferred = ["first-year", "second-year", "third-year", "fourth-year", "bob-prep", "advanced"]
