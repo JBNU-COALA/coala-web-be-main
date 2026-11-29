@@ -12,5 +12,6 @@ public record TokenResponse(
         String accessToken,
         String refreshToken,
         String tokenType,
-        UserResponse user
+        UserResponse user,
+        boolean consentRequired
 ) {}

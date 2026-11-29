@@ -28,7 +28,8 @@ class ChatWebSocketTest {
         presence = mock(ChatPresence.class);
         blacklist = mock(LogoutTokenStore.class);
         tokens = new JwtTokenProvider("chat-socket-unit-test-only-secret", 60000, 120000);
-        handler = new ChatWebSocketHandler(service, tokens, blacklist, presence);
+        handler = new ChatWebSocketHandler(service, tokens, blacklist, presence,
+                mock(com.example.coalawebbackend.domain.user.service.SignupConsentService.class));
         token = tokens.createToken("1", Map.of("role", "ROLE_USER"), 60000);
     }
 

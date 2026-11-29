@@ -3,6 +3,7 @@ package com.example.coalawebbackend.api.chat;
 import com.example.coalawebbackend.common.exception.CustomException;
 import com.example.coalawebbackend.common.jwt.JwtTokenProvider;
 import com.example.coalawebbackend.common.jwt.LogoutTokenStore;
+import com.example.coalawebbackend.domain.user.service.SignupConsentService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
@@ -27,6 +28,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     private final JwtTokenProvider tokens;
     private final LogoutTokenStore logoutTokens;
     private final ChatPresence presence;
+    private final SignupConsentService consents;
     private final ObjectMapper mapper = new ObjectMapper();
     private final Map<String, Connection> connections = new ConcurrentHashMap<>();
 
@@ -123,7 +125,9 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     }
 
     private boolean validToken(String token) {
-        return token != null && !token.isBlank() && !tokens.isExpired(token) && !logoutTokens.isBlacklisted(token);
+        return token != null && !token.isBlank() && !tokens.isExpired(token) && !logoutTokens.isBlacklisted(token)
+                && (!"true".equals(tokens.getClaimAsString(token, "consentRequired"))
+                    || consents.hasRequiredConsent(Long.valueOf(tokens.getSubject(token))));
     }
 
     private boolean authorized(Connection connection) {

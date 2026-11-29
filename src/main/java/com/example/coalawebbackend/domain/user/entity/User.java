@@ -147,6 +147,11 @@ public class User extends BaseEntity {
         this.password = encodedPassword;
     }
 
+    public void clearOptionalProfile() {
+        this.lab = null;
+        this.linkedinUrl = null;
+    }
+
     public void updateProfile(
             String bio,
             String activityNote,

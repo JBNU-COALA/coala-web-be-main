@@ -13,6 +13,7 @@ import com.example.coalawebbackend.common.jwt.LogoutTokenStore;
 import com.example.coalawebbackend.common.jwt.RefreshTokenStore;
 import com.example.coalawebbackend.domain.user.entity.User;
 import com.example.coalawebbackend.domain.user.repository.UserRepository;
+import com.example.coalawebbackend.domain.user.service.SignupConsentService;
 import io.jsonwebtoken.JwtException;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class AuthFacade {
     private final RefreshTokenStore refreshTokenStore;
     private final LogoutTokenStore logoutTokenStore;
     private final EmailVerificationService emailVerificationService;
+    private final SignupConsentService consents;
 
     @Transactional
     public TokenResponse login(LoginRequest request) {
@@ -58,7 +60,7 @@ public class AuthFacade {
                 tokens.accessToken(),
                 tokens.refreshToken(),
                 TOKEN_TYPE,
-                UserResponse.from(user));
+                UserResponse.from(user), !consents.hasRequiredConsent(user.getId()));
     }
 
     @Transactional
@@ -92,7 +94,7 @@ public class AuthFacade {
                 tokens.accessToken(),
                 tokens.refreshToken(),
                 TOKEN_TYPE,
-                UserResponse.from(user));
+                UserResponse.from(user), !consents.hasRequiredConsent(user.getId()));
     }
 
     @Transactional
@@ -112,6 +114,7 @@ public class AuthFacade {
     private Map<String, Object> tokenClaims(User user) {
         return Map.of(
                 "email", user.getEmail(),
+                "consentRequired", Boolean.toString(!consents.hasRequiredConsent(user.getId())),
                 "role", user.getRole().authority());
     }
 }

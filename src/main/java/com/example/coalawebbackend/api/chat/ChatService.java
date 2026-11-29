@@ -40,7 +40,7 @@ public class ChatService {
     public ChatDtos.Room direct(Long actor, Long other) {
         if (other == null || actor == null || actor.equals(other)) invalid();
         // Same lock for (A,B) and (B,A), including concurrent requests on different Pods.
-        users.lockForChat(Math.min(actor, other)).orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+        users.findByIdForUpdate(Math.min(actor, other)).orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         sanctions.assertCanWriteComment(requireUser(actor));
         requireUser(other);
         String key = Math.min(actor, other) + ":" + Math.max(actor, other);

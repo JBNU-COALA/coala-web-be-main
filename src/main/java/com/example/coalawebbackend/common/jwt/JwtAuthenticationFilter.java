@@ -1,5 +1,6 @@
 package com.example.coalawebbackend.common.jwt;
 
+import com.example.coalawebbackend.domain.user.service.SignupConsentService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,6 +23,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final LogoutTokenStore logoutTokenStore;
+    private final SignupConsentService consents;
 
     @Override
     protected void doFilterInternal(
@@ -36,6 +38,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 && !jwtTokenProvider.isExpired(token)
                 && !logoutTokenStore.isBlacklisted(token)) {
             String userId = jwtTokenProvider.getSubject(token);
+            if ("true".equals(jwtTokenProvider.getClaimAsString(token, "consentRequired"))
+                    && !List.of("/api/auth/consents", "/api/auth/logout", "/api/auth/refresh", "/api/auth/login")
+                            .contains(request.getRequestURI().substring(request.getContextPath().length()))
+                    && !consents.hasRequiredConsent(Long.valueOf(userId))) {
+                response.setStatus(403);
+                response.setContentType("application/json");
+                response.getWriter().write("{\"errorCode\":\"CONSENT_REQUIRED\",\"message\":\"Consent required\"}");
+                return;
+            }
             String role = jwtTokenProvider.getClaimAsString(token, "role");
 
             Authentication authentication = buildAuthentication(userId, role, request);
