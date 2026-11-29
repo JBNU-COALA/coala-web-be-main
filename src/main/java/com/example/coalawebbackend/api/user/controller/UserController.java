@@ -30,7 +30,7 @@ public class UserController implements UserControllerSpec {
             HttpServletRequest httpRequest
     ) {
         rateLimitService.check(httpRequest, "auth:signup", 3, Duration.ofMinutes(10));
-        EmailVerificationResponse response = userFacade.createUser(request.toEntity());
+        EmailVerificationResponse response = userFacade.createUser(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 }

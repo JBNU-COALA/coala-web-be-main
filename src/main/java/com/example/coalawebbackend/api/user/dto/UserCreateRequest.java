@@ -5,6 +5,7 @@ import com.example.coalawebbackend.domain.user.entity.Gender;
 import com.example.coalawebbackend.domain.user.entity.User;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -23,6 +24,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserCreateRequest {
+
+    @Valid
+    @NotNull
+    private SignupConsents consents;
 
     @NotBlank
     @Email
@@ -102,11 +107,11 @@ public class UserCreateRequest {
                 .birthDate(birthDate)
                 .gender(gender)
                 .department(normalizeDepartment())
-                .lab(normalizeOptional(lab))
+                .lab(hasOptionalConsent() ? normalizeOptional(lab) : null)
                 .studentId(studentId)
                 .grade(grade)
                 .githubId(githubId.trim())
-                .linkedinUrl(normalizeOptional(linkedinUrl))
+                .linkedinUrl(hasOptionalConsent() ? normalizeOptional(linkedinUrl) : null)
                 .academicStatus(academicStatus)
                 .build();
     }
@@ -115,6 +120,10 @@ public class UserCreateRequest {
         return department == null || department.isBlank()
                 ? "컴퓨터인공지능학부"
                 : department.trim();
+    }
+
+    private boolean hasOptionalConsent() {
+        return consents != null && Boolean.TRUE.equals(consents.optionalPrivacyAccepted());
     }
 
     private String normalizeEmail() {

@@ -99,7 +99,9 @@ class ApiSmokeTest {
                                   "studentId": "%s",
                                   "grade": 3,
                                   "githubId": "smoke%s",
-                                  "academicStatus": "ENROLLED"
+                                  "academicStatus": "ENROLLED",
+                                  "consents": {"termsAccepted":true,"requiredPrivacyAccepted":true,
+                                    "optionalPrivacyAccepted":false,"documentVersion":"2026-11-29-draft-2"}
                                 }
                                 """.formatted(email, password, suffix, numericSuffix(suffix), suffix)))
                 .andExpect(status().isCreated())

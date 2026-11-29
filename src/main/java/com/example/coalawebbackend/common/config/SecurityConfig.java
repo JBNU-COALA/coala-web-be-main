@@ -87,6 +87,7 @@ public class SecurityConfig {
                                     "/api/brand/jbnu.svg"
                             ).permitAll()
                             .requestMatchers(
+                                    "/api/chat/ws",
                                     "/api/auth/signup",
                                     "/api/auth/login",
                                     "/api/auth/refresh",

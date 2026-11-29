@@ -17,6 +17,8 @@ public enum ErrorCode implements BaseCode {
     EMAIL_NOT_VERIFIED(HttpStatus.FORBIDDEN, "이메일 인증이 필요합니다."),
     INVALID_EMAIL_VERIFICATION_CODE(HttpStatus.BAD_REQUEST, "인증번호가 올바르지 않거나 만료되었습니다."),
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다."),
+    SIGNUP_CONSENT_REQUIRED(HttpStatus.BAD_REQUEST, "회원가입에 필요한 동의 항목을 확인해 주세요."),
+    CONSENT_VERSION_MISMATCH(HttpStatus.CONFLICT, "동의 문서가 변경되었습니다. 페이지를 새로고침하고 다시 확인해 주세요."),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
     INVALID_USER_ID(HttpStatus.BAD_REQUEST, "잘못된 사용자 ID 형식입니다."),
     DUPLICATE_EMAIL(HttpStatus.CONFLICT, "이미 가입된 이메일입니다."),
@@ -46,6 +48,7 @@ public enum ErrorCode implements BaseCode {
     DUPLICATE_LIKE(HttpStatus.CONFLICT, "이미 좋아요를 눌렀습니다."),
 
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "리소스를 찾을 수 없습니다."),
+    CHAT_CONFLICT(HttpStatus.CONFLICT, "동일한 메시지 ID로 다른 내용을 전송할 수 없습니다."),
     EDUCATION_CONFLICT(HttpStatus.CONFLICT, "교육 데이터가 변경됐습니다. 다시 조회해 주세요."),
     EDUCATION_SEED_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "기본 교육팩을 사용할 수 없습니다. 서버 설정을 확인해 주세요."),
     EMPLOYMENT_CONFLICT(HttpStatus.CONFLICT, "취업 후기 데이터가 변경됐습니다. 다시 조회해 주세요."),
