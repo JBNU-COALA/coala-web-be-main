@@ -1,6 +1,7 @@
 package com.example.coalawebbackend.api.chat;
 
 import java.util.Arrays;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -45,7 +46,8 @@ public class ChatRealtimeConfig implements WebSocketConfigurer {
         RedisMessageListenerContainer container = new RedisMessageListenerContainer();
         container.setConnectionFactory(factory);
         container.setTaskExecutor(chatRedisExecutor);
-        container.addMessageListener(bridge, new ChannelTopic(ChatEventBridge.CHANNEL));
+        container.addMessageListener(bridge, List.of(new ChannelTopic(ChatEventBridge.CHANNEL),
+                new ChannelTopic(ChatEventBridge.TYPING_CHANNEL)));
         return container;
     }
 }

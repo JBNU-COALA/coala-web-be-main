@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.*;
@@ -29,6 +30,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     private final LogoutTokenStore logoutTokens;
     private final ChatPresence presence;
     private final SignupConsentService consents;
+    private final ApplicationEventPublisher events;
     private final ObjectMapper mapper = new ObjectMapper();
     private final Map<String, Connection> connections = new ConcurrentHashMap<>();
 
@@ -39,6 +41,9 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         volatile long lastSeen = openedAt;
         volatile Long userId;
         volatile String token;
+        String typingRoom;
+        long typingSequence;
+        long lastTypingPublished;
 
         Connection(WebSocketSession session) {
             this.session = new ConcurrentWebSocketSessionDecorator(session, 5000, 65536);
@@ -90,8 +95,14 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                 var request = new ChatDtos.SendRequest(UUID.fromString(body.path("clientMessageId").asText()),
                         body.path("content").asText());
                 var saved = service.send(connection.userId, roomId, request);
+                stopTyping(connection, roomId);
                 send(connection, Map.of("type", "sent", "roomId", roomId,
                         "clientMessageId", saved.clientMessageId(), "sequence", saved.sequence(), "id", saved.id()));
+            } else if ("typing".equals(type)) {
+                if (!body.path("typing").isBoolean()) throw new IllegalArgumentException("typing must be boolean");
+                String roomId = body.path("roomId").asText();
+                UUID.fromString(roomId);
+                updateTyping(connection, roomId, body.path("typing").booleanValue());
             } else {
                 send(connection, Map.of("type", "error", "code", "INVALID_COMMAND"));
             }
@@ -110,6 +121,44 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             if (connection.userId != null && memberIds.contains(connection.userId) && authorized(connection)) {
                 // No message content on the bus/socket. HTTP sync rechecks current room membership.
                 send(connection, Map.of("type", "room.updated", "roomId", roomId));
+            }
+        }
+    }
+
+    private void updateTyping(Connection connection, String roomId, boolean typing) {
+        synchronized (connection) {
+            long now = System.currentTimeMillis();
+            if (typing && roomId.equals(connection.typingRoom) && now - connection.lastTypingPublished < 1500) return;
+            service.participants(connection.userId, roomId);
+            if (!typing) {
+                stopTyping(connection, roomId);
+                return;
+            }
+            if (connection.typingRoom != null && !roomId.equals(connection.typingRoom)) {
+                stopTyping(connection, connection.typingRoom);
+            }
+            connection.typingRoom = roomId;
+            connection.lastTypingPublished = now;
+            events.publishEvent(new ChatTyping(roomId, connection.userId, connection.presenceId, ++connection.typingSequence, true));
+        }
+    }
+
+    private void stopTyping(Connection connection, String roomId) {
+        synchronized (connection) {
+            if (roomId == null || !roomId.equals(connection.typingRoom)) return;
+            connection.typingRoom = null;
+            events.publishEvent(new ChatTyping(roomId, connection.userId, connection.presenceId, ++connection.typingSequence, false));
+        }
+    }
+
+    public void typingChanged(ChatTyping event, List<Long> memberIds) {
+        if (!memberIds.contains(event.userId())) return;
+        for (Connection connection : connections.values()) {
+            if (connection.userId != null && !connection.userId.equals(event.userId())
+                    && memberIds.contains(connection.userId) && authorized(connection)) {
+                send(connection, Map.of("type", "typing", "roomId", event.roomId(), "userId", event.userId(),
+                        "connectionId", event.connectionId(), "sequence", event.sequence(),
+                        "typing", event.typing(), "ttlMillis", ChatTyping.TTL_MILLIS));
             }
         }
     }
@@ -155,6 +204,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 
     private void remove(Connection connection) {
         if (!connections.remove(connection.session.getId(), connection)) return;
+        stopTyping(connection, connection.typingRoom);
         if (connection.userId != null) {
             try { presence.remove(connection.userId, connection.presenceId); }
             catch (Exception e) { log.debug("Chat presence will expire by TTL"); }

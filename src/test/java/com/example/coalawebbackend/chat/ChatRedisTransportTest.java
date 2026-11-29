@@ -56,16 +56,27 @@ class ChatRedisTransportTest {
             var bridgeB = new ChatEventBridge(redis, service, socketB);
             podA.setConnectionFactory(factory);
             podA.addMessageListener(bridgeA, new ChannelTopic(ChatEventBridge.CHANNEL));
+            podA.addMessageListener(bridgeA, new ChannelTopic(ChatEventBridge.TYPING_CHANNEL));
             podA.afterPropertiesSet();
             podA.start();
             podB.setConnectionFactory(factory);
             podB.addMessageListener(bridgeB, new ChannelTopic(ChatEventBridge.CHANNEL));
+            podB.addMessageListener(bridgeB, new ChannelTopic(ChatEventBridge.TYPING_CHANNEL));
             podB.afterPropertiesSet();
             podB.start();
             bridgeA.publish(new ChatChanged(room));
             assertThat(received.await(5, TimeUnit.SECONDS)).isTrue();
             verify(socketA).roomChanged(room, List.of(1L, 2L));
             verify(socketB).roomChanged(room, List.of(1L, 2L));
+
+            CountDownLatch typingReceived = new CountDownLatch(2);
+            doAnswer(call -> { typingReceived.countDown(); return null; }).when(socketA).typingChanged(any(), anyList());
+            doAnswer(call -> { typingReceived.countDown(); return null; }).when(socketB).typingChanged(any(), anyList());
+            ChatTyping typing = new ChatTyping(room, 1L, UUID.randomUUID().toString(), 1, true);
+            bridgeA.publishTyping(typing);
+            assertThat(typingReceived.await(5, TimeUnit.SECONDS)).isTrue();
+            verify(socketA).typingChanged(typing, List.of(1L, 2L));
+            verify(socketB).typingChanged(typing, List.of(1L, 2L));
 
             var presenceA = new ChatPresence(redis);
             var presenceB = new ChatPresence(redis);

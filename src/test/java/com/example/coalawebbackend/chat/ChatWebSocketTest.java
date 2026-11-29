@@ -22,14 +22,16 @@ class ChatWebSocketTest {
     JwtTokenProvider tokens;
     ChatWebSocketHandler handler;
     String token;
+    org.springframework.context.ApplicationEventPublisher events;
 
     @BeforeEach void setup() {
         service = mock(ChatService.class);
         presence = mock(ChatPresence.class);
         blacklist = mock(LogoutTokenStore.class);
         tokens = new JwtTokenProvider("chat-socket-unit-test-only-secret", 60000, 120000);
+        events = mock(org.springframework.context.ApplicationEventPublisher.class);
         handler = new ChatWebSocketHandler(service, tokens, blacklist, presence,
-                mock(com.example.coalawebbackend.domain.user.service.SignupConsentService.class));
+                mock(com.example.coalawebbackend.domain.user.service.SignupConsentService.class), events);
         token = tokens.createToken("1", Map.of("role", "ROLE_USER"), 60000);
     }
 
@@ -113,5 +115,59 @@ class ChatWebSocketTest {
         when(blacklist.isBlacklisted(token)).thenThrow(new IllegalStateException("unavailable"));
         handler.roomChanged(UUID.randomUUID().toString(), List.of(1L));
         verify(socket).close(CloseStatus.POLICY_VIOLATION);
+    }
+
+    @Test void typingAuthenticatesTheSenderThrottlesStartsAndStopsOnDisconnect() throws Exception {
+        var socket = socket();
+        authenticate(socket, token);
+        String room = UUID.randomUUID().toString();
+        String command = "{\"type\":\"typing\",\"roomId\":\"" + room + "\",\"typing\":true,\"userId\":999,\"draft\":\"private\"}";
+        handler.handleMessage(socket, new TextMessage(command));
+        handler.handleMessage(socket, new TextMessage(command));
+        var event = ArgumentCaptor.forClass(ChatTyping.class);
+        verify(events).publishEvent(event.capture());
+        assertThat(event.getValue().userId()).isEqualTo(1L);
+        assertThat(event.getValue().roomId()).isEqualTo(room);
+        assertThat(event.getValue().typing()).isTrue();
+        verify(service).participants(1L, room);
+        handler.afterConnectionClosed(socket, CloseStatus.NORMAL);
+        verify(events, times(2)).publishEvent(event.capture());
+        var stop = event.getValue();
+        assertThat(stop.typing()).isFalse();
+        assertThat(stop.sequence()).isEqualTo(2);
+    }
+
+    @Test void nonMembersCannotPublishTypingAndOnlyOtherMembersReceiveIt() throws Exception {
+        String room = UUID.randomUUID().toString();
+        var sender = socket();
+        var recipient = socket();
+        var outsider = socket();
+        authenticate(sender, token);
+        authenticate(recipient, tokens.createToken("2", Map.of(), 60000));
+        authenticate(outsider, tokens.createToken("3", Map.of(), 60000));
+        doThrow(new com.example.coalawebbackend.common.exception.CustomException(
+                com.example.coalawebbackend.common.enums.ErrorCode.ACCESS_DENIED)).when(service).participants(3L, room);
+        handler.handleMessage(outsider, new TextMessage("{\"type\":\"typing\",\"roomId\":\"" + room + "\",\"typing\":true}"));
+        verifyNoInteractions(events);
+        clearInvocations(sender, recipient, outsider);
+        handler.typingChanged(new ChatTyping(room, 1L, UUID.randomUUID().toString(), 1, true), List.of(1L, 2L));
+        verify(sender, never()).sendMessage(any());
+        verify(outsider, never()).sendMessage(any());
+        var frame = ArgumentCaptor.forClass(WebSocketMessage.class);
+        verify(recipient).sendMessage(frame.capture());
+        assertThat(frame.getValue().getPayload().toString()).contains("\"type\":\"typing\"", "\"ttlMillis\":5000");
+        clearInvocations(recipient);
+        handler.typingChanged(new ChatTyping(room, 1L, UUID.randomUUID().toString(), 2, true), List.of(2L));
+        verify(recipient, never()).sendMessage(any());
+    }
+
+    @Test void typingRejectsUnauthenticatedAndMalformedCommands() throws Exception {
+        var anonymous = socket();
+        handler.handleMessage(anonymous, new TextMessage("{\"type\":\"typing\",\"typing\":true}"));
+        verify(anonymous).close(CloseStatus.POLICY_VIOLATION);
+        var socket = socket();
+        authenticate(socket, token);
+        handler.handleMessage(socket, new TextMessage("{\"type\":\"typing\",\"roomId\":\"bad\",\"typing\":\"true\"}"));
+        verifyNoInteractions(events);
     }
 }
