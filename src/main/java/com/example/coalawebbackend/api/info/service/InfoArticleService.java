@@ -12,6 +12,7 @@ import com.example.coalawebbackend.domain.attachment.service.AttachmentService;
 import com.example.coalawebbackend.domain.info.entity.InfoArticle;
 import com.example.coalawebbackend.domain.info.entity.InfoArticleBookmark;
 import com.example.coalawebbackend.domain.info.entity.InfoCategory;
+import com.example.coalawebbackend.domain.info.repository.ArticleInteractionCount;
 import com.example.coalawebbackend.domain.info.repository.InfoArticleBookmarkRepository;
 import com.example.coalawebbackend.domain.info.repository.InfoArticleRepository;
 import com.example.coalawebbackend.domain.infolike.entity.InfoArticleLike;
@@ -25,7 +26,10 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -61,10 +65,10 @@ public class InfoArticleService {
                 : infoArticleRepository.findAllByOrderBySourceDateDescIdDesc();
 
         String normalizedQuery = query == null ? "" : query.trim().toLowerCase();
-        return articles.stream()
+        List<InfoArticle> filtered = articles.stream()
                 .filter(article -> normalizedQuery.isBlank() || matches(article, normalizedQuery))
-                .map(article -> toResponse(article, parsedUserId))
                 .toList();
+        return toListResponses(filtered, parsedUserId);
     }
 
     @Transactional
@@ -174,8 +178,9 @@ public class InfoArticleService {
     }
 
     public List<InfoArticleResponse> getMyBookmarks(User actor) {
-        return infoArticleBookmarkRepository.findByUser_IdOrderByCreatedAtDescIdDesc(actor.getId()).stream()
-                .map(bookmark -> toResponse(bookmark.getArticle(), actor.getId())).toList();
+        List<InfoArticle> articles = infoArticleBookmarkRepository.findByUser_IdOrderByCreatedAtDescIdDesc(actor.getId()).stream()
+                .map(InfoArticleBookmark::getArticle).toList();
+        return toListResponses(articles, actor.getId());
     }
 
     @Transactional
@@ -250,7 +255,34 @@ public class InfoArticleService {
     }
 
     private InfoArticleResponse toResponse(InfoArticle article, Long currentUserId) {
-        List<Attachment> attachments = attachmentService.findActiveInfoArticleAttachments(article.getId()).stream()
+        return toResponse(article, attachmentService.findActiveInfoArticleAttachments(article.getId()),
+                infoArticleBookmarkRepository.countByArticle_Id(article.getId()),
+                infoArticleLikeRepository.countByArticle(article), isLikedBy(article, currentUserId),
+                currentUserId != null && infoArticleBookmarkRepository.existsByUser_IdAndArticle_Id(currentUserId, article.getId()));
+    }
+
+    private List<InfoArticleResponse> toListResponses(List<InfoArticle> articles, Long currentUserId) {
+        if (articles.isEmpty()) { return List.of(); }
+        List<Long> ids = articles.stream().map(InfoArticle::getId).toList();
+        Map<Long, List<Attachment>> attachments = attachmentService.findActiveInfoArticleAttachmentsForArticles(ids).stream()
+                .collect(Collectors.groupingBy(Attachment::getTargetId));
+        Map<Long, Long> bookmarks = interactionCounts(infoArticleBookmarkRepository.countForArticles(ids));
+        Map<Long, Long> likes = interactionCounts(infoArticleLikeRepository.countForArticles(ids));
+        Set<Long> liked = currentUserId == null ? Set.of() : infoArticleLikeRepository.findArticleIdsForUser(currentUserId, ids);
+        Set<Long> bookmarked = currentUserId == null ? Set.of() : infoArticleBookmarkRepository.findArticleIdsForUser(currentUserId, ids);
+        return articles.stream().map(article -> toResponse(article,
+                attachments.getOrDefault(article.getId(), List.of()),
+                bookmarks.getOrDefault(article.getId(), 0L), likes.getOrDefault(article.getId(), 0L),
+                liked.contains(article.getId()), bookmarked.contains(article.getId()))).toList();
+    }
+
+    private Map<Long, Long> interactionCounts(List<ArticleInteractionCount> counts) {
+        return counts.stream().collect(Collectors.toMap(ArticleInteractionCount::getArticleId, ArticleInteractionCount::getTotal));
+    }
+
+    private InfoArticleResponse toResponse(InfoArticle article, List<Attachment> activeAttachments,
+            long bookmarkCount, long likeCount, boolean likedByMe, boolean bookmarkedByMe) {
+        List<Attachment> attachments = activeAttachments.stream()
                 .sorted(Comparator.comparingInt(Attachment::getDisplayOrder).thenComparing(Attachment::getId))
                 .toList();
         List<Long> attachmentIds = attachments.stream()
@@ -279,12 +311,12 @@ public class InfoArticleService {
                 attachmentIds,
                 thumbnailAttachmentId,
                 article.getViewCount(),
-                infoArticleBookmarkRepository.countByArticle_Id(article.getId()),
-                infoArticleLikeRepository.countByArticle(article),
-                isLikedBy(article, currentUserId),
+                bookmarkCount,
+                likeCount,
+                likedByMe,
                 article.getCreatedAt() == null ? null : article.getCreatedAt().toString(),
                 article.getUpdatedAt() == null ? null : article.getUpdatedAt().toString(),
-                currentUserId != null && infoArticleBookmarkRepository.existsByUser_IdAndArticle_Id(currentUserId, article.getId()),
+                bookmarkedByMe,
                 article.getPublicationYear()
         );
     }

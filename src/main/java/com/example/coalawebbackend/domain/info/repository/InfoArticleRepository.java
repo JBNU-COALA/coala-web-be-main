@@ -34,8 +34,10 @@ public interface InfoArticleRepository extends JpaRepository<InfoArticle, Long> 
     @Query("select article from InfoArticle article where article.id = :id")
     java.util.Optional<InfoArticle> findForUpdate(@Param("id") Long id);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "author")
     List<InfoArticle> findAllByOrderBySourceDateDescIdDesc();
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "author")
     List<InfoArticle> findByCategoryOrderBySourceDateDescIdDesc(InfoCategory category);
 
     List<InfoArticle> findByAuthor_IdOrderBySourceDateDescIdDesc(Long authorId);

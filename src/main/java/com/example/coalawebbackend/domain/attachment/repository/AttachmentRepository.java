@@ -16,6 +16,9 @@ public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
 
     List<Attachment> findByIdIn(Collection<Long> ids);
 
+    List<Attachment> findByTargetTypeAndTargetIdInAndStatus(
+            AttachmentTargetType targetType, Collection<Long> targetIds, AttachmentStatus status);
+
     List<Attachment> findByTargetTypeAndTargetIdAndStatus(
             AttachmentTargetType targetType,
             Long targetId,

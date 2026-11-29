@@ -190,6 +190,13 @@ public class AttachmentService {
     }
 
     @Transactional(readOnly = true)
+    public List<Attachment> findActiveInfoArticleAttachmentsForArticles(List<Long> articleIds) {
+        if (articleIds.isEmpty()) { return List.of(); }
+        return attachmentRepository.findByTargetTypeAndTargetIdInAndStatus(
+                AttachmentTargetType.INFO_ARTICLE, articleIds, AttachmentStatus.ACTIVE);
+    }
+
+    @Transactional(readOnly = true)
     public List<Attachment> findActiveInfoArticleAttachments(Long articleId) {
         return attachmentRepository.findByTargetTypeAndTargetIdAndStatus(
                 AttachmentTargetType.INFO_ARTICLE,
