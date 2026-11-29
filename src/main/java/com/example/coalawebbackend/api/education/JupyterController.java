@@ -10,12 +10,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
@@ -36,6 +33,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/education/jupyter")
 public class JupyterController {
     private static final String CLIENT_ID = "coala-jupyter";
+    private static final Pattern USER_ID = Pattern.compile("[1-9][0-9]{0,18}");
     private static final Pattern OPAQUE = Pattern.compile("[A-Za-z0-9_-]{43}");
     private static final Pattern PKCE_VERIFIER = Pattern.compile("[A-Za-z0-9._~-]{43,128}");
     private static final Pattern OAUTH_STATE = Pattern.compile("[A-Za-z0-9_-]{16,2048}={0,2}");
@@ -48,21 +46,14 @@ public class JupyterController {
     private final UserService users;
     private final String hubUrl;
     private final String clientSecret;
-    private final Set<String> allowedUserIds;
 
     public JupyterController(StringRedisTemplate redis, UserService users,
             @Value("${app.jupyter.hub-url:}") String hubUrl,
-            @Value("${app.jupyter.client-secret:}") String clientSecret,
-            @Value("${app.jupyter.allowed-user-ids:}") String allowedUserIds) {
+            @Value("${app.jupyter.client-secret:}") String clientSecret) {
         this.redis = redis;
         this.users = users;
         this.hubUrl = normalizedHubUrl(hubUrl);
         this.clientSecret = clientSecret;
-        this.allowedUserIds = Arrays.stream(allowedUserIds.split(","))
-                .map(String::trim).filter(id -> !id.isEmpty()).collect(Collectors.toUnmodifiableSet());
-        if (this.allowedUserIds.stream().anyMatch(id -> !id.matches("[1-9][0-9]{0,18}"))) {
-            throw new IllegalArgumentException("Invalid Jupyter pilot user ID");
-        }
     }
 
     @ModelAttribute
@@ -82,7 +73,7 @@ public class JupyterController {
     @PostMapping("/authorize")
     public Map<String, String> authorize(@AuthenticationPrincipal String userId, @RequestBody AuthorizeRequest input) {
         requireEnabled();
-        if (userId == null || !allowedUserIds.contains(userId)) {
+        if (!matches(USER_ID, userId)) {
             throw new CustomException(ErrorCode.ACCESS_DENIED);
         }
         if (!users.findById(userId).isVerified()) {
@@ -131,7 +122,7 @@ public class JupyterController {
     }
 
     private boolean enabled() {
-        return !hubUrl.isEmpty() && clientSecret.length() >= 32 && !allowedUserIds.isEmpty();
+        return !hubUrl.isEmpty() && clientSecret.length() >= 32;
     }
 
     private void requireEnabled() {

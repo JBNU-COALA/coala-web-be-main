@@ -49,22 +49,38 @@ class JupyterAuthorizationTest {
         var user = mock(User.class);
         when(user.isVerified()).thenReturn(true);
         when(users.findById("42")).thenReturn(user);
-        controller = new JupyterController(redis, users, HUB, SECRET, "42");
+        controller = new JupyterController(redis, users, HUB, SECRET);
     }
 
     @Test
-    void disabledWithoutAnAllowlist() {
-        var disabled = new JupyterController(redis, users, HUB, SECRET, "");
-        assertThat(disabled.status()).isEmpty();
+    void requiresAnOriginAndAClientSecretToEnableLaunch() {
+        assertThat(new JupyterController(redis, users, "", SECRET).status()).isEmpty();
+        assertThat(new JupyterController(redis, users, HUB, "").status()).isEmpty();
+        assertThat(controller.status()).containsEntry("launchUrl", HUB + "/hub/oauth_login");
     }
 
     @Test
-    void deniesAnUnlistedMemberAndAnUnregisteredCallback() throws Exception {
+    void deniesAnAnonymousOrUnverifiedMemberAndAnUnregisteredCallback() throws Exception {
+        assertThatExceptionOfType(CustomException.class)
+                .isThrownBy(() -> controller.authorize(null, authorization(CALLBACK)));
+        var unverified = mock(User.class);
+        when(users.findById("43")).thenReturn(unverified);
         assertThatExceptionOfType(CustomException.class)
                 .isThrownBy(() -> controller.authorize("43", authorization(CALLBACK)));
         assertThatExceptionOfType(ResponseStatusException.class)
                 .isThrownBy(() -> controller.authorize("42", authorization("https://elsewhere.test/callback")))
                 .satisfies(error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
+    void givesEachVerifiedMemberAStableNotebookIdentity() throws Exception {
+        var secondMember = mock(User.class);
+        when(secondMember.isVerified()).thenReturn(true);
+        when(users.findById("44")).thenReturn(secondMember);
+
+        assertThat(completeSignIn("42")).isEqualTo("coala-42");
+        assertThat(completeSignIn("44")).isEqualTo("coala-44");
+        assertThat(completeSignIn("42")).isEqualTo("coala-42");
     }
 
     @Test
@@ -87,6 +103,13 @@ class JupyterAuthorizationTest {
                 .isThrownBy(() -> controller.token(CLIENT, "authorization_code", CALLBACK, code, VERIFIER));
         assertThatExceptionOfType(ResponseStatusException.class)
                 .isThrownBy(() -> controller.userinfo("Bearer " + token));
+    }
+
+    private String completeSignIn(String userId) throws Exception {
+        String query = URI.create(controller.authorize(userId, authorization(CALLBACK)).get("callbackUrl")).getRawQuery();
+        String code = query.substring(5, query.indexOf('&'));
+        String token = (String) controller.token(CLIENT, "authorization_code", CALLBACK, code, VERIFIER).get("access_token");
+        return controller.userinfo("Bearer " + token).get("sub");
     }
 
     private static JupyterController.AuthorizeRequest authorization(String callback) throws Exception {
