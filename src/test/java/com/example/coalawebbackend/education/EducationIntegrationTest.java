@@ -158,8 +158,8 @@ class EducationIntegrationTest {
 
     @Test void keepsInstancesPrivateAndPersistsLifecycle() {
         catalog.saveChallenge("dynamic-one", challenge("dynamic-one", true, true), admin);
-        when(runtime.call(eq("launch"), eq(learner.getId()), eq("dynamic-one"), anyMap())).thenReturn(Map.of("instance", Map.of(
-                "id", "runtime-one", "challenge_id", "dynamic-one", "host", "dry-run", "port", 0, "kind", "http", "expires_at", "2099-01-01 00:00:00", "dry_run", true)));
+        when(runtime.call(eq("launch"), eq(learner.getId()), eq("dynamic-one"), anyMap()))
+                .thenReturn(Map.of("instance", EducationInstanceContractTest.readyInstance()));
         learning.launch("dynamic-one", learner);
         assertThat(instances.count()).isEqualTo(1);
         assertThat((List<?>) learning.instances(learner).get("instances")).hasSize(1);

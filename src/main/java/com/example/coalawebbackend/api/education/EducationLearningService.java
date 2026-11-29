@@ -9,7 +9,6 @@ import com.example.coalawebbackend.domain.moderation.service.SanctionPolicyServi
 import com.example.coalawebbackend.domain.user.entity.User;
 import jakarta.persistence.*;
 import java.time.*;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -97,13 +96,9 @@ public class EducationLearningService {
         var active = instances.findByUser_IdAndStatusAndExpiresAtAfter(actor.getId(), "ACTIVE", LocalDateTime.now(ZoneOffset.UTC));
         if (active.size() >= 3 && active.stream().noneMatch(row -> row.getChallenge().getId().equals(id))) throw new CustomException(ErrorCode.RATE_LIMITED);
         var response = runtime.call("launch", actor.getId(), id, Map.of());
-        Object supplied = response.get("instance");
-        if (!(supplied instanceof Map<?, ?> data) || !id.equals(data.get("challenge_id"))) throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE);
-        LocalDateTime expiry;
-        try { expiry = LocalDateTime.parse(data.get("expires_at").toString(), DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")); }
-        catch (RuntimeException error) { throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE); }
+        var validated = EducationInstanceContract.validate(id, response.get("instance"));
         var row = instances.findByUser_IdAndChallenge_Id(actor.getId(), id).orElseGet(() -> new EducationInstance(learner, challenge));
-        row.update(json.write(data), expiry); instances.saveAndFlush(row);
+        row.update(json.write(validated.details()), validated.expiry()); instances.saveAndFlush(row);
         return map("instance", json.object(row.getDetailsJson()));
     }
 
