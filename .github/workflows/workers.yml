@@ -2,9 +2,9 @@ name: Deploy background workers
 on:
   push:
     branches: [main]
-    paths: ['infra/media/**', 'infra/maintenance/**', 'infra/hermes/Dockerfile', 'scripts/**', '.github/workflows/workers.yml']
+    paths: ['infra/media/**', 'infra/maintenance/**', 'infra/hermes/**', 'scripts/**', '.github/workflows/workers.yml']
   pull_request:
-    paths: ['infra/media/**', 'infra/maintenance/**', 'infra/hermes/Dockerfile', 'scripts/**', '.github/workflows/workers.yml']
+    paths: ['infra/media/**', 'infra/maintenance/**', 'infra/hermes/**', 'scripts/**', '.github/workflows/workers.yml']
   workflow_dispatch:
 permissions:
   contents: read
