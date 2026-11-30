@@ -30,6 +30,8 @@ import org.springframework.test.web.servlet.MockMvc;
 class EducationIntegrationTest {
     @Autowired EducationCatalogService catalog;
     @Autowired EducationLearningService learning;
+    @Autowired EducationRuntimeOperations runtimeOperations;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired EducationSeedService seed;
     @Autowired EducationSubjectRepository subjects;
     @Autowired EducationCourseRepository courses;
@@ -250,7 +252,164 @@ class EducationIntegrationTest {
         when(runtime.call(eq("verify"), anyLong(), anyString(), anyMap())).thenThrow(new CustomException(com.example.coalawebbackend.common.enums.ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE));
         assertThatThrownBy(() -> learning.submit(new EducationDtos.Submission("dynamic-one", "flag"), learner)).isInstanceOf(CustomException.class);
         assertThat(submissions.count()).isZero();
+        when(runtime.call(eq("verify"), anyLong(), anyString(), anyMap())).thenReturn(Map.of("correct", true));
+        assertThat(learning.submit(new EducationDtos.Submission("dynamic-one", "flag"), learner).get("correct")).isEqualTo(true);
     }
+
+    @Test void runtimeCallsDoNotHoldDatabaseTransactionsAndReservationBlocksDuplicates() {
+        catalog.saveChallenge("dynamic-one", challenge("dynamic-one", true, true), admin);
+        when(runtime.configured()).thenReturn(true);
+        when(runtime.call(anyString(), eq(learner.getId()), anyString(), anyMap())).thenAnswer(call -> {
+            assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            String operation = call.getArgument(0);
+            assertThatThrownBy(() -> learning.launch("dynamic-one", learner)).isInstanceOf(CustomException.class);
+            return switch (operation) {
+                case "instances" -> Map.of("instances", List.of());
+                case "launch" -> Map.of("instance", EducationInstanceContractTest.readyInstance());
+                case "verify" -> Map.of("correct", true);
+                default -> Map.of("ok", true);
+            };
+        });
+        learning.launch("dynamic-one", learner);
+        learning.submit(new EducationDtos.Submission("dynamic-one", "flag"), learner);
+        learning.instances(learner);
+        // A completed operation releases its lease; it never blocks the next request.
+        learning.launch("dynamic-one", learner);
+        when(runtime.configured()).thenReturn(false);
+        learning.stop("dynamic-one", learner);
+        verify(runtime).call(eq("stop"), eq(learner.getId()), eq("dynamic-one"), anyMap());
+    }
+
+    @Test void runtimeReservationReleasesAfterFailureAndSeparatesUsers() {
+        assertThatThrownBy(() -> runtimeOperations.execute(learner.getId(), reservation -> {
+            assertThatThrownBy(() -> runtimeOperations.execute(learner.getId(), nested -> "unexpected"))
+                    .isInstanceOf(CustomException.class);
+            assertThat(runtimeOperations.<String>execute(other.getId(), nested -> "independent")).isEqualTo("independent");
+            throw new IllegalStateException("runtime failed");
+        })).isInstanceOf(IllegalStateException.class);
+        assertThat(runtimeOperations.<String>execute(learner.getId(), reservation -> "released")).isEqualTo("released");
+    }
+
+    @Test void administratorStopUsesTheOwnersLeaseAndCallsRuntimeOutsideTransactions() throws Exception {
+        catalog.saveChallenge("dynamic-one", challenge("dynamic-one", true, true), admin);
+        when(runtime.call(eq("launch"), eq(learner.getId()), eq("dynamic-one"), anyMap()))
+                .thenReturn(Map.of("instance", EducationInstanceContractTest.readyInstance()));
+        learning.launch("dynamic-one", learner);
+        var row = instances.findByUser_IdAndChallenge_Id(learner.getId(), "dynamic-one").orElseThrow();
+        String path = "/api/admin/education/instances/" + row.getId() + "/stop";
+        runtimeOperations.execute(learner.getId(), reservation -> {
+            try {
+                mvc.perform(post(path).header("Authorization", "Bearer " + token(admin))).andExpect(status().isTooManyRequests());
+            } catch (Exception error) { throw new IllegalStateException(error); }
+            verify(runtime, never()).call(eq("stop"), anyLong(), anyString(), anyMap());
+            return null;
+        });
+        when(runtime.call(eq("stop"), eq(learner.getId()), eq("dynamic-one"), anyMap())).thenAnswer(call -> {
+            assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            assertThatThrownBy(() -> learning.launch("dynamic-one", learner)).isInstanceOf(CustomException.class);
+            throw new CustomException(com.example.coalawebbackend.common.enums.ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE);
+        });
+        mvc.perform(post(path).header("Authorization", "Bearer " + token(admin))).andExpect(status().isServiceUnavailable());
+        assertThat(instances.findById(row.getId()).orElseThrow().getStatus()).isEqualTo("ACTIVE");
+        doAnswer(call -> {
+            assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            return Map.of("ok", true);
+        }).when(runtime).call(eq("stop"), eq(learner.getId()), eq("dynamic-one"), anyMap());
+        mvc.perform(post(path).header("Authorization", "Bearer " + token(admin))).andExpect(status().isOk());
+        assertThat(instances.findById(row.getId()).orElseThrow().getStatus()).isEqualTo("STOPPED");
+        assertThat(runtimeOperations.<String>execute(learner.getId(), reservation -> "released")).isEqualTo("released");
+    }
+
+    @Test void missingDeclaredFileNeverUsesRemovedRuntimeOperation() {
+        catalog.saveChallenge("test-one", challenge("test-one", false, true), admin);
+        assertThatThrownBy(() -> learning.file("test-one", "files/task.txt")).isInstanceOf(CustomException.class);
+        verifyNoInteractions(runtime);
+    }
+
+    @Test void expiredReservationCannotWriteAfterAnotherOperationTakesOver() {
+        runtimeOperations.execute(learner.getId(), first -> {
+            jdbc.update("update education_runtime_leases set expires_at = ? where user_id = ?",
+                    java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(1)), learner.getId());
+            runtimeOperations.execute(learner.getId(), second -> {
+                assertThatThrownBy(() -> first.transaction(() -> "stale write")).isInstanceOf(CustomException.class);
+                assertThat(second.<String>transaction(() -> "current")).isEqualTo("current");
+                return null;
+            });
+            return null;
+        });
+    }
+
+    @Test void slowRuntimeDoesNotLockMemberUpdatesAndConcurrentLaunchCannotDuplicate() throws Exception {
+        catalog.saveChallenge("dynamic-one", challenge("dynamic-one", true, true), admin);
+        var started = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        when(runtime.call(eq("launch"), anyLong(), eq("dynamic-one"), anyMap())).thenAnswer(call -> {
+            if (call.<Long>getArgument(1).equals(learner.getId())) {
+                started.countDown();
+                if (!release.await(10, java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("test gate timed out");
+            }
+            return Map.of("instance", EducationInstanceContractTest.readyInstance());
+        });
+        try (var threads = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var pending = threads.submit(() -> learning.launch("dynamic-one", learner));
+            try {
+                assertThat(started.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+                var update = threads.submit(() -> jdbc.update("update users set nickname=? where user_id=?", "still-responsive", learner.getId()));
+                assertThat(update.get(2, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(1);
+                assertThatThrownBy(() -> learning.launch("dynamic-one", learner)).isInstanceOf(CustomException.class);
+                assertThat(learning.launch("dynamic-one", other)).containsKey("instance");
+            } finally {
+                release.countDown();
+            }
+            assertThat(pending.get(5, java.util.concurrent.TimeUnit.SECONDS)).containsKey("instance");
+            verify(runtime, times(1)).call(eq("launch"), eq(learner.getId()), eq("dynamic-one"), anyMap());
+        }
+    }
+
+    @Test void changingChallengeWhileRuntimeGradesRejectsStaleResult() {
+        catalog.saveChallenge("dynamic-one", challenge("dynamic-one", true, true), admin);
+        when(runtime.call(eq("verify"), eq(learner.getId()), eq("dynamic-one"), anyMap())).thenAnswer(call -> {
+            jdbc.update("update education_challenges set version=version+1 where id=?", "dynamic-one");
+            return Map.of("correct", true);
+        });
+        assertThatThrownBy(() -> learning.submit(new EducationDtos.Submission("dynamic-one", "flag"), learner))
+                .isInstanceOf(CustomException.class);
+        assertThat(submissions.count()).isZero();
+        assertThat(solves.count()).isZero();
+    }
+    @Test void httpGradingRejectsAChallengeVersionChangedOutsideTheRequestPersistenceContext() throws Exception {
+        catalog.saveChallenge("dynamic-one", challenge("dynamic-one", true, true), admin);
+        when(runtime.call(eq("verify"), eq(learner.getId()), eq("dynamic-one"), anyMap())).thenAnswer(call -> {
+            jdbc.update("update education_challenges set version=version+1 where id=?", "dynamic-one");
+            return Map.of("correct", true);
+        });
+        mvc.perform(post("/api/education/hacking/submit").header("Authorization", "Bearer " + token(learner))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"challenge_id\":\"dynamic-one\",\"flag\":\"flag\"}"))
+                .andExpect(status().isConflict());
+        assertThat(submissions.count()).isZero();
+        assertThat(solves.count()).isZero();
+    }
+
+    @Test void httpStaleLeaseCannotWriteOrDeleteTheReplacementOwnersReservation() throws Exception {
+        catalog.saveChallenge("dynamic-one", challenge("dynamic-one", true, true), admin);
+        when(runtime.call(eq("verify"), eq(learner.getId()), eq("dynamic-one"), anyMap())).thenAnswer(call -> {
+            // Simulate a takeover committed by another request while this HTTP EntityManager has the old lease cached.
+            jdbc.update("update education_runtime_leases set token=? where user_id=?", "replacement-owner", learner.getId());
+            return Map.of("correct", true);
+        });
+        try {
+            mvc.perform(post("/api/education/hacking/submit").header("Authorization", "Bearer " + token(learner))
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"challenge_id\":\"dynamic-one\",\"flag\":\"flag\"}"))
+                    .andExpect(status().isServiceUnavailable());
+            assertThat(submissions.count()).isZero();
+            assertThat(solves.count()).isZero();
+            assertThat(jdbc.queryForObject("select token from education_runtime_leases where user_id=?", String.class, learner.getId()))
+                    .isEqualTo("replacement-owner");
+        } finally {
+            jdbc.update("delete from education_runtime_leases where user_id=?", learner.getId());
+        }
+    }
+
     @Test void malformedGradingResponsesDoNotCreateIncorrectSubmissions() {
         catalog.saveChallenge("dynamic-one", challenge("dynamic-one", true, true), admin);
         when(runtime.call(eq("verify"), anyLong(), anyString(), anyMap())).thenReturn(Map.of());

@@ -30,4 +30,8 @@ public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
     );
 
     List<Attachment> findByStatusAndCreatedAtBefore(AttachmentStatus status, LocalDateTime createdAt);
+
+    List<Attachment> findByStatusAndDeletedAtBeforeAndPurgedAtIsNull(AttachmentStatus status, LocalDateTime deletedAt);
+
+    boolean existsByStoragePathAndStatus(String storagePath, AttachmentStatus status);
 }

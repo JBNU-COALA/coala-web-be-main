@@ -12,24 +12,34 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 
-/** Optional live transport test. Always launches its own disposable Redis; never uses configured Redis. */
-@EnabledIfEnvironmentVariable(named = "CHAT_REDIS_TEST_EXECUTABLE", matches = ".+")
+/** Uses only an explicitly supplied disposable test Redis, never application Redis configuration. */
+@EnabledIf("available")
 class ChatRedisTransportTest {
     @TempDir Path temporary;
 
+    static boolean available() {
+        return System.getenv("CHAT_REDIS_TEST_EXECUTABLE") != null || System.getenv("CHAT_REDIS_TEST_PORT") != null;
+    }
+
     @Test void separatePodListenersReceiveTheSameCommitAndPresenceSurvivesOneDeviceDisconnect() throws Exception {
         int port;
-        try (var reservation = new ServerSocket(0)) { port = reservation.getLocalPort(); }
-        Process process = new ProcessBuilder(System.getenv("CHAT_REDIS_TEST_EXECUTABLE"), "--bind", "127.0.0.1",
+        Process process = null;
+        if (System.getenv("CHAT_REDIS_TEST_EXECUTABLE") != null) {
+            try (var reservation = new ServerSocket(0)) { port = reservation.getLocalPort(); }
+            process = new ProcessBuilder(System.getenv("CHAT_REDIS_TEST_EXECUTABLE"), "--bind", "127.0.0.1",
                 "--port", Integer.toString(port), "--save", "", "--appendonly", "no", "--dir", temporary.toString())
                 .redirectErrorStream(true).redirectOutput(temporary.resolve("redis.log").toFile()).start();
+        } else {
+            port = Integer.parseInt(System.getenv("CHAT_REDIS_TEST_PORT"));
+            assertThat(port).isBetween(1, 65535);
+        }
         LettuceConnectionFactory factory = new LettuceConnectionFactory("127.0.0.1", port);
         RedisMessageListenerContainer podA = new RedisMessageListenerContainer();
         RedisMessageListenerContainer podB = new RedisMessageListenerContainer();
@@ -94,8 +104,10 @@ class ChatRedisTransportTest {
             podA.destroy();
             podB.destroy();
             factory.destroy();
-            process.destroy();
-            if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly();
+            if (process != null) {
+                process.destroy();
+                if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly();
+            }
         }
     }
 }

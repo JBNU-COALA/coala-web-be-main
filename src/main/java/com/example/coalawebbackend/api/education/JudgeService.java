@@ -1,6 +1,6 @@
 package com.example.coalawebbackend.api.education;
 
-import static com.example.coalawebbackend.api.education.EducationCatalogService.*;
+import static com.example.coalawebbackend.api.education.EducationSupport.*;
 
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;

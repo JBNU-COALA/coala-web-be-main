@@ -1,6 +1,5 @@
 package com.example.coalawebbackend.domain.post.service;
 
-
 import com.example.coalawebbackend.api.post.dto.CreatePostResponse;
 import com.example.coalawebbackend.api.post.dto.PostDetailResponse;
 import com.example.coalawebbackend.api.post.dto.PostListResponse;
@@ -9,6 +8,7 @@ import com.example.coalawebbackend.api.post.dto.UpdatePostResponse;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
 import com.example.coalawebbackend.common.view.ViewCountService;
+import com.example.coalawebbackend.domain.anonymous.entity.AnonymousProfile;
 import com.example.coalawebbackend.domain.anonymous.service.AnonymousProfileService;
 import com.example.coalawebbackend.domain.attachment.service.AttachmentService;
 import com.example.coalawebbackend.domain.board.entity.Board;
@@ -16,18 +16,21 @@ import com.example.coalawebbackend.domain.board.entity.BoardType;
 import com.example.coalawebbackend.domain.board.service.BoardService;
 import com.example.coalawebbackend.domain.comment.repository.CommentRepository;
 import com.example.coalawebbackend.domain.moderation.entity.ContentHistoryAction;
-import com.example.coalawebbackend.domain.moderation.entity.PostHistory;
-import com.example.coalawebbackend.domain.moderation.repository.PostHistoryRepository;
+import com.example.coalawebbackend.domain.moderation.service.ContentHistoryService;
 import com.example.coalawebbackend.domain.moderation.service.ContentSafetyService;
 import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.post.entity.Post;
 import com.example.coalawebbackend.domain.post.entity.PostStatus;
+import com.example.coalawebbackend.domain.post.repository.PostInteractionCount;
 import com.example.coalawebbackend.domain.post.repository.PostRepository;
 import com.example.coalawebbackend.domain.postlike.repository.PostLikeRepository;
 import com.example.coalawebbackend.domain.user.entity.User;
 import com.example.coalawebbackend.infra.storage.MarkdownArchiveService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,12 +38,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class PostService {
+    private final ContentHistoryService contentHistory;
 
     private final PostRepository postRepository;
     private final BoardService boardService;
     private final CommentRepository commentRepository;
     private final PostLikeRepository postLikeRepository;
-    private final PostHistoryRepository postHistoryRepository;
     private final PermissionService permissionService;
     private final ContentSafetyService contentSafetyService;
     private final AttachmentService attachmentService;
@@ -66,7 +69,7 @@ public class PostService {
                 request.getThumbnailAttachmentId());
         savedPost.updateThumbnailAttachmentId(thumbnailAttachmentId);
         markdownArchiveService.savePostSnapshot(savedPost);
-        saveHistory(savedPost, user, ContentHistoryAction.CREATED, null);
+        contentHistory.record(savedPost, user, ContentHistoryAction.CREATED, null);
         return CreatePostResponse.from(savedPost);
     }
 
@@ -77,10 +80,22 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public List<PostListResponse> getPosts(Long boardId, Long currentUserId) {
-        return postRepository.findByBoardBoardIdAndStatusOrderByCreatedAtDesc(boardId, PostStatus.ACTIVE)
-                .stream()
-                .map(post -> toPostListResponse(post, currentUserId))
-                .toList();
+        var posts = postRepository.findByBoardBoardIdAndStatusOrderByCreatedAtDesc(boardId, PostStatus.ACTIVE);
+        if (posts.isEmpty()) { return List.of(); }
+        var ids = posts.stream().map(Post::getPostId).toList();
+        var comments = commentRepository.countForPosts(ids).stream().collect(Collectors.toMap(
+                PostInteractionCount::getPostId, PostInteractionCount::getTotal));
+        var likes = postLikeRepository.countForPosts(ids).stream().collect(Collectors.toMap(
+                PostInteractionCount::getPostId, PostInteractionCount::getTotal));
+        var liked = currentUserId == null ? Set.<Long>of() : postLikeRepository.findPostIdsForUser(currentUserId, ids);
+        boolean anonymous = isAnonymousBoard(posts.getFirst());
+        var names = anonymous ? anonymousProfileService.getDisplayNames(boardId,
+                posts.stream().map(post -> post.getUser().getId()).distinct().toList()) : Map.<Long, String>of();
+        return posts.stream().map(post -> toPostListResponse(post, currentUserId,
+                comments.getOrDefault(post.getPostId(), 0L), likes.getOrDefault(post.getPostId(), 0L),
+                liked.contains(post.getPostId()), anonymous
+                        ? names.getOrDefault(post.getUser().getId(), AnonymousProfile.DEFAULT_DISPLAY_NAME)
+                        : resolveDisplayName(post, false))).toList();
     }
 
     @Transactional
@@ -132,7 +147,7 @@ public class PostService {
         permissionService.assertCanUpdatePost(user, post);
         contentSafetyService.validateMarkdown(request.getTitle());
         contentSafetyService.validateMarkdown(request.getContent());
-        saveHistory(post, user, ContentHistoryAction.UPDATED, "before update");
+        contentHistory.record(post, user, ContentHistoryAction.UPDATED, "before update");
         if (request.getBoardId() != null && !request.getBoardId().equals(post.getBoard().getBoardId())) {
             Board targetBoard = boardService.getBoardById(request.getBoardId());
             permissionService.assertCanCreatePost(user, targetBoard);
@@ -155,7 +170,7 @@ public class PostService {
     public void deletePost(Long postId, User user) {
         Post post = getPostById(postId);
         permissionService.assertCanUserDeletePost(user, post);
-        saveHistory(post, user, ContentHistoryAction.USER_DELETED, "user deleted");
+        contentHistory.record(post, user, ContentHistoryAction.USER_DELETED, "user deleted");
         post.softDelete(user, "사용자 삭제", false);
         attachmentService.markPostAttachmentsDeleted(post, user);
     }
@@ -171,15 +186,15 @@ public class PostService {
                 .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
     }
 
-    private PostListResponse toPostListResponse(Post post, Long currentUserId) {
+    private PostListResponse toPostListResponse(Post post, Long currentUserId, long comments, long likes, boolean liked, String displayName) {
         boolean mine = isMine(post, currentUserId);
         boolean anonymous = isAnonymousBoard(post);
         return PostListResponse.from(
                 post,
-                commentRepository.countByPost_PostId(post.getPostId()),
-                postLikeRepository.countByPost(post),
-                isLikedBy(post, currentUserId),
-                resolveDisplayName(post, anonymous),
+                comments,
+                likes,
+                liked,
+                displayName,
                 anonymous,
                 mine);
     }
@@ -218,15 +233,5 @@ public class PostService {
         return (nickname != null && !nickname.isBlank()) ? nickname : post.getUser().getName();
     }
 
-    private void saveHistory(Post post, User actor, ContentHistoryAction action, String reason) {
-        postHistoryRepository.save(PostHistory.builder()
-                .post(post)
-                .actor(actor)
-                .action(action)
-                .title(post.getTitle())
-                .content(post.getContent())
-                .status(post.getStatus())
-                .reason(reason)
-                .build());
-    }
+
 }

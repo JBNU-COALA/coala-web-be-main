@@ -1,0 +1,40 @@
+name: Backend regression and upgrade
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify behavior, real database upgrade and Redis compatibility
+        run: python scripts/run-regression.py
+      - name: Verify regression gate and collection workers
+        run: python -m unittest discover -s scripts -p 'test_*.py'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-regression-${{ github.sha }}
+          path: |
+            build/test-results/test
+            build/reports/tests/test
+            build/reports/performance
+            build/regression-summary.json
+          if-no-files-found: error

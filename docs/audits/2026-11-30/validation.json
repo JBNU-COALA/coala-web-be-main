@@ -1,0 +1,39 @@
+{
+  "utf8_full": {
+    "tests": 276,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 3
+  },
+  "skipped": [
+    "com.example.coalawebbackend.chat.ChatRedisTransportTest.separatePodListenersReceiveTheSameCommitAndPresenceSurvivesOneDeviceDisconnect()",
+    "com.example.coalawebbackend.education.EducationIntegrationTest.installsTheEncryptedReleaseIncluding104RealAttachmentsAndPreservesExistingChanges()",
+    "com.example.coalawebbackend.education.EducationIntegrationTest.importsTheSuppliedLatest120ProblemsSixTracksAndFourDocumentsIntoTheDatabase()"
+  ],
+  "first_full": {
+    "tests": 276,
+    "passed": 272,
+    "failed": 1,
+    "skipped": 3
+  },
+  "isolated_utf8_site_migration": "passed",
+  "spotless": "passed",
+  "python_ast_files": 151,
+  "python_lint_unused_imports": 7,
+  "python_integration_tests": "not run",
+  "commands": {
+    "initial_test": "gradlew.bat test -x spotlessCheck -x installGitHook --console=plain",
+    "utf8_test": "JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8; gradlew.bat test -x spotlessCheck -x installGitHook --console=plain",
+    "format": "gradlew.bat spotlessCheck --console=plain",
+    "python_lint": "ruff check <current source/tool/test directories> --select F401,F811,F841 --output-format json --no-cache"
+  },
+  "git_heads": {
+    "coala-web-be-main": "4c6f5b5a595bf3247cf2bef6f9a64d8e5240b5d3",
+    "coala-agent": "e399884e871679c8c5d7742fcbb30b16409d55a1",
+    "coala-ctf": "12ca3871e8a7ff0683ddfaba5f3f6aecc41fced7",
+    "coala-oj": "3b81bd38b47b47d03aff39e96d861adeec71cd25",
+    "coala-jupyter": "af98954ebcb38fd22357372e2cdddd9bc418fcbb",
+    "coala-web-fe": "9b464a9787158371e8f0f5220bfb6ea866301b62",
+    "coala-k8s-manifests": "23a3e50d63565ff5f01903658af0b706531bec09"
+  }
+}

@@ -14,9 +14,8 @@ import com.example.coalawebbackend.domain.comment.entity.Comment;
 import com.example.coalawebbackend.domain.comment.entity.CommentStatus;
 import com.example.coalawebbackend.domain.comment.repository.CommentRepository;
 import com.example.coalawebbackend.domain.commentlike.repository.CommentLikeRepository;
-import com.example.coalawebbackend.domain.moderation.entity.CommentHistory;
 import com.example.coalawebbackend.domain.moderation.entity.ContentHistoryAction;
-import com.example.coalawebbackend.domain.moderation.repository.CommentHistoryRepository;
+import com.example.coalawebbackend.domain.moderation.service.ContentHistoryService;
 import com.example.coalawebbackend.domain.moderation.service.ContentSafetyService;
 import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.post.entity.Post;
@@ -30,10 +29,10 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class CommentService {
+    private final ContentHistoryService contentHistory;
 
     private final CommentRepository commentRepository;
     private final CommentLikeRepository commentLikeRepository;
-    private final CommentHistoryRepository commentHistoryRepository;
     private final PermissionService permissionService;
     private final ContentSafetyService contentSafetyService;
     private final NotificationService notificationService;
@@ -59,7 +58,7 @@ public class CommentService {
                 ? Comment.create(post, user, request.getContent())
                 : Comment.createReply(post, user, parent, request.getContent());
         Comment savedComment = commentRepository.save(comment);
-        saveHistory(savedComment, user, ContentHistoryAction.CREATED, null);
+        contentHistory.record(savedComment, user, ContentHistoryAction.CREATED, null);
         if (parent == null) {
             notificationService.notifyCommentCreated(post, savedComment);
         } else {
@@ -84,9 +83,7 @@ public class CommentService {
                 .toList();
     }
 
-    public List<CommentResponse> getReplies(Long postId, Long parentCommentId) {
-        return getReplies(postId, parentCommentId, null);
-    }
+
 
     public List<CommentResponse> getReplies(Long postId, Long parentCommentId, Long currentUserId) {
         return commentRepository
@@ -120,7 +117,7 @@ public class CommentService {
         validateCommentBelongsToPost(comment, postId);
         permissionService.assertCanUpdateComment(user, comment);
         contentSafetyService.validateMarkdown(request.getContent());
-        saveHistory(comment, user, ContentHistoryAction.UPDATED, "before update");
+        contentHistory.record(comment, user, ContentHistoryAction.UPDATED, "before update");
         comment.update(request.getContent());
         return UpdateCommentResponse.of(comment);
     }
@@ -130,7 +127,7 @@ public class CommentService {
         Comment comment = getComment(commentId);
         validateCommentBelongsToPost(comment, postId);
         permissionService.assertCanUserDeleteComment(user, comment);
-        saveHistory(comment, user, ContentHistoryAction.USER_DELETED, "user deleted");
+        contentHistory.record(comment, user, ContentHistoryAction.USER_DELETED, "user deleted");
         comment.softDelete(user, "사용자 삭제", false);
     }
 
@@ -158,14 +155,5 @@ public class CommentService {
         commentLikeRepository.deleteByComment(comment);
     }
 
-    private void saveHistory(Comment comment, User actor, ContentHistoryAction action, String reason) {
-        commentHistoryRepository.save(CommentHistory.builder()
-                .comment(comment)
-                .actor(actor)
-                .action(action)
-                .content(comment.getContent())
-                .status(comment.getStatus())
-                .reason(reason)
-                .build());
-    }
+
 }

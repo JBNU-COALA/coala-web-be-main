@@ -64,7 +64,7 @@ public class EducationSeedService {
         var result = new LinkedHashMap<>(catalog.createMissing(pack.catalog()));
         int created = 0;
         for (var file : pack.assets()) {
-            if (!EducationCatalogService.safeFileName(file.name()) || file.data().length > 10485760) throw new CustomException(ErrorCode.VALIDATION_FAILED);
+            if (!EducationSupport.safeFileName(file.name()) || file.data().length > 10485760) throw new CustomException(ErrorCode.VALIDATION_FAILED);
             if (assets.existsByChallenge_IdAndName(file.challengeId(), file.name())) continue;
             var challenge = catalog.challengeEntity(file.challengeId(), true);
             Object declared = new EducationJson().object(challenge.getDetailsJson()).get("files");

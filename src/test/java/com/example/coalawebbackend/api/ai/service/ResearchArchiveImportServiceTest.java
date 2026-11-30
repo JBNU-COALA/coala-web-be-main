@@ -79,4 +79,23 @@ class ResearchArchiveImportServiceTest {
         InfoArticle paper=setup(); ReflectionTestUtils.setField(paper,"humanEdited",true);
         assertThat(service.importPapers()).isZero(); verifyNoInteractions(archives,attachments);
     }
+
+    @Test void refreshesManagedMetadataWhileKeepingTheCopiedPdfDestination() {
+        var paper = setup();
+        service.importPapers();
+        var item = saved.get(9L);
+        item.attachPaper("/media/attachments/30/download");
+        ReflectionTestUtils.setField(paper, "title", "Corrected title");
+        ReflectionTestUtils.setField(paper, "publicationYear", 2025);
+        ReflectionTestUtils.setField(paper, "meta", "연구실 B · 2025");
+        ReflectionTestUtils.setField(paper, "content", "[핵심 요약]\n- 새 요약\n\n[출처]\nhttps://example.org/updated");
+        assertThat(service.importPapers()).isZero();
+        assertThat(item.getTitle()).isEqualTo("Corrected title");
+        assertThat(item.getSummary()).isEqualTo("새 요약");
+        assertThat(item.getLabName()).isEqualTo("연구실 B");
+        assertThat(item.getPublicationYear()).isEqualTo(2025);
+        assertThat(item.getTags()).isEqualTo("논문,2025");
+        assertThat(item.getContent()).contains("https://example.org/updated");
+        assertThat(item.getSourceUrl()).isEqualTo("/media/attachments/30/download");
+    }
 }

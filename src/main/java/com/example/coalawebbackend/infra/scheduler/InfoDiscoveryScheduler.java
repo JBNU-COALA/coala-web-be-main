@@ -35,15 +35,7 @@ public class InfoDiscoveryScheduler {
         jobLock.run(1, () -> {
         importService.ensureKoraAccount();
         importService.exportLabTargets();
-        logImported(importService.importLatestDiscoveries());
-        researchImportService.importCatalogues();
-        mediaImportService.importMedia();
-        researchArchive.importPapers();
-        knowledgeImportService.importKnowledge();
-        importService.exportPublishedIndex();
-        maintenanceService.importReviews();
-        maintenanceSnapshot.export();
-        maintenanceService.exportReceipts();
+        importPipeline();
         });
     }
 
@@ -58,6 +50,11 @@ public class InfoDiscoveryScheduler {
     )
     public void importDiscoveries() {
         jobLock.run(1, () -> {
+        importPipeline();
+        });
+    }
+
+    private void importPipeline() {
         logImported(importService.importLatestDiscoveries());
         researchImportService.importCatalogues();
         mediaImportService.importMedia();
@@ -67,7 +64,6 @@ public class InfoDiscoveryScheduler {
         maintenanceService.importReviews();
         maintenanceSnapshot.export();
         maintenanceService.exportReceipts();
-        });
     }
 
     private void logImported(int imported) {

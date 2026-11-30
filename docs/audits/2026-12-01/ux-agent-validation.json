@@ -1,0 +1,217 @@
+{
+  "date": "2026-12-01",
+  "timezone": "Asia/Seoul",
+  "frontend": {
+    "total": 380,
+    "passed": 380,
+    "failed": 0,
+    "build": "passed",
+    "eslint_errors": 0,
+    "eslint_warnings": 5
+  },
+  "agent": {
+    "total": 52,
+    "failures": 0,
+    "skipped": 0,
+    "ruff": "passed",
+    "passed": 52
+  },
+  "search_comparison": {
+    "workload": {
+      "records": 5000,
+      "queries_per_run": 5,
+      "runs": 5
+    },
+    "scope": "in-memory search, includes index construction, no model/network/file IO",
+    "baseline": "pre-change JSON-per-query/full-sort algorithm",
+    "as_is": [
+      {
+        "elapsed_ms": 620.571,
+        "response_sha256": "66653bd445d524237b275b984d226bd55319b63e586d6bcc94b8f1dfd72fbaa7"
+      },
+      {
+        "elapsed_ms": 613.306,
+        "response_sha256": "66653bd445d524237b275b984d226bd55319b63e586d6bcc94b8f1dfd72fbaa7"
+      },
+      {
+        "elapsed_ms": 430.247,
+        "response_sha256": "66653bd445d524237b275b984d226bd55319b63e586d6bcc94b8f1dfd72fbaa7"
+      },
+      {
+        "elapsed_ms": 456.849,
+        "response_sha256": "66653bd445d524237b275b984d226bd55319b63e586d6bcc94b8f1dfd72fbaa7"
+      },
+      {
+        "elapsed_ms": 592.497,
+        "response_sha256": "66653bd445d524237b275b984d226bd55319b63e586d6bcc94b8f1dfd72fbaa7"
+      }
+    ],
+    "to_be": [
+      {
+        "elapsed_ms": 183.787,
+        "response_sha256": "66653bd445d524237b275b984d226bd55319b63e586d6bcc94b8f1dfd72fbaa7"
+      },
+      {
+        "elapsed_ms": 178.207,
+        "response_sha256": "66653bd445d524237b275b984d226bd55319b63e586d6bcc94b8f1dfd72fbaa7"
+      },
+      {
+        "elapsed_ms": 99.437,
+        "response_sha256": "66653bd445d524237b275b984d226bd55319b63e586d6bcc94b8f1dfd72fbaa7"
+      },
+      {
+        "elapsed_ms": 97.304,
+        "response_sha256": "66653bd445d524237b275b984d226bd55319b63e586d6bcc94b8f1dfd72fbaa7"
+      },
+      {
+        "elapsed_ms": 166.153,
+        "response_sha256": "66653bd445d524237b275b984d226bd55319b63e586d6bcc94b8f1dfd72fbaa7"
+      }
+    ],
+    "response_equivalent": true,
+    "as_is_median_ms": 592.497,
+    "as_is_serializations": 25000,
+    "to_be_median_ms": 166.153,
+    "to_be_serializations": 5000
+  },
+  "runtime_comparison": {
+    "baseline_ref": "e399884e871679c8c5d7742fcbb30b16409d55a1",
+    "python": "3.12.3",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "workload": {
+      "files": 12,
+      "papers": 1800,
+      "tool_calls": 4,
+      "model_calls": 5,
+      "repetitions": 7
+    },
+    "timing_scope": "local corpus + agent orchestration; synthetic model, no network/provider latency",
+    "as_is": {
+      "samples": [
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 1051.177,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 545.481,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 985.43,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 985.368,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 1012.89,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 982.591,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 535.717,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        }
+      ],
+      "median_ms": 985.368,
+      "file_reads": 48,
+      "bytes_read": 3071864,
+      "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+    },
+    "to_be": {
+      "samples": [
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 140.438,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 234.689,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 287.101,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 299.73,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 334.86,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 149.487,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 157.504,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        }
+      ],
+      "median_ms": 234.689,
+      "file_reads": 12,
+      "bytes_read": 767966,
+      "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+    },
+    "response_equivalent": true
+  },
+  "browser": {
+    "engine": "ego-browser",
+    "fixture": "Local HomePage with synthetic API data",
+    "verified": [
+      "newest post precedes popular older post",
+      "retry replaces section failure with content",
+      "playback pause and next slide",
+      "posts loaded while information API still pending",
+      "390px viewport has no horizontal overflow",
+      "controls 40x40px"
+    ],
+    "screenshot_verification": "not completed: screenshot/CDP capture timed out",
+    "space_closed": true,
+    "dev_server_stopped": true
+  },
+  "scope": {
+    "production_deployed": false,
+    "remote_ci_executed": false,
+    "live_model_called": false,
+    "user_judge_changes_preserved": true
+  },
+  "sources": [
+    "https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-session-search/src/lib.rs",
+    "https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-token-estimation/src/lib.rs",
+    "https://github.com/google-gemini/gemini-cli/blob/v0.71.1/packages/core/src/services/loopDetectionService.ts"
+  ]
+}

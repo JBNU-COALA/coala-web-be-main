@@ -132,9 +132,7 @@ public class Post extends BaseEntity {
         this.status = PostStatus.HIDDEN;
     }
 
-    public void block() {
-        this.status = PostStatus.BLOCKED;
-    }
+
 
     public void restore() {
         this.status = PostStatus.ACTIVE;

@@ -25,6 +25,7 @@ class SiteMigrationTest {
                     new ClassPathResource("db/migration/V20260926_1210__create_info_article_bookmarks.sql"),
                     new ClassPathResource("db/migration/V20260926_1220__service_inquiry_management.sql"),
                     new ClassPathResource("db/migration/V20260926_1230__stable_board_categories.sql"));
+            migrations.setSqlScriptEncoding("UTF-8");
             migrations.populate(connection);
             try (var statement = connection.createStatement();
                  var rows = statement.executeQuery("select target_path, image_url from site_banners where enabled = true order by sort_order, id")) {

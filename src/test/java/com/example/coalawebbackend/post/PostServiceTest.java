@@ -24,6 +24,7 @@ import com.example.coalawebbackend.domain.board.service.BoardService;
 import com.example.coalawebbackend.domain.comment.repository.CommentRepository;
 import com.example.coalawebbackend.domain.moderation.entity.PostHistory;
 import com.example.coalawebbackend.domain.moderation.repository.PostHistoryRepository;
+import com.example.coalawebbackend.domain.moderation.service.ContentHistoryService;
 import com.example.coalawebbackend.domain.moderation.service.ContentSafetyService;
 import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.post.entity.Post;
@@ -35,12 +36,14 @@ import com.example.coalawebbackend.domain.user.entity.User;
 import com.example.coalawebbackend.infra.storage.MarkdownArchiveService;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class PostServiceTest {
@@ -78,6 +81,11 @@ class PostServiceTest {
     @Mock
     private ViewCountService viewCountService;
 
+    @BeforeEach
+    void wireSharedHistoryWriter() {
+        ReflectionTestUtils.setField(postService, "contentHistory", new ContentHistoryService(postHistoryRepository, org.mockito.Mockito.mock(com.example.coalawebbackend.domain.moderation.repository.CommentHistoryRepository.class)));
+    }
+
     @Test
     @DisplayName("게시글 생성 성공")
     void createPost_success() {
@@ -112,14 +120,16 @@ class PostServiceTest {
         given(post.getPostId()).willReturn(1L);
         given(postRepository.findByBoardBoardIdAndStatusOrderByCreatedAtDesc(1L, PostStatus.ACTIVE))
                 .willReturn(List.of(post));
-        given(commentRepository.countByPost_PostId(1L)).willReturn(2L);
-        given(postLikeRepository.countByPost(post)).willReturn(3L);
+        given(commentRepository.countForPosts(List.of(1L))).willReturn(List.of(count(1L, 2L)));
+        given(postLikeRepository.countForPosts(List.of(1L))).willReturn(List.of(count(1L, 3L)));
 
         // when
         List<PostListResponse> result = postService.getPosts(1L);
 
         // then
         assertThat(result).hasSize(1);
+        assertThat(result.getFirst().getCommentCount()).isEqualTo(2);
+        assertThat(result.getFirst().getLikeCount()).isEqualTo(3);
         then(postRepository).should(times(1))
                 .findByBoardBoardIdAndStatusOrderByCreatedAtDesc(1L, PostStatus.ACTIVE);
     }
@@ -339,5 +349,11 @@ class PostServiceTest {
                 .isInstanceOf(CustomException.class)
                 .satisfies(e -> assertThat(((CustomException) e).getErrorCode())
                         .isEqualTo(ErrorCode.ACCESS_DENIED));
+    }
+    private com.example.coalawebbackend.domain.post.repository.PostInteractionCount count(Long id, long total) {
+        return new com.example.coalawebbackend.domain.post.repository.PostInteractionCount() {
+            public Long getPostId() { return id; }
+            public long getTotal() { return total; }
+        };
     }
 }

@@ -22,8 +22,11 @@ jobs:
         run: |
           docker build -t coala-media-test infra/media
           docker run --rm --network none --entrypoint python coala-media-test -m unittest discover -s /app -p 'test_*.py'
-      - run: python -m unittest discover -s scripts -p 'test_maintenance_runner.py'
-      - run: python -m unittest discover -s scripts -p 'test_knowledge.py'
+      - name: Test native OCR in its own runtime
+        run: |
+          docker build -t coala-ocr-test -f infra/media/Dockerfile.local-ocr infra/media
+          docker run --rm --network none --entrypoint python -v "$PWD/infra/media/test_local_ocr.py:/app/test_local_ocr.py:ro" coala-ocr-test -m unittest test_local_ocr
+      - run: python -m unittest discover -s scripts -p 'test_*.py'
   publish:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

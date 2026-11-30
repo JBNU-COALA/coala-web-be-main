@@ -27,18 +27,21 @@ import com.example.coalawebbackend.domain.comment.service.CommentService;
 import com.example.coalawebbackend.domain.commentlike.repository.CommentLikeRepository;
 import com.example.coalawebbackend.domain.moderation.entity.CommentHistory;
 import com.example.coalawebbackend.domain.moderation.repository.CommentHistoryRepository;
+import com.example.coalawebbackend.domain.moderation.service.ContentHistoryService;
 import com.example.coalawebbackend.domain.moderation.service.ContentSafetyService;
 import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.post.entity.Post;
 import com.example.coalawebbackend.domain.user.entity.User;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class CommentServiceTest {
@@ -66,6 +69,11 @@ class CommentServiceTest {
 
     @Mock
     private AnonymousProfileService anonymousProfileService;
+
+    @BeforeEach
+    void wireSharedHistoryWriter() {
+        ReflectionTestUtils.setField(commentService, "contentHistory", new ContentHistoryService(org.mockito.Mockito.mock(com.example.coalawebbackend.domain.moderation.repository.PostHistoryRepository.class), commentHistoryRepository));
+    }
 
     @Test
     @DisplayName("댓글 생성 성공")

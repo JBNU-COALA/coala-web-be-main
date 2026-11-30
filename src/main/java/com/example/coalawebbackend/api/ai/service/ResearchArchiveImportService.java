@@ -29,15 +29,15 @@ public class ResearchArchiveImportService {
         int count = 0;
         for (var paper : papers.findByAuthor_IdOrderBySourceDateDescIdDesc(author.getId())) {
             if (paper.getPublicationKey() == null || paper.getPublicationYear() == null || paper.isHumanEdited()) { continue; }
+            String content = paper.getContent().split("\n\n\\[첨부 자료\\]\n", 2)[0];
+            String source = section(content, "공개 원문");
+            if (source.isBlank()) { source = section(content, "출처"); }
+            if (!source.startsWith("https://") || source.length() > 500) { continue; }
+            String lab = paper.getMeta().replaceFirst(" · \\d{4}$", "");
+            String summary = section(content, "핵심 요약").replaceFirst("^- ", "");
+            if (summary.length() > 500) { summary = summary.substring(0, 497) + "…"; }
             var item = archives.findByPaperId(paper.getId()).orElse(null);
             if (item == null) {
-                String content = paper.getContent().split("\n\n\\[첨부 자료\\]\n", 2)[0];
-                String source = section(content, "공개 원문");
-                if (source.isBlank()) { source = section(content, "출처"); }
-                if (!source.startsWith("https://") || source.length() > 500) { continue; }
-                String lab = paper.getMeta().replaceFirst(" · \\d{4}$", "");
-                String summary = section(content, "핵심 요약").replaceFirst("^- ", "");
-                if (summary.length() > 500) { summary = summary.substring(0, 497) + "…"; }
                 item = archives.save(ArchiveItem.builder().category(ArchiveCategory.LABS)
                         .owner(author).ownerName("코라").title(paper.getTitle()).summary(summary)
                         .labName(lab).materialType("PAPER").publicationYear(paper.getPublicationYear())
@@ -48,6 +48,7 @@ public class ResearchArchiveImportService {
                 item = archives.findForUpdate(item.getId()).orElseThrow();
             }
             if (!item.isManaged() || item.isRemoved()) { continue; }
+            item.refreshPaper(paper.getTitle(), summary, lab, paper.getPublicationYear(), content, source);
             var active = attachments.findByTargetTypeAndTargetIdAndStatus(
                     AttachmentTargetType.ARCHIVE, item.getId(), AttachmentStatus.ACTIVE);
             if (!active.isEmpty()) { continue; }

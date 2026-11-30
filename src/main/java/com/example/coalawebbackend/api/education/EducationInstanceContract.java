@@ -25,7 +25,7 @@ public final class EducationInstanceContract {
             var expiry = LocalDateTime.parse((String) data.get("expires_at"), DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
             var now = LocalDateTime.now(ZoneOffset.UTC);
             if (!expiry.isAfter(now) || expiry.isAfter(now.plusHours(2))) throw new IllegalArgumentException();
-            return new Validated(EducationCatalogService.map("id", id, "challenge_id", challengeId, "host", "", "port", 0,
+            return new Validated(EducationSupport.map("id", id, "challenge_id", challengeId, "host", "", "port", 0,
                     "kind", kind, "url", address, "connection_url", address, "expires_at", data.get("expires_at"),
                     "ready", true, "runtime", "kubernetes-gvisor", "dry_run", false), expiry);
         } catch (RuntimeException error) { throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE); }

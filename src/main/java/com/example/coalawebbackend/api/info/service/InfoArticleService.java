@@ -249,9 +249,7 @@ public class InfoArticleService {
         return value.trim().replaceFirst("^\\[(소식|대회|연구실|자료)]\\s*", "");
     }
 
-    private InfoArticleResponse toResponse(InfoArticle article) {
-        return toResponse(article, null);
-    }
+
 
     private InfoArticleResponse toResponse(InfoArticle article, Long currentUserId) {
         return toResponse(article, attachmentService.findActiveInfoArticleAttachments(article.getId()),

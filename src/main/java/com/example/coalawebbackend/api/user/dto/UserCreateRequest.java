@@ -98,10 +98,10 @@ public class UserCreateRequest {
     @Schema(example = "ENROLLED", description = "PROFESSOR / ASSISTANT / ENROLLED / ON_LEAVE / GRADUATED / GENERAL")
     private AcademicStatus academicStatus;
 
-    public User toEntity() {
+    public User toEntity(String encodedPassword) {
         return User.builder()
                 .email(normalizeEmail())
-                .password(password)
+                .password(encodedPassword)
                 .name(name)
                 .nickname(nickname)
                 .birthDate(birthDate)

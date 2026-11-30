@@ -1,5 +1,7 @@
 package com.example.coalawebbackend.api.education;
 
+import static com.example.coalawebbackend.api.education.EducationSupport.*;
+
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
 import com.example.coalawebbackend.domain.education.*;
@@ -7,8 +9,6 @@ import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.user.entity.User;
 import jakarta.validation.Validator;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -208,7 +208,6 @@ public class EducationCatalogService {
     private void version(Long current, Long supplied) {
         if (current != null && !current.equals(supplied)) throw new CustomException(ErrorCode.EDUCATION_CONFLICT);
     }
-    static void require(boolean condition) { if (!condition) throw new CustomException(ErrorCode.VALIDATION_FAILED); }
     private static String blankToNull(String value) {
         return value.isBlank() ? null : value.trim();
     }
@@ -224,16 +223,5 @@ public class EducationCatalogService {
         require("https".equalsIgnoreCase(parsed.getScheme()) && parsed.getHost() != null && parsed.getUserInfo() == null);
         return url;
     }
-    static boolean safeFileName(String name) {
-        return !name.startsWith("/") && !name.matches(".*[\\\\?#%\\x00].*") && Arrays.stream(name.split("/", -1)).noneMatch(part -> part.isEmpty() || part.equals("..") || part.equals("."));
-    }
-    static String answerDigest(String value) {
-        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); }
-        catch (Exception error) { throw new IllegalStateException(error); }
-    }
-    static Map<String, Object> map(Object... pairs) {
-        var result = new LinkedHashMap<String, Object>();
-        for (int i = 0; i < pairs.length; i += 2) result.put((String) pairs[i], pairs[i + 1]);
-        return result;
-    }
+
 }

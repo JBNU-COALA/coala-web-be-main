@@ -30,11 +30,7 @@ public class ApiResponse<T> {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private final T payload;
 
-    // 성공 응답
-    public static <T> ResponseEntity<ApiResponse<T>> onSuccess(BaseCode code, T payload) {
-        ApiResponse<T> response = new ApiResponse<>(true, code.getReasonHttpStatus().getMessage(), null, payload);
-        return ResponseEntity.status(code.getReasonHttpStatus().getHttpStatus()).body(response);
-    }
+
 
     // 실패 응답
     public static <T> ResponseEntity<ApiResponse<T>> onFailure(BaseCode code) {

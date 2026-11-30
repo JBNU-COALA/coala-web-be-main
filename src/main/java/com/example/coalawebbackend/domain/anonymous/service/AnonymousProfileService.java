@@ -7,6 +7,9 @@ import com.example.coalawebbackend.domain.anonymous.repository.AnonymousProfileR
 import com.example.coalawebbackend.domain.board.entity.Board;
 import com.example.coalawebbackend.domain.board.entity.BoardType;
 import com.example.coalawebbackend.domain.user.entity.User;
+import java.util.Collection;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +36,12 @@ public class AnonymousProfileService {
         return anonymousProfileRepository.findByBoard_BoardIdAndUser_Id(board.getBoardId(), user.getId())
                 .map(AnonymousProfile::getDisplayName)
                 .orElse(AnonymousProfile.DEFAULT_DISPLAY_NAME);
+    }
+
+    public Map<Long, String> getDisplayNames(Long boardId, Collection<Long> userIds) {
+        if (userIds.isEmpty()) return Map.of();
+        return anonymousProfileRepository.findByBoard_BoardIdAndUser_IdIn(boardId, userIds).stream()
+                .collect(Collectors.toMap(profile -> profile.getUser().getId(), AnonymousProfile::getDisplayName));
     }
 
     @Transactional

@@ -10,8 +10,8 @@ import org.springframework.data.repository.query.Param;
 public interface InfoArticleRepository extends JpaRepository<InfoArticle, Long> {
     java.util.List<InfoArticle> findByTitleIgnoreCaseAndPublicationYearIsNotNull(String title);
 
-    boolean existsByPublicationKey(String publicationKey);
-    boolean existsByPublicationYearAndTitleIgnoreCaseAndMeta(Integer publicationYear, String title, String meta);
+
+
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     java.util.Optional<InfoArticle> findByPublicationKey(String publicationKey);

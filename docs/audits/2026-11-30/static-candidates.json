@@ -1,0 +1,1744 @@
+{
+  "method_count": 1345,
+  "call_sites": 9550,
+  "parse_errors": [],
+  "unused_candidates_NOT_all_dead": [
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/CoalaWebBackendApplication.java",
+      "owner": "CoalaWebBackendApplication",
+      "name": "main",
+      "line": 13,
+      "end": 15,
+      "params": 1,
+      "private": false,
+      "signature": "public static void main(String[] args) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatController.java",
+      "owner": "ChatController",
+      "name": "presence",
+      "line": 74,
+      "end": 77,
+      "params": 2,
+      "private": false,
+      "signature": "@GetMapping(\"/rooms/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatEventBridge.java",
+      "owner": "ChatEventBridge",
+      "name": "publishTyping",
+      "line": 28,
+      "end": 35,
+      "params": 1,
+      "private": false,
+      "signature": "@EventListener\r\n    public void publishTyping(ChatTyping event) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatEventBridge.java",
+      "owner": "ChatEventBridge",
+      "name": "publish",
+      "line": 37,
+      "end": 45,
+      "params": 1,
+      "private": false,
+      "signature": "@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)\r\n    public void publish(ChatChanged event) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatEventBridge.java",
+      "owner": "ChatEventBridge",
+      "name": "onMessage",
+      "line": 47,
+      "end": 64,
+      "params": 2,
+      "private": false,
+      "signature": "@Override\r\n    public void onMessage(Message message, byte[] pattern) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatRealtimeConfig.java",
+      "owner": "ChatRealtimeConfig",
+      "name": "registerWebSocketHandlers",
+      "line": 25,
+      "end": 29,
+      "params": 1,
+      "private": false,
+      "signature": "@Override\r\n    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatRealtimeConfig.java",
+      "owner": "ChatRealtimeConfig",
+      "name": "chatRedisExecutor",
+      "line": 31,
+      "end": 40,
+      "params": 0,
+      "private": false,
+      "signature": "@Bean\r\n    @ConditionalOnProperty(name = \"app.chat.realtime.enabled\", havingValue = \"true\", matchIfMissing = true)\r\n    public ThreadPoolTaskExecutor chatRedisExecutor() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatRealtimeConfig.java",
+      "owner": "ChatRealtimeConfig",
+      "name": "chatRedisListener",
+      "line": 42,
+      "end": 52,
+      "params": 3,
+      "private": false,
+      "signature": "@Bean\r\n    @ConditionalOnProperty(name = \"app.chat.realtime.enabled\", havingValue = \"true\", matchIfMissing = true)\r\n    public RedisMessageListenerContainer chatRedisListener(RedisConnectionFactory factory,\r\n            ChatEventBridge bridge, ThreadPoolTaskExecutor chatRedisExecutor) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatWebSocketHandler.java",
+      "owner": "ChatWebSocketHandler",
+      "name": "afterConnectionEstablished",
+      "line": 53,
+      "end": 61,
+      "params": 1,
+      "private": false,
+      "signature": "@Override\r\n    public void afterConnectionEstablished(WebSocketSession session) throws Exception "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatWebSocketHandler.java",
+      "owner": "ChatWebSocketHandler",
+      "name": "handleTextMessage",
+      "line": 63,
+      "end": 117,
+      "params": 2,
+      "private": false,
+      "signature": "@Override\r\n    protected void handleTextMessage(WebSocketSession session, TextMessage message) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatWebSocketHandler.java",
+      "owner": "ChatWebSocketHandler",
+      "name": "expireConnections",
+      "line": 166,
+      "end": 174,
+      "params": 0,
+      "private": false,
+      "signature": "@Scheduled(fixedDelay = 5000)\r\n    public void expireConnections() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatWebSocketHandler.java",
+      "owner": "ChatWebSocketHandler",
+      "name": "afterConnectionClosed",
+      "line": 214,
+      "end": 218,
+      "params": 2,
+      "private": false,
+      "signature": "@Override\r\n    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatWebSocketHandler.java",
+      "owner": "ChatWebSocketHandler",
+      "name": "handleTransportError",
+      "line": 220,
+      "end": 224,
+      "params": 2,
+      "private": false,
+      "signature": "@Override\r\n    public void handleTransportError(WebSocketSession session, Throwable exception) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/chat/ChatWebSocketHandler.java",
+      "owner": "ChatWebSocketHandler",
+      "name": "shutdown",
+      "line": 226,
+      "end": 229,
+      "params": 0,
+      "private": false,
+      "signature": "@PreDestroy\r\n    public void shutdown() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationAdminController.java",
+      "owner": "EducationAdminController",
+      "name": "seed",
+      "line": 20,
+      "end": 20,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/seed\") public Object seed(@AuthenticationPrincipal String userId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationAdminController.java",
+      "owner": "EducationAdminController",
+      "name": "subjects",
+      "line": 34,
+      "end": 35,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/subjects\")\r\n    public Object subjects(@AuthenticationPrincipal String userId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationAdminController.java",
+      "owner": "EducationAdminController",
+      "name": "subject",
+      "line": 36,
+      "end": 40,
+      "params": 3,
+      "private": false,
+      "signature": "@PutMapping(\"/subjects/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationAdminController.java",
+      "owner": "EducationAdminController",
+      "name": "courses",
+      "line": 41,
+      "end": 42,
+      "params": 2,
+      "private": false,
+      "signature": "@GetMapping(\"/subjects/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationAdminController.java",
+      "owner": "EducationAdminController",
+      "name": "course",
+      "line": 43,
+      "end": 44,
+      "params": 2,
+      "private": false,
+      "signature": "@GetMapping(\"/courses/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationAdminController.java",
+      "owner": "EducationAdminController",
+      "name": "challenges",
+      "line": 50,
+      "end": 51,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/challenges\")\r\n    public Object challenges(@AuthenticationPrincipal String userId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationAdminController.java",
+      "owner": "EducationAdminController",
+      "name": "challenge",
+      "line": 52,
+      "end": 53,
+      "params": 2,
+      "private": false,
+      "signature": "@GetMapping(\"/challenges/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationController.java",
+      "owner": "EducationController",
+      "name": "noCache",
+      "line": 20,
+      "end": 21,
+      "params": 1,
+      "private": false,
+      "signature": "@ModelAttribute\r\n    void noCache(HttpServletResponse response) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationController.java",
+      "owner": "EducationController",
+      "name": "subjects",
+      "line": 23,
+      "end": 24,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/subjects\")\r\n    public Object subjects(@AuthenticationPrincipal String userId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationController.java",
+      "owner": "EducationController",
+      "name": "courses",
+      "line": 25,
+      "end": 26,
+      "params": 2,
+      "private": false,
+      "signature": "@GetMapping(\"/subjects/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationController.java",
+      "owner": "EducationController",
+      "name": "course",
+      "line": 27,
+      "end": 28,
+      "params": 2,
+      "private": false,
+      "signature": "@GetMapping(\"/courses/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationController.java",
+      "owner": "EducationController",
+      "name": "progress",
+      "line": 29,
+      "end": 32,
+      "params": 4,
+      "private": false,
+      "signature": "@PutMapping(\"/courses/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationController.java",
+      "owner": "EducationController",
+      "name": "challenges",
+      "line": 33,
+      "end": 36,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/hacking/challenges\")\r\n    public Object challenges(@AuthenticationPrincipal String userId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationController.java",
+      "owner": "EducationController",
+      "name": "challenge",
+      "line": 37,
+      "end": 38,
+      "params": 2,
+      "private": false,
+      "signature": "@GetMapping(\"/hacking/challenges/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/JudgeAdminController.java",
+      "owner": "JudgeAdminController",
+      "name": "noCache",
+      "line": 14,
+      "end": 14,
+      "params": 1,
+      "private": false,
+      "signature": "@ModelAttribute void noCache(HttpServletResponse response) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/JudgeController.java",
+      "owner": "JudgeController",
+      "name": "noCache",
+      "line": 16,
+      "end": 16,
+      "params": 1,
+      "private": false,
+      "signature": "@ModelAttribute void noCache(HttpServletResponse response) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/JupyterController.java",
+      "owner": "JupyterController",
+      "name": "noStore",
+      "line": 59,
+      "end": 63,
+      "params": 1,
+      "private": false,
+      "signature": "@ModelAttribute\r\n    void noStore(HttpServletResponse response) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/JupyterController.java",
+      "owner": "JupyterController",
+      "name": "authorize",
+      "line": 73,
+      "end": 90,
+      "params": 2,
+      "private": false,
+      "signature": "@PostMapping(\"/authorize\")\r\n    public Map<String, String> authorize(@AuthenticationPrincipal String userId, @RequestBody AuthorizeRequest input) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/JupyterController.java",
+      "owner": "JupyterController",
+      "name": "token",
+      "line": 92,
+      "end": 109,
+      "params": 5,
+      "private": false,
+      "signature": "@PostMapping(value = \"/token\", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)\r\n    public Map<String, Object> token(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,\r\n            @RequestParam(\"grant_type\") String grantType, @RequestParam(\"redirect_uri\") String redirectUri,\r\n            @RequestParam(\"code\") String code, @RequestParam(\"code_verifier\") String verifier) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/JupyterController.java",
+      "owner": "JupyterController",
+      "name": "userinfo",
+      "line": 111,
+      "end": 122,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/userinfo\")\r\n    public Map<String, String> userinfo(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/JupyterGpuClient.java",
+      "owner": "JupyterGpuClient",
+      "name": "getFilename",
+      "line": 79,
+      "end": 82,
+      "params": 0,
+      "private": false,
+      "signature": "@Override\r\n            public String getFilename() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/JupyterGpuController.java",
+      "owner": "JupyterGpuController",
+      "name": "cancel",
+      "line": 113,
+      "end": 122,
+      "params": 2,
+      "private": false,
+      "signature": "@PostMapping(\"/jobs/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/JupyterGpuController.java",
+      "owner": "JupyterGpuController",
+      "name": "log",
+      "line": 124,
+      "end": 131,
+      "params": 3,
+      "private": false,
+      "signature": "@GetMapping(\"/jobs/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/JupyterGpuController.java",
+      "owner": "JupyterGpuController",
+      "name": "results",
+      "line": 133,
+      "end": 137,
+      "params": 2,
+      "private": false,
+      "signature": "@GetMapping(\"/jobs/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/JupyterGpuController.java",
+      "owner": "JupyterGpuController",
+      "name": "gpuError",
+      "line": 139,
+      "end": 142,
+      "params": 1,
+      "private": false,
+      "signature": "@ExceptionHandler(GpuFailure.class)\r\n    ResponseEntity<Map<String, String>> gpuError(GpuFailure failure) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/employment/EmploymentAdminController.java",
+      "owner": "EmploymentAdminController",
+      "name": "options",
+      "line": 12,
+      "end": 12,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/options\") public Object options(@AuthenticationPrincipal String id) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/employment/EmploymentAdminController.java",
+      "owner": "EmploymentAdminController",
+      "name": "reviews",
+      "line": 13,
+      "end": 16,
+      "params": 4,
+      "private": false,
+      "signature": "@GetMapping(\"/reviews\") public Object reviews(@RequestParam(required = false) String outcome, @RequestParam(required = false) String q,\r\n            @RequestParam(defaultValue = \"0\") int page, @AuthenticationPrincipal String id) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/employment/EmploymentController.java",
+      "owner": "EmploymentController",
+      "name": "noCache",
+      "line": 16,
+      "end": 16,
+      "params": 1,
+      "private": false,
+      "signature": "@ModelAttribute void noCache(HttpServletResponse response) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/employment/EmploymentController.java",
+      "owner": "EmploymentController",
+      "name": "options",
+      "line": 17,
+      "end": 17,
+      "params": 0,
+      "private": false,
+      "signature": "@GetMapping(\"/options\") public Object options() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/study/StudyController.java",
+      "owner": "StudyController",
+      "name": "uploadPhoto",
+      "line": 26,
+      "end": 34,
+      "params": 2,
+      "private": false,
+      "signature": "@PostMapping(\"/photos\")\r\n    @ResponseStatus(HttpStatus.CREATED)\r\n    public AttachmentUploadResponse uploadPhoto(\r\n            @RequestParam(\"file\") MultipartFile file,\r\n            @AuthenticationPrincipal String userId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/study/StudyController.java",
+      "owner": "StudyController",
+      "name": "members",
+      "line": 36,
+      "end": 40,
+      "params": 2,
+      "private": false,
+      "signature": "@GetMapping(\"/members\")\r\n    public List<StudyDtos.MemberOption> members(@RequestParam(defaultValue = \"\") String query,\r\n                                               @AuthenticationPrincipal String userId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/study/StudyController.java",
+      "owner": "StudyController",
+      "name": "groups",
+      "line": 42,
+      "end": 45,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/groups\")\r\n    public List<StudyDtos.Group> groups(@AuthenticationPrincipal String userId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/study/StudyController.java",
+      "owner": "StudyController",
+      "name": "records",
+      "line": 53,
+      "end": 60,
+      "params": 5,
+      "private": false,
+      "signature": "@GetMapping(\"/records\")\r\n    public List<StudyDtos.Record> records(\r\n            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,\r\n            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,\r\n            @RequestParam(required = false) Long groupId, @RequestParam(required = false) Long memberId,\r\n            @AuthenticationPrincipal String userId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/study/StudyController.java",
+      "owner": "StudyController",
+      "name": "delete",
+      "line": 73,
+      "end": 77,
+      "params": 3,
+      "private": false,
+      "signature": "@DeleteMapping(\"/records/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/admin/controller/AdminAuditController.java",
+      "owner": "AdminAuditController",
+      "name": "getAuditLogs",
+      "line": 26,
+      "end": 36,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping\r\n    @Transactional(readOnly = true)\r\n    public ResponseEntity<List<AdminActionLogResponse>> getAuditLogs(\r\n            @AuthenticationPrincipal String adminId\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/admin/controller/AdminCommentController.java",
+      "owner": "AdminCommentController",
+      "name": "list",
+      "line": 23,
+      "end": 36,
+      "params": 4,
+      "private": false,
+      "signature": "@GetMapping @Transactional(readOnly = true)\r\n    public Object list(@AuthenticationPrincipal String actor, @RequestParam(required = false) CommentStatus status,\r\n            @RequestParam(defaultValue = \"\") String q, @RequestParam(defaultValue = \"0\") int page) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/admin/controller/AdminUserController.java",
+      "owner": "AdminUserController",
+      "name": "updateProfile",
+      "line": 40,
+      "end": 48,
+      "params": 4,
+      "private": false,
+      "signature": "@PatchMapping(\"/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/admin/controller/AdminUserController.java",
+      "owner": "AdminUserController",
+      "name": "updateRole",
+      "line": 59,
+      "end": 83,
+      "params": 4,
+      "private": false,
+      "signature": "@PatchMapping(\"/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/ai/controller/AiController.java",
+      "owner": "AiController",
+      "name": "chat",
+      "line": 32,
+      "end": 40,
+      "params": 3,
+      "private": false,
+      "signature": "@PostMapping(\"/chat\")\r\n    public ResponseEntity<AiChatResponse> chat(\r\n            @Valid @RequestBody AiChatRequest request,\r\n            @AuthenticationPrincipal String userId,\r\n            HttpServletRequest httpRequest\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/ai/controller/AiController.java",
+      "owner": "AiController",
+      "name": "runAgent",
+      "line": 42,
+      "end": 50,
+      "params": 3,
+      "private": false,
+      "signature": "@PostMapping(\"/agent\")\r\n    public ResponseEntity<AiChatResponse> runAgent(\r\n            @Valid @RequestBody AiChatRequest request,\r\n            @AuthenticationPrincipal String userId,\r\n            HttpServletRequest httpRequest\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/ai/controller/AiController.java",
+      "owner": "AiController",
+      "name": "getLatestContestDigest",
+      "line": 52,
+      "end": 55,
+      "params": 0,
+      "private": false,
+      "signature": "@GetMapping(\"/contests/latest\")\r\n    public ResponseEntity<ContestDigestResponse> getLatestContestDigest() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/ai/controller/HermesMaintenanceController.java",
+      "owner": "HermesMaintenanceController",
+      "name": "invalidProposal",
+      "line": 27,
+      "end": 31,
+      "params": 0,
+      "private": false,
+      "signature": "@ExceptionHandler(IllegalArgumentException.class)\r\n    @ResponseStatus(HttpStatus.BAD_REQUEST)\r\n    public Object invalidProposal() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/ai/controller/HermesMaintenanceController.java",
+      "owner": "HermesMaintenanceController",
+      "name": "reviews",
+      "line": 33,
+      "end": 37,
+      "params": 3,
+      "private": false,
+      "signature": "@GetMapping(\"/reviews\")\r\n    public Object reviews(@AuthenticationPrincipal String userId,\r\n            @RequestParam(defaultValue = \"PENDING\") String status, @RequestParam(defaultValue = \"0\") int page) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/ai/controller/HermesMaintenanceController.java",
+      "owner": "HermesMaintenanceController",
+      "name": "decide",
+      "line": 46,
+      "end": 52,
+      "params": 4,
+      "private": false,
+      "signature": "@PostMapping(\"/reviews/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/ai/kora/KoraController.java",
+      "owner": "KoraController",
+      "name": "chat",
+      "line": 33,
+      "end": 38,
+      "params": 3,
+      "private": false,
+      "signature": "@PostMapping(\"/chat\")\r\n    public KoraDtos.ChatResponse chat(@Valid @RequestBody KoraDtos.ChatRequest request,\r\n            @AuthenticationPrincipal String userId, HttpServletRequest httpRequest) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/ai/kora/KoraController.java",
+      "owner": "KoraController",
+      "name": "conversation",
+      "line": 40,
+      "end": 43,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/conversation\")\r\n    public KoraDtos.Conversation conversation(@AuthenticationPrincipal String userId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/attachment/controller/AttachmentController.java",
+      "owner": "AttachmentController",
+      "name": "download",
+      "line": 51,
+      "end": 66,
+      "params": 2,
+      "private": false,
+      "signature": "@GetMapping(\"/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/controller/AuthController.java",
+      "owner": "AuthController",
+      "name": "login",
+      "line": 36,
+      "end": 45,
+      "params": 2,
+      "private": false,
+      "signature": "@PostMapping(\"/login\")\r\n    @Override\r\n    public ResponseEntity<TokenResponse> login(\r\n            @Valid @RequestBody LoginRequest request,\r\n            HttpServletRequest httpRequest\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/controller/AuthController.java",
+      "owner": "AuthController",
+      "name": "resendEmailVerification",
+      "line": 64,
+      "end": 71,
+      "params": 2,
+      "private": false,
+      "signature": "@PostMapping(\"/email-verification/resend\")\r\n    @Override\r\n    public ResponseEntity<EmailVerificationResponse> resendEmailVerification(\r\n            @Valid @RequestBody EmailVerificationResendRequest request,\r\n            HttpServletRequest httpRequest) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/controller/AuthController.java",
+      "owner": "AuthController",
+      "name": "confirmEmailVerification",
+      "line": 73,
+      "end": 78,
+      "params": 1,
+      "private": false,
+      "signature": "@PostMapping(\"/email-verification/confirm\")\r\n    @Override\r\n    public ResponseEntity<EmailVerificationResponse> confirmEmailVerification(\r\n            @Valid @RequestBody EmailVerificationConfirmRequest request) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/controller/AuthController.java",
+      "owner": "AuthController",
+      "name": "requestPasswordReset",
+      "line": 80,
+      "end": 87,
+      "params": 2,
+      "private": false,
+      "signature": "@PostMapping(\"/password-reset/request\")\r\n    @Override\r\n    public ResponseEntity<EmailVerificationResponse> requestPasswordReset(\r\n            @Valid @RequestBody PasswordResetRequest request,\r\n            HttpServletRequest httpRequest) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/controller/AuthController.java",
+      "owner": "AuthController",
+      "name": "confirmPasswordReset",
+      "line": 89,
+      "end": 94,
+      "params": 1,
+      "private": false,
+      "signature": "@PostMapping(\"/password-reset/confirm\")\r\n    @Override\r\n    public ResponseEntity<EmailVerificationResponse> confirmPasswordReset(\r\n            @Valid @RequestBody PasswordResetConfirmRequest request) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/controller/AuthControllerSpec.java",
+      "owner": "AuthControllerSpec",
+      "name": "login",
+      "line": 23,
+      "end": 37,
+      "params": 2,
+      "private": false,
+      "signature": "@Operation(summary = \"로그인\", description = \"이메일·비밀번호로 로그인하여 액세스/리프레시 토큰을 발급합니다.\")\r\n    @ApiResponses("
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/controller/AuthControllerSpec.java",
+      "owner": "AuthControllerSpec",
+      "name": "resendEmailVerification",
+      "line": 60,
+      "end": 70,
+      "params": 2,
+      "private": false,
+      "signature": "@Operation(summary = \"이메일 인증 메일 재발송\", description = \"미인증 계정에 이메일 인증번호를 다시 보냅니다.\")\r\n    @ApiResponses("
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/controller/AuthControllerSpec.java",
+      "owner": "AuthControllerSpec",
+      "name": "confirmEmailVerification",
+      "line": 72,
+      "end": 82,
+      "params": 1,
+      "private": false,
+      "signature": "@Operation(summary = \"이메일 인증 확인\", description = \"인증번호를 확인하고 사용자 이메일 인증 상태를 완료로 변경합니다.\")\r\n    @ApiResponses("
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/controller/AuthControllerSpec.java",
+      "owner": "AuthControllerSpec",
+      "name": "requestPasswordReset",
+      "line": 84,
+      "end": 94,
+      "params": 2,
+      "private": false,
+      "signature": "@Operation(summary = \"비밀번호 변경 인증번호 발송\", description = \"가입된 이메일로 비밀번호 변경 인증번호를 발송합니다.\")\r\n    @ApiResponses("
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/controller/AuthControllerSpec.java",
+      "owner": "AuthControllerSpec",
+      "name": "confirmPasswordReset",
+      "line": 96,
+      "end": 106,
+      "params": 1,
+      "private": false,
+      "signature": "@Operation(summary = \"비밀번호 변경 확인\", description = \"이메일 인증번호를 확인한 뒤 새 비밀번호로 변경합니다.\")\r\n    @ApiResponses("
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/comment/controller/CommentController.java",
+      "owner": "CommentController",
+      "name": "createComment",
+      "line": 35,
+      "end": 46,
+      "params": 4,
+      "private": false,
+      "signature": "@PostMapping\r\n    public ResponseEntity<CreateCommentResponse> createComment(\r\n            @PathVariable Long postId,\r\n            @Valid @RequestBody CreateCommentRequest request,\r\n            @AuthenticationPrincipal String userId,\r\n            HttpServletRequest httpRequest\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/comment/controller/CommentController.java",
+      "owner": "CommentController",
+      "name": "createReply",
+      "line": 48,
+      "end": 60,
+      "params": 5,
+      "private": false,
+      "signature": "@PostMapping(\"/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/comment/controller/CommentControllerSpec.java",
+      "owner": "CommentControllerSpec",
+      "name": "createComment",
+      "line": 25,
+      "end": 38,
+      "params": 4,
+      "private": false,
+      "signature": "@Operation(summary = \"댓글 생성\", description = \"게시글에 댓글을 작성합니다.\")\r\n    @ApiResponses("
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/comment/controller/CommentControllerSpec.java",
+      "owner": "CommentControllerSpec",
+      "name": "createReply",
+      "line": 40,
+      "end": 47,
+      "params": 5,
+      "private": false,
+      "signature": "@Operation(summary = \"대댓글 생성\", description = \"댓글에 대댓글을 작성합니다.\")\r\n    ResponseEntity<CreateCommentResponse> createReply(\r\n            @PathVariable Long postId,\r\n            @PathVariable Long commentId,\r\n            @Valid @RequestBody CreateCommentRequest request,\r\n            String userId,\r\n            jakarta.servlet.http.HttpServletRequest httpRequest\r\n    );"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/info/controller/InfoArticleController.java",
+      "owner": "InfoArticleController",
+      "name": "toggleArticleLike",
+      "line": 98,
+      "end": 105,
+      "params": 2,
+      "private": false,
+      "signature": "@PostMapping(\"/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/info/service/InfoArticleService.java",
+      "owner": "InfoArticleService",
+      "name": "getArticles",
+      "line": 56,
+      "end": 58,
+      "params": 2,
+      "private": false,
+      "signature": "public List<InfoArticleResponse> getArticles(String filter, String query) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/info/service/InfoArticleService.java",
+      "owner": "InfoArticleService",
+      "name": "toResponse",
+      "line": 252,
+      "end": 254,
+      "params": 1,
+      "private": true,
+      "signature": "private InfoArticleResponse toResponse(InfoArticle article) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/moderation/controller/AdminModerationController.java",
+      "owner": "AdminModerationController",
+      "name": "handleReport",
+      "line": 43,
+      "end": 53,
+      "params": 4,
+      "private": false,
+      "signature": "@PatchMapping(\"/reports/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/moderation/controller/AdminModerationController.java",
+      "owner": "AdminModerationController",
+      "name": "getSanctions",
+      "line": 153,
+      "end": 156,
+      "params": 2,
+      "private": false,
+      "signature": "@GetMapping(\"/sanctions\")\r\n    public Object getSanctions(@AuthenticationPrincipal String userId, @RequestParam Long targetUserId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/notification/controller/NotificationController.java",
+      "owner": "NotificationController",
+      "name": "getInterests",
+      "line": 31,
+      "end": 34,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/interests\")\r\n    public InterestNotificationService.Settings getInterests(@AuthenticationPrincipal String userId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/notification/controller/NotificationController.java",
+      "owner": "NotificationController",
+      "name": "saveInterests",
+      "line": 35,
+      "end": 38,
+      "params": 2,
+      "private": false,
+      "signature": "@PutMapping(\"/interests\")\r\n    public InterestNotificationService.Settings saveInterests(@AuthenticationPrincipal String userId, @Valid @RequestBody InterestNotificationService.Settings input) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/notification/controller/NotificationController.java",
+      "owner": "NotificationController",
+      "name": "getUnreadCount",
+      "line": 45,
+      "end": 49,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/unread-count\")\r\n    public ResponseEntity<UnreadNotificationCountResponse> getUnreadCount(@AuthenticationPrincipal String userId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/post/controller/PostController.java",
+      "owner": "PostController",
+      "name": "createPost",
+      "line": 34,
+      "end": 45,
+      "params": 4,
+      "private": false,
+      "signature": "@PostMapping(\"/boards/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/post/controller/PostControllerSpec.java",
+      "owner": "PostControllerSpec",
+      "name": "createPost",
+      "line": 26,
+      "end": 42,
+      "params": 4,
+      "private": false,
+      "signature": "@Operation(summary = \"게시글 생성\", description = \"특정 게시판에 새로운 게시글을 생성합니다.\")\r\n    @ApiResponses("
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/recruit/service/RecruitService.java",
+      "owner": "RecruitService",
+      "name": "getRecruit",
+      "line": 77,
+      "end": 82,
+      "params": 1,
+      "private": false,
+      "signature": "@Transactional\r\n    public RecruitPostResponse getRecruit(String recruitId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "getInstanceApplications",
+      "line": 98,
+      "end": 104,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/instances/applications\")\r\n    @Operation(summary = \"인스턴스 신청 목록 조회\", description = \"인스턴스 신청 내역을 조회합니다.\")\r\n    public ResponseEntity<List<InstanceApplicationResponse>> getInstanceApplications(\r\n            @AuthenticationPrincipal String userId\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "getInstanceApplication",
+      "line": 106,
+      "end": 113,
+      "params": 2,
+      "private": false,
+      "signature": "@GetMapping(\"/instances/applications/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "createInstanceApplication",
+      "line": 115,
+      "end": 123,
+      "params": 2,
+      "private": false,
+      "signature": "@PostMapping(\"/instances/applications\")\r\n    @Operation(summary = \"인스턴스 신청 생성\", description = \"인스턴스 대여 신청을 생성합니다.\")\r\n    public ResponseEntity<InstanceApplicationResponse> createInstanceApplication(\r\n            @AuthenticationPrincipal String userId,\r\n            @Valid @RequestBody InstanceApplicationRequest request\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "updateInstanceApplication",
+      "line": 125,
+      "end": 133,
+      "params": 3,
+      "private": false,
+      "signature": "@PatchMapping(\"/instances/applications/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "getDomainApplications",
+      "line": 135,
+      "end": 141,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/domains/applications\")\r\n    @Operation(summary = \"도메인 신청 목록 조회\", description = \"도메인 신청 내역을 조회합니다. 관리자는 전체, 일반 사용자는 본인 신청만 조회합니다.\")\r\n    public ResponseEntity<List<DomainApplicationResponse>> getDomainApplications(\r\n            @AuthenticationPrincipal String userId\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "createDomainApplication",
+      "line": 143,
+      "end": 151,
+      "params": 2,
+      "private": false,
+      "signature": "@PostMapping(\"/domains/applications\")\r\n    @Operation(summary = \"도메인 신청 생성\", description = \"서비스 도메인 신청을 생성합니다.\")\r\n    public ResponseEntity<DomainApplicationResponse> createDomainApplication(\r\n            @AuthenticationPrincipal String userId,\r\n            @Valid @RequestBody DomainApplicationRequest request\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "updateDomainApplication",
+      "line": 153,
+      "end": 161,
+      "params": 3,
+      "private": false,
+      "signature": "@PatchMapping(\"/domains/applications/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "getDomainInquiries",
+      "line": 163,
+      "end": 169,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/domains/inquiries\")\r\n    @Operation(summary = \"도메인 문의 목록 조회\", description = \"도메인 신청 관련 문의사항을 조회합니다.\")\r\n    public ResponseEntity<List<ServiceInquiryResponse>> getDomainInquiries(\r\n            @AuthenticationPrincipal String userId\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "createDomainInquiry",
+      "line": 171,
+      "end": 179,
+      "params": 2,
+      "private": false,
+      "signature": "@PostMapping(\"/domains/inquiries\")\r\n    @Operation(summary = \"도메인 문의 등록\", description = \"도메인 신청 관련 문의사항을 등록합니다.\")\r\n    public ResponseEntity<ServiceInquiryResponse> createDomainInquiry(\r\n            @AuthenticationPrincipal String userId,\r\n            @Valid @RequestBody ServiceInquiryRequest request\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "getInstanceInquiries",
+      "line": 181,
+      "end": 187,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/instances/inquiries\")\r\n    @Operation(summary = \"인스턴스 문의 목록 조회\", description = \"인스턴스 관련 문의사항을 조회합니다.\")\r\n    public ResponseEntity<List<ServiceInquiryResponse>> getInstanceInquiries(\r\n            @AuthenticationPrincipal String userId\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "createInstanceInquiry",
+      "line": 189,
+      "end": 197,
+      "params": 2,
+      "private": false,
+      "signature": "@PostMapping(\"/instances/inquiries\")\r\n    @Operation(summary = \"인스턴스 문의 등록\", description = \"인스턴스 관련 문의사항을 등록합니다.\")\r\n    public ResponseEntity<ServiceInquiryResponse> createInstanceInquiry(\r\n            @AuthenticationPrincipal String userId,\r\n            @Valid @RequestBody ServiceInquiryRequest request\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "updateInstanceInquiry",
+      "line": 199,
+      "end": 203,
+      "params": 3,
+      "private": false,
+      "signature": "@PatchMapping(\"/instances/inquiries/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/controller/ServicesController.java",
+      "owner": "ServicesController",
+      "name": "updateDomainInquiry",
+      "line": 205,
+      "end": 209,
+      "params": 3,
+      "private": false,
+      "signature": "@PatchMapping(\"/domains/inquiries/"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/dto/ServiceInquiryUpdateRequest.java",
+      "owner": "ServiceInquiryUpdateRequest",
+      "name": "isAnswerPresent",
+      "line": 12,
+      "end": 15,
+      "params": 0,
+      "private": false,
+      "signature": "@AssertTrue(message = \"An answered inquiry requires a reply\")\r\n    public boolean isAnswerPresent() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/site/controller/SiteContentController.java",
+      "owner": "SiteContentController",
+      "name": "getBanners",
+      "line": 29,
+      "end": 32,
+      "params": 0,
+      "private": false,
+      "signature": "@GetMapping(\"/banners\")\r\n    public List<SiteBannerResponse> getBanners() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/site/dto/SiteBannerRequest.java",
+      "owner": "SiteBannerRequest",
+      "name": "isTargetPathSafe",
+      "line": 23,
+      "end": 26,
+      "params": 0,
+      "private": false,
+      "signature": "@AssertTrue(message = \"targetPath must be a safe root-relative URL\")\r\n    public boolean isTargetPathSafe() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/site/dto/SiteBannerRequest.java",
+      "owner": "SiteBannerRequest",
+      "name": "isImageUrlSafe",
+      "line": 28,
+      "end": 40,
+      "params": 0,
+      "private": false,
+      "signature": "@AssertTrue(message = \"imageUrl must be HTTP(S) or a safe root-relative URL\")\r\n    public boolean isImageUrlSafe() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/user/controller/UserController.java",
+      "owner": "UserController",
+      "name": "createUser",
+      "line": 26,
+      "end": 35,
+      "params": 2,
+      "private": false,
+      "signature": "@PostMapping\r\n    @Override\r\n    public ResponseEntity<EmailVerificationResponse> createUser(\r\n            @Valid @RequestBody UserCreateRequest request,\r\n            HttpServletRequest httpRequest\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/user/controller/UserControllerSpec.java",
+      "owner": "UserControllerSpec",
+      "name": "createUser",
+      "line": 17,
+      "end": 30,
+      "params": 2,
+      "private": false,
+      "signature": "@Operation(summary = \"회원 가입\", description = \"동아리 사용자 계정을 생성하고 이메일 인증번호를 발송합니다.\")\r\n    @ApiResponses("
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/users/controller/UsersController.java",
+      "owner": "UsersController",
+      "name": "getMyAccount",
+      "line": 33,
+      "end": 37,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/me/account\")\r\n    public ResponseEntity<com.example.coalawebbackend.api.user.dto.UserResponse> getMyAccount(\r\n            @AuthenticationPrincipal String currentUserId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/users/controller/UsersController.java",
+      "owner": "UsersController",
+      "name": "getMyActivity",
+      "line": 54,
+      "end": 60,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/me/activity\")\r\n    @Operation(summary = \"내 작성/신청 활동 조회\", description = \"게시판, 정보공유, 모집, 인스턴스 신청, 도메인 신청을 한 번에 조회합니다.\")\r\n    public ResponseEntity<List<UserActivityItemResponse>> getMyActivity(\r\n            @AuthenticationPrincipal String currentUserId\r\n    ) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/users/controller/UsersController.java",
+      "owner": "UsersController",
+      "name": "getMyOverview",
+      "line": 62,
+      "end": 66,
+      "params": 1,
+      "private": false,
+      "signature": "@GetMapping(\"/me/overview\")\r\n    public ResponseEntity<UserOverviewResponse> getMyOverview(@AuthenticationPrincipal String currentUserId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/config/RedisConfig.java",
+      "owner": "RedisConfig",
+      "name": "logRedisConnection",
+      "line": 23,
+      "end": 31,
+      "params": 0,
+      "private": false,
+      "signature": "@PostConstruct\r\n    public void logRedisConnection() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/config/RestClientConfig.java",
+      "owner": "RestClientConfig",
+      "name": "restClientBuilder",
+      "line": 10,
+      "end": 13,
+      "params": 0,
+      "private": false,
+      "signature": "@Bean\r\n    public RestClient.Builder restClientBuilder() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/config/SecurityConfig.java",
+      "owner": "SecurityConfig",
+      "name": "securityFilterChain",
+      "line": 37,
+      "end": 115,
+      "params": 1,
+      "private": false,
+      "signature": "@Bean\r\n    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/config/SecurityConfig.java",
+      "owner": "SecurityConfig",
+      "name": "corsConfigurationSource",
+      "line": 117,
+      "end": 130,
+      "params": 0,
+      "private": false,
+      "signature": "@Bean\r\n    public CorsConfigurationSource corsConfigurationSource() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/config/SecurityConfig.java",
+      "owner": "SecurityConfig",
+      "name": "passwordEncoder",
+      "line": 132,
+      "end": 135,
+      "params": 0,
+      "private": false,
+      "signature": "@Bean\r\n    public PasswordEncoder passwordEncoder() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/config/SwaggerConfig.java",
+      "owner": "SwaggerConfig",
+      "name": "openAPI",
+      "line": 23,
+      "end": 60,
+      "params": 0,
+      "private": false,
+      "signature": "@Bean\r\n    public OpenAPI openAPI() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/config/ValidationConfig.java",
+      "owner": "ValidationConfig",
+      "name": "businessClock",
+      "line": 11,
+      "end": 14,
+      "params": 0,
+      "private": false,
+      "signature": "@Bean\r\n    public Clock businessClock() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/config/ValidationConfig.java",
+      "owner": "ValidationConfig",
+      "name": "defaultValidator",
+      "line": 16,
+      "end": 22,
+      "params": 1,
+      "private": false,
+      "signature": "@Bean\r\n    public LocalValidatorFactoryBean defaultValidator(Clock businessClock) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/exception/GlobalExceptionHandler.java",
+      "owner": "GlobalExceptionHandler",
+      "name": "handleConcurrentEdit",
+      "line": 16,
+      "end": 19,
+      "params": 1,
+      "private": false,
+      "signature": "@ExceptionHandler(org.springframework.dao.OptimisticLockingFailureException.class)\r\n    public ResponseEntity<ApiResponse<ApiResult>> handleConcurrentEdit(Exception e) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/exception/GlobalExceptionHandler.java",
+      "owner": "GlobalExceptionHandler",
+      "name": "handleApiException",
+      "line": 21,
+      "end": 24,
+      "params": 1,
+      "private": false,
+      "signature": "@ExceptionHandler(CustomException.class)\r\n    public ResponseEntity<ApiResponse<ApiResult>> handleApiException(CustomException e) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/exception/GlobalExceptionHandler.java",
+      "owner": "GlobalExceptionHandler",
+      "name": "handleValidationException",
+      "line": 26,
+      "end": 32,
+      "params": 1,
+      "private": false,
+      "signature": "@ExceptionHandler("
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/exception/GlobalExceptionHandler.java",
+      "owner": "GlobalExceptionHandler",
+      "name": "handleNotFoundException",
+      "line": 34,
+      "end": 37,
+      "params": 1,
+      "private": false,
+      "signature": "@ExceptionHandler(NoSuchElementException.class)\r\n    public ResponseEntity<ApiResponse<ApiResult>> handleNotFoundException(NoSuchElementException e) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/jwt/JwtAuthenticationFilter.java",
+      "owner": "JwtAuthenticationFilter",
+      "name": "doFilterInternal",
+      "line": 28,
+      "end": 57,
+      "params": 3,
+      "private": false,
+      "signature": "@Override\r\n    protected void doFilterInternal(\r\n            HttpServletRequest request,\r\n            HttpServletResponse response,\r\n            FilterChain filterChain\r\n    ) throws ServletException, IOException "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/response/ApiResponse.java",
+      "owner": "ApiResponse",
+      "name": "onSuccess",
+      "line": 34,
+      "end": 37,
+      "params": 2,
+      "private": false,
+      "signature": "public static <T> ResponseEntity<ApiResponse<T>> onSuccess(BaseCode code, T payload) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/study/StudyRecordRepository.java",
+      "owner": "StudyRecordRepository",
+      "name": "findByDateBetweenOrderByDateDescUpdatedAtDesc",
+      "line": 11,
+      "end": 12,
+      "params": 2,
+      "private": false,
+      "signature": "@EntityGraph(attributePaths = "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/attachment/service/AttachmentService.java",
+      "owner": "AttachmentService",
+      "name": "getDownload",
+      "line": 60,
+      "end": 63,
+      "params": 1,
+      "private": false,
+      "signature": "@Transactional(readOnly = true)\r\n    public AttachmentDownloadResponse getDownload(Long attachmentId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/board/entity/Board.java",
+      "owner": "Board",
+      "name": "onCreate",
+      "line": 64,
+      "end": 75,
+      "params": 0,
+      "private": false,
+      "signature": "@PrePersist\r\n    protected void onCreate() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/comment/repository/CommentRepository.java",
+      "owner": "CommentRepository",
+      "name": "deleteByPost",
+      "line": 49,
+      "end": 51,
+      "params": 1,
+      "private": false,
+      "signature": "@Modifying\r\n    @Query(\"DELETE FROM Comment c WHERE c.post = :post\")\r\n    void deleteByPost(@Param(\"post\") Post post);"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/comment/repository/CommentRepository.java",
+      "owner": "CommentRepository",
+      "name": "backdateTimestamps",
+      "line": 53,
+      "end": 58,
+      "params": 3,
+      "private": false,
+      "signature": "@Modifying\r\n    @Query(\"UPDATE Comment c SET c.createdAt = :createdAt, c.updatedAt = :updatedAt WHERE c.id = :commentId\")\r\n    void backdateTimestamps(\r\n            @Param(\"commentId\") Long commentId,\r\n            @Param(\"createdAt\") LocalDateTime createdAt,\r\n            @Param(\"updatedAt\") LocalDateTime updatedAt);"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/comment/service/CommentService.java",
+      "owner": "CommentService",
+      "name": "getReplies",
+      "line": 87,
+      "end": 89,
+      "params": 2,
+      "private": false,
+      "signature": "public List<CommentResponse> getReplies(Long postId, Long parentCommentId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/commentlike/repository/CommentLikeRepository.java",
+      "owner": "CommentLikeRepository",
+      "name": "deleteByPost",
+      "line": 25,
+      "end": 28,
+      "params": 1,
+      "private": false,
+      "signature": "@Modifying\r\n    @Query(\"DELETE FROM CommentLike cl WHERE cl.comment.id IN \" +\r\n            \"(SELECT c.id FROM Comment c WHERE c.post = :post)\")\r\n    void deleteByPost(@Param(\"post\") Post post);"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/info/entity/InfoArticle.java",
+      "owner": "InfoArticle",
+      "name": "increaseBookmarkCount",
+      "line": 135,
+      "end": 137,
+      "params": 0,
+      "private": false,
+      "signature": "public void increaseBookmarkCount() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/info/repository/InfoArticleRepository.java",
+      "owner": "InfoArticleRepository",
+      "name": "existsByPublicationKey",
+      "line": 13,
+      "end": 13,
+      "params": 1,
+      "private": false,
+      "signature": "boolean existsByPublicationKey(String publicationKey);"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/info/repository/InfoArticleRepository.java",
+      "owner": "InfoArticleRepository",
+      "name": "existsByPublicationYearAndTitleIgnoreCaseAndMeta",
+      "line": 14,
+      "end": 14,
+      "params": 3,
+      "private": false,
+      "signature": "boolean existsByPublicationYearAndTitleIgnoreCaseAndMeta(Integer publicationYear, String title, String meta);"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/instance/repository/ServiceInquiryRepository.java",
+      "owner": "ServiceInquiryRepository",
+      "name": "findAllByOrderByCreatedDateDesc",
+      "line": 9,
+      "end": 9,
+      "params": 0,
+      "private": false,
+      "signature": "List<ServiceInquiry> findAllByOrderByCreatedDateDesc();"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/post/entity/Post.java",
+      "owner": "Post",
+      "name": "block",
+      "line": 135,
+      "end": 137,
+      "params": 0,
+      "private": false,
+      "signature": "public void block() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/post/repository/PostRepository.java",
+      "owner": "PostRepository",
+      "name": "backdateTimestamps",
+      "line": 27,
+      "end": 32,
+      "params": 3,
+      "private": false,
+      "signature": "@Modifying\r\n    @Query(\"UPDATE Post p SET p.createdAt = :createdAt, p.updatedAt = :updatedAt WHERE p.postId = :postId\")\r\n    void backdateTimestamps(\r\n            @Param(\"postId\") Long postId,\r\n            @Param(\"createdAt\") LocalDateTime createdAt,\r\n            @Param(\"updatedAt\") LocalDateTime updatedAt);"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/post/service/PostService.java",
+      "owner": "PostService",
+      "name": "getPosts",
+      "line": 73,
+      "end": 76,
+      "params": 1,
+      "private": false,
+      "signature": "@Transactional(readOnly = true)\r\n    public List<PostListResponse> getPosts(Long boardId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/post/service/PostService.java",
+      "owner": "PostService",
+      "name": "getPostDetail",
+      "line": 86,
+      "end": 89,
+      "params": 2,
+      "private": false,
+      "signature": "@Transactional\r\n    public PostDetailResponse getPostDetail(Long boardId, Long postId) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/postlike/repository/PostLikeRepository.java",
+      "owner": "PostLikeRepository",
+      "name": "deleteByPost",
+      "line": 23,
+      "end": 23,
+      "params": 1,
+      "private": false,
+      "signature": "void deleteByPost(Post post);"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/profile/entity/PublicUserProfile.java",
+      "owner": "PublicUserProfile",
+      "name": "addLog",
+      "line": 115,
+      "end": 118,
+      "params": 1,
+      "private": false,
+      "signature": "public void addLog(PublicUserActivityLog log) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/profile/entity/PublicUserProfile.java",
+      "owner": "PublicUserProfile",
+      "name": "addAward",
+      "line": 120,
+      "end": 123,
+      "params": 1,
+      "private": false,
+      "signature": "public void addAward(PublicUserAward award) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/profile/repository/PublicUserProfileRepository.java",
+      "owner": "PublicUserProfileRepository",
+      "name": "existsByGithubHandle",
+      "line": 9,
+      "end": 9,
+      "params": 1,
+      "private": false,
+      "signature": "boolean existsByGithubHandle(String githubHandle);"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/profile/repository/PublicUserProfileRepository.java",
+      "owner": "PublicUserProfileRepository",
+      "name": "findAllByOrderByIdAsc",
+      "line": 11,
+      "end": 11,
+      "params": 0,
+      "private": false,
+      "signature": "List<PublicUserProfile> findAllByOrderByIdAsc();"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/resource/repository/ResourceRepository.java",
+      "owner": "ResourceRepository",
+      "name": "deleteByPost",
+      "line": 18,
+      "end": 18,
+      "params": 1,
+      "private": false,
+      "signature": "void deleteByPost(Post post);"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/user/entity/User.java",
+      "owner": "User",
+      "name": "syncSeedAccount",
+      "line": 211,
+      "end": 238,
+      "params": 11,
+      "private": false,
+      "signature": "public void syncSeedAccount(\r\n            String password,\r\n            String name,\r\n            String nickname,\r\n            LocalDate birthDate,\r\n            Gender gender,\r\n            String department,\r\n            String lab,\r\n            String studentId,\r\n            Integer grade,\r\n            String githubId,\r\n            AcademicStatus academicStatus) "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/user/repository/UserConsentRepository.java",
+      "owner": "UserConsentRepository",
+      "name": "findByUserIdOrderByIdAsc",
+      "line": 9,
+      "end": 9,
+      "params": 1,
+      "private": false,
+      "signature": "List<UserConsent> findByUserIdOrderByIdAsc(Long userId);"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/user/repository/UserRepository.java",
+      "owner": "UserRepository",
+      "name": "findByVerifiedTrue",
+      "line": 27,
+      "end": 27,
+      "params": 0,
+      "private": false,
+      "signature": "List<User> findByVerifiedTrue();"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/infra/scheduler/AttachmentCleanupScheduler.java",
+      "owner": "AttachmentCleanupScheduler",
+      "name": "cleanupTempAttachments",
+      "line": 18,
+      "end": 22,
+      "params": 0,
+      "private": false,
+      "signature": "@Scheduled(cron = \"0 20 3 * * *\")\r\n    @Transactional\r\n    public void cleanupTempAttachments() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/infra/scheduler/AttachmentCleanupScheduler.java",
+      "owner": "AttachmentCleanupScheduler",
+      "name": "cleanupDeletedAttachments",
+      "line": 24,
+      "end": 28,
+      "params": 0,
+      "private": false,
+      "signature": "@Scheduled(cron = \"0 40 3 * * *\")\r\n    @Transactional\r\n    public void cleanupDeletedAttachments() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/infra/scheduler/InfoDiscoveryScheduler.java",
+      "owner": "InfoDiscoveryScheduler",
+      "name": "initializeDiscovery",
+      "line": 33,
+      "end": 48,
+      "params": 0,
+      "private": false,
+      "signature": "@EventListener(ApplicationReadyEvent.class)\r\n    public void initializeDiscovery() "
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/infra/scheduler/InfoDiscoveryScheduler.java",
+      "owner": "InfoDiscoveryScheduler",
+      "name": "importDiscoveries",
+      "line": 55,
+      "end": 71,
+      "params": 0,
+      "private": false,
+      "signature": "@Scheduled(\r\n            initialDelayString = \"$"
+    },
+    {
+      "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/infra/scheduler/InterestNotificationScheduler.java",
+      "owner": "InterestNotificationScheduler",
+      "name": "deliver",
+      "line": 14,
+      "end": 20,
+      "params": 0,
+      "private": false,
+      "signature": "@Scheduled(fixedDelayString = \"$"
+    }
+  ],
+  "exact_body_groups_min_100_chars": [
+    [
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationCatalogService.java",
+        "line": 196,
+        "end": 199,
+        "owner": "EducationCatalogService",
+        "name": "manage",
+        "params": 1
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/EducationSeedService.java",
+        "line": 36,
+        "end": 36,
+        "owner": "EducationSeedService",
+        "name": "manage",
+        "params": 1
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/education/JudgeService.java",
+        "line": 94,
+        "end": 97,
+        "owner": "JudgeService",
+        "name": "staff",
+        "params": 1
+      }
+    ],
+    [
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/admin/dto/AdminContentResponse.java",
+        "line": 111,
+        "end": 113,
+        "owner": "AdminContentResponse",
+        "name": "displayName",
+        "params": 1
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/recruit/service/RecruitService.java",
+        "line": 380,
+        "end": 382,
+        "owner": "RecruitService",
+        "name": "displayName",
+        "params": 1
+      }
+    ],
+    [
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/controller/AuthController.java",
+        "line": 96,
+        "end": 102,
+        "owner": "AuthController",
+        "name": "resolveToken",
+        "params": 1
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/jwt/JwtAuthenticationFilter.java",
+        "line": 59,
+        "end": 65,
+        "owner": "JwtAuthenticationFilter",
+        "name": "resolveToken",
+        "params": 1
+      }
+    ],
+    [
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/service/EmailVerificationCodeStore.java",
+        "line": 68,
+        "end": 80,
+        "owner": "EmailVerificationCodeStore",
+        "name": "hash",
+        "params": 1
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/jwt/LogoutTokenStore.java",
+        "line": 43,
+        "end": 55,
+        "owner": "LogoutTokenStore",
+        "name": "hash",
+        "params": 1
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/common/jwt/RefreshTokenStore.java",
+        "line": 43,
+        "end": 55,
+        "owner": "RefreshTokenStore",
+        "name": "hash",
+        "params": 1
+      }
+    ],
+    [
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/service/EmailVerificationService.java",
+        "line": 58,
+        "end": 63,
+        "owner": "EmailVerificationService",
+        "name": "findByEmail",
+        "params": 1
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/auth/service/PasswordResetService.java",
+        "line": 46,
+        "end": 51,
+        "owner": "PasswordResetService",
+        "name": "findByEmail",
+        "params": 1
+      }
+    ],
+    [
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/comment/facade/CommentFacade.java",
+        "line": 42,
+        "end": 51,
+        "owner": "CommentFacade",
+        "name": "parseUserId",
+        "params": 1
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/post/facade/PostFacade.java",
+        "line": 62,
+        "end": 71,
+        "owner": "PostFacade",
+        "name": "parseUserId",
+        "params": 1
+      }
+    ],
+    [
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/moderation/service/ModerationService.java",
+        "line": 256,
+        "end": 266,
+        "owner": "ModerationService",
+        "name": "savePostHistory",
+        "params": 4
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/post/service/PostService.java",
+        "line": 221,
+        "end": 231,
+        "owner": "PostService",
+        "name": "saveHistory",
+        "params": 4
+      }
+    ],
+    [
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/moderation/service/ModerationService.java",
+        "line": 268,
+        "end": 277,
+        "owner": "ModerationService",
+        "name": "saveCommentHistory",
+        "params": 4
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/comment/service/CommentService.java",
+        "line": 161,
+        "end": 170,
+        "owner": "CommentService",
+        "name": "saveHistory",
+        "params": 4
+      }
+    ],
+    [
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/service/DomainApplicationService.java",
+        "line": 86,
+        "end": 101,
+        "owner": "DomainApplicationService",
+        "name": "createInquiry",
+        "params": 2
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/service/InstanceApplicationService.java",
+        "line": 90,
+        "end": 105,
+        "owner": "InstanceApplicationService",
+        "name": "createInquiry",
+        "params": 2
+      }
+    ],
+    [
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/service/DomainApplicationService.java",
+        "line": 140,
+        "end": 144,
+        "owner": "DomainApplicationService",
+        "name": "normalizeUrl",
+        "params": 1
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/services/service/MemberServiceCatalogService.java",
+        "line": 126,
+        "end": 130,
+        "owner": "MemberServiceCatalogService",
+        "name": "normalizeUrl",
+        "params": 1
+      }
+    ],
+    [
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/api/users/service/UserDirectoryService.java",
+        "line": 217,
+        "end": 223,
+        "owner": "UserDirectoryService",
+        "name": "normalizeBlank",
+        "params": 1
+      },
+      {
+        "file": "coala-web-be-main/src/main/java/com/example/coalawebbackend/domain/user/entity/User.java",
+        "line": 198,
+        "end": 204,
+        "owner": "User",
+        "name": "normalizeBlank",
+        "params": 1
+      }
+    ]
+  ],
+  "field_cycles_entities_only": [
+    [
+      "RecruitRole",
+      "RecruitPost"
+    ],
+    [
+      "PublicUserAward",
+      "PublicUserProfile",
+      "PublicUserActivityLog"
+    ]
+  ]
+}

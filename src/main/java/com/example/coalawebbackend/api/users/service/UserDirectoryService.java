@@ -113,11 +113,6 @@ public class UserDirectoryService {
     }
 
     private void validateUniqueProfileFields(User user, UserProfileRequest request) {
-        String email = normalizeBlank(request.email());
-        if (email != null && !email.equalsIgnoreCase(user.getEmail()) && userRepository.existsByEmail(email.toLowerCase())) {
-            throw new CustomException(ErrorCode.DUPLICATE_EMAIL);
-        }
-
         String studentId = normalizeBlank(request.studentId());
         if (studentId != null && !studentId.equals(user.getStudentId()) && userRepository.existsByStudentId(studentId)) {
             throw new CustomException(ErrorCode.DUPLICATE_STUDENT_ID);

@@ -10,9 +10,7 @@ import com.example.coalawebbackend.common.exception.CustomException;
 import com.example.coalawebbackend.domain.instance.entity.InstanceApplication;
 import com.example.coalawebbackend.domain.instance.entity.InstanceAttachedFile;
 import com.example.coalawebbackend.domain.instance.entity.InstanceSpec;
-import com.example.coalawebbackend.domain.instance.entity.ServiceInquiry;
 import com.example.coalawebbackend.domain.instance.repository.InstanceApplicationRepository;
-import com.example.coalawebbackend.domain.instance.repository.ServiceInquiryRepository;
 import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.user.entity.User;
 import java.time.LocalDate;
@@ -29,7 +27,7 @@ import org.springframework.util.StringUtils;
 public class InstanceApplicationService {
 
     private final InstanceApplicationRepository instanceApplicationRepository;
-    private final ServiceInquiryRepository serviceInquiryRepository;
+    private final ServiceInquiryManagementService inquiryManagement;
     private final PermissionService permissionService;
 
     public List<InstanceApplicationResponse> getApplications(User actor) {
@@ -79,29 +77,12 @@ public class InstanceApplicationService {
     }
 
     public List<ServiceInquiryResponse> getInquiries(User actor) {
-        List<ServiceInquiry> inquiries = permissionService.canModerate(actor)
-                ? serviceInquiryRepository.findByIdStartingWithOrderByCreatedDateDesc("inq-")
-                : serviceInquiryRepository.findByUser_IdAndIdStartingWithOrderByCreatedDateDesc(actor.getId(), "inq-");
-        return inquiries.stream()
-                .map(this::toInquiryResponse)
-                .toList();
+        return inquiryManagement.list(actor, "inq-");
     }
 
     @Transactional
     public ServiceInquiryResponse createInquiry(User actor, ServiceInquiryRequest request) {
-        String content = request.content().trim();
-        ServiceInquiry inquiry = ServiceInquiry.builder()
-                .id(nextInquiryId())
-                .title(request.title().trim())
-                .summary(content.length() > 100 ? content.substring(0, 100) : content)
-                .content(content)
-                .author(actor.getName())
-                .user(actor)
-                .createdDate(LocalDate.now())
-                .status("검토 중")
-                .statusClass("status--pending")
-                .build();
-        return toInquiryResponse(serviceInquiryRepository.save(inquiry));
+        return inquiryManagement.create(actor, "inq-", request);
     }
 
     private InstanceApplication getApplicationEntity(String applicationId) {
@@ -139,17 +120,13 @@ public class InstanceApplicationService {
         );
     }
 
-    private ServiceInquiryResponse toInquiryResponse(ServiceInquiry inquiry) {
-        return ServiceInquiryResponse.from(inquiry);
-    }
+
 
     private String nextApplicationId() {
         return "jc-" + UUID.randomUUID().toString().substring(0, 8);
     }
 
-    private String nextInquiryId() {
-        return "inq-" + UUID.randomUUID().toString().substring(0, 8);
-    }
+
 
     private String defaultIfBlank(String value, String fallback) {
         return StringUtils.hasText(value) ? value.trim() : fallback;

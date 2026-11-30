@@ -1,6 +1,7 @@
 package com.example.coalawebbackend.api.info;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
 
 import com.example.coalawebbackend.api.info.service.InfoArticleService;
 import com.example.coalawebbackend.api.notification.service.NotificationService;
@@ -32,7 +33,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @DataJpaTest(showSql = false, properties = "spring.jpa.properties.hibernate.generate_statistics=true")
-@Import({InfoArticleService.class, AttachmentService.class})
+@Import({InfoArticleService.class, AttachmentService.class,
+        com.example.coalawebbackend.api.admin.controller.AdminPostController.class,
+        com.example.coalawebbackend.infra.scheduler.AttachmentCleanupScheduler.class})
 class InfoArticleListQueryTest {
     @Autowired EntityManager entityManager;
     @Autowired InfoArticleService service;
@@ -42,6 +45,10 @@ class InfoArticleListQueryTest {
     @MockitoBean MarkdownArchiveService archive;
     @MockitoBean ViewCountService views;
     @MockitoBean FileStorage storage;
+    @MockitoBean com.example.coalawebbackend.domain.user.service.UserService users;
+    @Autowired com.example.coalawebbackend.api.admin.controller.AdminPostController adminPosts;
+    @Autowired com.example.coalawebbackend.infra.scheduler.AttachmentCleanupScheduler cleanup;
+    @Autowired com.example.coalawebbackend.domain.attachment.repository.AttachmentRepository attachments;
     private Long userId;
     private Long newestId;
     private Long attachmentId;
@@ -101,6 +108,58 @@ class InfoArticleListQueryTest {
     @Test void emptySearchSkipsRelatedQueries() {
         assertThat(service.getArticles("all", "no matching article")).isEmpty();
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
+    }
+
+    @Test void adminCountsUseRelationsAndSeparateLikesFromBookmarks() {
+        var row = adminPosts.getPosts("admin", null).getBody().stream()
+                .filter(item -> item.contentKey().equals("info-" + newestId)).findFirst().orElseThrow();
+        assertThat(row.likeCount()).isEqualTo(2);
+        assertThat(row.bookmarkCount()).isEqualTo(1);
+    }
+
+    @Test void deletionRetentionStartsAtDeletionAndPurgedTombstonesAreNotRetried() {
+        var article = entityManager.find(InfoArticle.class, newestId);
+        var uploader = entityManager.find(User.class, userId);
+        var recent = attachment(uploader, article, AttachmentStatus.DELETED);
+        var old = attachment(uploader, article, AttachmentStatus.DELETED);
+        org.springframework.test.util.ReflectionTestUtils.setField(old, "checksum", "retained-tombstone");
+        var now = java.time.LocalDateTime.now();
+        org.springframework.test.util.ReflectionTestUtils.setField(recent, "createdAt", now.minusDays(60));
+        org.springframework.test.util.ReflectionTestUtils.setField(recent, "deletedAt", now);
+        org.springframework.test.util.ReflectionTestUtils.setField(old, "createdAt", now.minusDays(60));
+        org.springframework.test.util.ReflectionTestUtils.setField(old, "deletedAt", now.minusDays(31));
+        org.springframework.test.util.ReflectionTestUtils.setField(old, "storagePath", "test/old.png");
+        entityManager.flush();
+        cleanup.cleanupDeletedAttachments();
+        assertThat(recent.getPurgedAt()).isNull();
+        assertThat(old.getPurgedAt()).isNotNull();
+        assertThat(old.getStatus()).isEqualTo(AttachmentStatus.DELETED);
+        cleanup.cleanupDeletedAttachments();
+        verify(storage, times(1)).delete("test/old.png");
+        verify(storage, never()).delete("test/image.png");
+        assertThat(attachments.existsByTargetTypeAndTargetIdAndChecksum(AttachmentTargetType.INFO_ARTICLE, newestId, old.getChecksum())).isTrue();
+    }
+
+    @Test void sharedActiveFileIsRetainedWhenADeletedReferenceIsPurged() {
+        var old = attachment(entityManager.find(User.class, userId), entityManager.find(InfoArticle.class, newestId), AttachmentStatus.DELETED);
+        org.springframework.test.util.ReflectionTestUtils.setField(old, "deletedAt", java.time.LocalDateTime.now().minusDays(31));
+        entityManager.flush();
+        cleanup.cleanupDeletedAttachments();
+        assertThat(old.getPurgedAt()).isNotNull();
+        verify(storage, never()).delete("test/image.png");
+    }
+
+    @Test void failedPhysicalDeletionKeepsTombstoneEligibleForRetry() {
+        var old = attachment(entityManager.find(User.class, userId), entityManager.find(InfoArticle.class, newestId), AttachmentStatus.DELETED);
+        org.springframework.test.util.ReflectionTestUtils.setField(old, "deletedAt", java.time.LocalDateTime.now().minusDays(31));
+        org.springframework.test.util.ReflectionTestUtils.setField(old, "storagePath", "test/retry.png");
+        entityManager.flush();
+        doThrow(new IllegalStateException("storage unavailable")).when(storage).delete("test/retry.png");
+        org.assertj.core.api.Assertions.assertThatThrownBy(cleanup::cleanupDeletedAttachments)
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(old.getStatus()).isEqualTo(AttachmentStatus.DELETED);
+        assertThat(old.getPurgedAt()).isNull();
+        assertThat(attachments.findById(old.getId())).isPresent();
     }
 
     private User user(String name) {

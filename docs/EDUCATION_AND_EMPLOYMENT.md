@@ -27,21 +27,15 @@ Public read endpoints are defined in `EducationController`; private submissions/
 
 ## Private CTF Runtime
 
-Run `infra/ctf-runtime/coala_bridge.py` alongside the supplied Python engine on an isolated execution host. Install the source platform's requirements and build its challenge images there. The main Coala server must not receive a Docker socket or privileged challenge privileges.
+The current execution service is the separate [`coala-ctf`](../../coala-ctf/README.md) repository, deployed through [`apps/ctf`](../../coala-k8s-manifests/apps/ctf/deployment.yaml). It owns Kubernetes/gVisor challenge Pods and the private instance gateway. The backend owns curriculum, attachments, submissions and scores. `APP_EDUCATION_RUNTIME_URL` must point to that private runtime service; `APP_EDUCATION_RUNTIME_KEY` must match its provisioned HMAC key. Neither belongs in browser configuration.
 
-```text
-CTF_RUNTIME_KEY=<private random value of at least 32 characters>
-CTF_SECRET=<independent private random value of at least 32 characters>
-python infra/ctf-runtime/coala_bridge.py --source /srv/school-ctf/90-ctf-platform --database /var/lib/coala-ctf/runtime.sqlite3 --host 127.0.0.1 --port 8012
-APP_EDUCATION_RUNTIME_URL=http://127.0.0.1:8012
-APP_EDUCATION_RUNTIME_KEY=<same private runtime key>
-```
+The signed `/coala/runtime` protocol supports health, instances, launch, stop and verify. Downloads come from `education_assets`; a declared file missing from that table returns not-found. The backend no longer sends the unsupported `file` operation with user ID zero.
 
-Set these variables in the respective service environments, never browser config. The bridge reuses the engine's original dynamic grader, user-specific targets and cleanup. Its SQLite stores private engine identities/containers, not canonical curriculum or Coala scores. Keep that runtime DB and `CTF_SECRET` persistent. Changing either can invalidate active dynamic targets.
+Launch, stop, listing/reconciliation and grading reserve the user's runtime operation in `education_runtime_leases`. Each DB phase is short and remote calls execute outside database transactions. Overlapping runtime operations for the same user return the existing rate-limit error; operations for other users can continue. The reservation expires after 10 minutes following a crashed process, and token/expiry checks fence stale writes. Each remote request is bounded to 120 seconds. Runtime state is reconciled before subsequent instance changes; operations are not automatically replayed after an ambiguous remote failure. A challenge edited during grading rejects the stale result.
 
-HMAC-SHA256 signs timestamp, nonce and exact request body. Requests expire after 30 seconds, replay nonces are rejected, files must be declared and stay inside their challenge directory, and flags/container IDs are stripped from responses. Coala JWTs never go to the engine. Bind loopback or a private network and firewall this endpoint; use TLS over a remote network. Do not expose this adapter, vulnerable containers or the old CTF admin UI on the Coala application origin. Container egress restrictions, kernel isolation, TLS/public target routing, DNS/instance proxying and Docker readiness remain deployment responsibilities. `--dry-run` deliberately returns non-runnable targets and must not be advertised as live execution.
+Apply `V20261201_1210__education_runtime_leases.sql` through normal Flyway migration before using the new code. Local H2 tests cover reservation uniqueness, expiry, failure cleanup and execution outside DB transactions; a live Kubernetes/production PostgreSQL deployment was not exercised by this local change.
 
-Adding a dynamic problem through the metadata API does not create its engine template or images; provision those on the execution host. Static problems and DB-backed attachments work without the runtime. Unconfigured/unavailable dynamic execution returns 503, not a fabricated wrong answer. The dashboard reports this readiness; it does not provision privileged Docker hosts.
+`infra/ctf-runtime/coala_bridge.py` is retained as a legacy adapter for the supplied School CTF source. Its SQLite/Docker setup is not the current Kubernetes deployment. Existing installations using that bridge should move their private runtime state deliberately; this change does not delete or migrate it. Static catalogues and DB-backed attachments work without any runtime. Unconfigured/unavailable dynamic execution returns 503, never a fabricated wrong answer.
 
 ## Employment API
 

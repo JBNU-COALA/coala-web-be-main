@@ -24,25 +24,7 @@ public class UserFacade {
     @Transactional
     public EmailVerificationResponse createUser(UserCreateRequest request) {
         signupConsentService.validate(request.getConsents());
-        User user = request.toEntity();
-        User withEncodedPassword =
-                User.builder()
-                        .email(user.getEmail())
-                        .password(passwordEncoder.encode(user.getPassword()))
-                        .name(user.getName())
-                        .nickname(user.getNickname())
-                        .birthDate(user.getBirthDate())
-                        .gender(user.getGender())
-                        .department(user.getDepartment())
-                        .lab(user.getLab())
-                        .studentId(user.getStudentId())
-                        .grade(user.getGrade())
-                        .githubId(user.getGithubId())
-                        .linkedinUrl(user.getLinkedinUrl())
-                        .academicStatus(user.getAcademicStatus())
-                        .verified(false)
-                        .build();
-        User createdUser = userService.createUser(withEncodedPassword);
+        User createdUser = userService.createUser(request.toEntity(passwordEncoder.encode(request.getPassword())));
         signupConsentService.record(createdUser.getId(), request.getConsents());
 
         emailVerificationService.issue(createdUser);

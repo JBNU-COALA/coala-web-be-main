@@ -270,10 +270,16 @@ public class AttachmentService {
 
     @Transactional
     public void deletePhysicalFile(Attachment attachment) {
-        fileStorage.delete(attachment.getStoragePath());
+        // An archive projection can share a paper's physical object.
+        if (!attachmentRepository.existsByStoragePathAndStatus(attachment.getStoragePath(), AttachmentStatus.ACTIVE)) {
+            fileStorage.delete(attachment.getStoragePath());
+        }
     }
 
     public List<Attachment> findCleanupTargets(AttachmentStatus status, java.time.LocalDateTime before) {
+        if (status == AttachmentStatus.DELETED) {
+            return attachmentRepository.findByStatusAndDeletedAtBeforeAndPurgedAtIsNull(status, before);
+        }
         return attachmentRepository.findByStatusAndCreatedAtBefore(status, before);
     }
 

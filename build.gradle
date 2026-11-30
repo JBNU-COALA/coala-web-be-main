@@ -74,6 +74,17 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    if (project.hasProperty('fullRegression')) {
+        outputs.upToDateWhen { false }
+        doFirst {
+            ['COALA_TEST_POSTGRES_URL', 'CHAT_REDIS_TEST_PORT'].each { name ->
+                if (!System.getenv(name)) {
+                    throw new GradleException("Full regression requires ${name}; use scripts/run-regression.py")
+                }
+            }
+        }
+    }
+    systemProperty 'file.encoding', 'UTF-8'
     // Tests must never load developer dotenv files or the production application config.
     classpath = classpath.filter { !it.name.startsWith('spring-dotenv-') }
     systemProperty 'spring.config.location', 'classpath:/application-test.properties'
@@ -127,8 +138,11 @@ tasks.register('installGitHook', Copy) {
     into file('.git/hooks')
 }
 
-// 빌드 시 자동 설치
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Hook installation is explicit; compiling must not modify .git.
 tasks.named('compileJava') {
-    dependsOn 'installGitHook'
     dependsOn 'spotlessCheck'
 }

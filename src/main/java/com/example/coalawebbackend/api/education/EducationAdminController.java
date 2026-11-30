@@ -25,6 +25,7 @@ public class EducationAdminController {
     @GetMapping("/learners") public Object learners(@AuthenticationPrincipal String userId) { return administration.learners(users.findById(userId)); }
     @GetMapping("/instances") public Object instances(@AuthenticationPrincipal String userId) { return administration.instances(users.findById(userId)); }
     @GetMapping("/runtime") public Object runtime(@AuthenticationPrincipal String userId) { return administration.runtime(users.findById(userId)); }
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     @PostMapping("/instances/{id}/stop") public Object stop(@PathVariable String id, @AuthenticationPrincipal String userId) { return administration.stop(id, users.findById(userId)); }
     @PostMapping("/challenges/{id}/files") public Object upload(@PathVariable String id, @RequestParam String name, @RequestParam Long version,
             @RequestParam MultipartFile file, @AuthenticationPrincipal String userId) {

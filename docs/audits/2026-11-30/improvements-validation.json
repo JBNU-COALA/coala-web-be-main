@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-30",
+  "backend": {
+    "total": 286,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 3,
+    "passed": 283
+  },
+  "backend_skipped": [
+    "com.example.coalawebbackend.chat.ChatRedisTransportTest.separatePodListenersReceiveTheSameCommitAndPresenceSurvivesOneDeviceDisconnect()",
+    "com.example.coalawebbackend.education.EducationIntegrationTest.installsTheEncryptedReleaseIncluding104RealAttachmentsAndPreservesExistingChanges()",
+    "com.example.coalawebbackend.education.EducationIntegrationTest.importsTheSuppliedLatest120ProblemsSixTracksAndFourDocumentsIntoTheDatabase()"
+  ],
+  "spotless": "passed",
+  "agent": {
+    "passed": 37,
+    "ruff": "passed",
+    "runtime": "Python 3.12 / Ubuntu WSL",
+    "dependencies": "requirements-dev.lock",
+    "warnings": [
+      "Starlette HTTPX TestClient deprecation"
+    ]
+  },
+  "ctf": {
+    "passed": 16
+  },
+  "oj": {
+    "passed": 6
+  },
+  "python_inventory_syntax_files": 151,
+  "preserved_judge_sources": [
+    "JudgeController.java",
+    "JudgeDtos.java",
+    "JudgeService.java",
+    "JudgeProblem.java",
+    "JudgeProblemRepository.java",
+    "JudgeSubmissionRepository.java",
+    "JudgeConcept.java",
+    "JudgeConceptRepository.java",
+    "JudgeTrack.java",
+    "JudgeTrackRepository.java"
+  ],
+  "judge_service_change": "Only static import EducationCatalogService -> EducationSupport; remaining source matches audit SHA256",
+  "live_validation": {
+    "production_postgresql": false,
+    "kubernetes": false,
+    "model_provider": false,
+    "hermes_server": false,
+    "deployment": false
+  }
+}

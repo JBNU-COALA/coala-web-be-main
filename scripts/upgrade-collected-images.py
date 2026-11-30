@@ -8,7 +8,6 @@ import concurrent.futures
 import io
 import json
 import sqlite3
-import sys
 from pathlib import Path
 from PIL import Image
 import worker

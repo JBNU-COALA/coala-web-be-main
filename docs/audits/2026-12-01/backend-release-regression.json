@@ -1,0 +1,68 @@
+{
+  "total": 315,
+  "passed": 312,
+  "failures": [],
+  "skipped": [
+    "com.example.coalawebbackend.education.EducationIntegrationTest.importsTheSuppliedLatest120ProblemsSixTracksAndFourDocumentsIntoTheDatabase()",
+    "com.example.coalawebbackend.education.EducationIntegrationTest.gradesEveryNewStaticProblemFromTheEncryptedRelease()",
+    "com.example.coalawebbackend.education.EducationIntegrationTest.installsTheEncryptedReleaseAndPreservesExistingChanges()"
+  ],
+  "unexpected_skips": [],
+  "missing_required_suites": [],
+  "expected_suites": 60,
+  "private_fixture_coverage_complete": false,
+  "gate_passed": true,
+  "upstream_base": "0760065",
+  "migration_baseline": "20261130.1200",
+  "migration_count": 48,
+  "python_worker_tests": {
+    "total": 39,
+    "passed": 39,
+    "failures": 0
+  },
+  "independent_review": "completed; OSIV cache issue fixed and HTTP regressions passed",
+  "selected_suites": [
+    {
+      "name": "com.example.coalawebbackend.auth.TokenStoreCompatibilityTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.example.coalawebbackend.chat.ChatRedisTransportTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.example.coalawebbackend.education.JudgeProgressRuntimeTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.example.coalawebbackend.education.PostgresUpgradeRegressionTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.example.coalawebbackend.feedback.FeedbackIntegrationTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.example.coalawebbackend.notification.NotificationRedisTransportTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ]
+}

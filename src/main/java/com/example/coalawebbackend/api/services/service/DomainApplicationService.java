@@ -8,9 +8,7 @@ import com.example.coalawebbackend.api.services.dto.ServiceInquiryResponse;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
 import com.example.coalawebbackend.domain.instance.entity.DomainApplication;
-import com.example.coalawebbackend.domain.instance.entity.ServiceInquiry;
 import com.example.coalawebbackend.domain.instance.repository.DomainApplicationRepository;
-import com.example.coalawebbackend.domain.instance.repository.ServiceInquiryRepository;
 import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.user.entity.User;
 import java.time.LocalDate;
@@ -30,7 +28,7 @@ public class DomainApplicationService {
     private static final String DOMAIN_INQUIRY_ID_PREFIX = "dom-inq-";
 
     private final DomainApplicationRepository domainApplicationRepository;
-    private final ServiceInquiryRepository serviceInquiryRepository;
+    private final ServiceInquiryManagementService inquiryManagement;
     private final PermissionService permissionService;
 
     public List<DomainApplicationResponse> getApplications(User actor) {
@@ -43,12 +41,7 @@ public class DomainApplicationService {
     }
 
     public List<ServiceInquiryResponse> getInquiries(User actor) {
-        List<ServiceInquiry> inquiries = permissionService.canModerate(actor)
-                ? serviceInquiryRepository.findByIdStartingWithOrderByCreatedDateDesc(DOMAIN_INQUIRY_ID_PREFIX)
-                : serviceInquiryRepository.findByUser_IdAndIdStartingWithOrderByCreatedDateDesc(actor.getId(), DOMAIN_INQUIRY_ID_PREFIX);
-        return inquiries.stream()
-                .map(this::toInquiryResponse)
-                .toList();
+        return inquiryManagement.list(actor, DOMAIN_INQUIRY_ID_PREFIX);
     }
 
     @Transactional
@@ -85,19 +78,7 @@ public class DomainApplicationService {
 
     @Transactional
     public ServiceInquiryResponse createInquiry(User actor, ServiceInquiryRequest request) {
-        String content = request.content().trim();
-        ServiceInquiry inquiry = ServiceInquiry.builder()
-                .id(nextInquiryId())
-                .title(request.title().trim())
-                .summary(content.length() > 100 ? content.substring(0, 100) : content)
-                .content(content)
-                .author(actor.getName())
-                .user(actor)
-                .createdDate(LocalDate.now())
-                .status("검토 중")
-                .statusClass("status--pending")
-                .build();
-        return toInquiryResponse(serviceInquiryRepository.save(inquiry));
+        return inquiryManagement.create(actor, DOMAIN_INQUIRY_ID_PREFIX, request);
     }
 
     private DomainApplication getApplicationEntity(String applicationId) {
@@ -125,17 +106,13 @@ public class DomainApplicationService {
         );
     }
 
-    private ServiceInquiryResponse toInquiryResponse(ServiceInquiry inquiry) {
-        return ServiceInquiryResponse.from(inquiry);
-    }
+
 
     private String nextApplicationId() {
         return "dom-" + UUID.randomUUID().toString().substring(0, 8);
     }
 
-    private String nextInquiryId() {
-        return DOMAIN_INQUIRY_ID_PREFIX + UUID.randomUUID().toString().substring(0, 8);
-    }
+
 
     private String normalizeUrl(String url) {
         return url.startsWith("http://") || url.startsWith("https://")

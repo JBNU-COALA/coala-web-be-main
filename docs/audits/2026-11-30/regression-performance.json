@@ -1,0 +1,635 @@
+{
+  "date": "2026-11-30",
+  "timezone": "Asia/Seoul",
+  "backend": {
+    "total": 299,
+    "passed": 297,
+    "failures": [],
+    "skipped": [
+      "com.example.coalawebbackend.education.EducationIntegrationTest.installsTheEncryptedReleaseIncluding104RealAttachmentsAndPreservesExistingChanges()",
+      "com.example.coalawebbackend.education.EducationIntegrationTest.importsTheSuppliedLatest120ProblemsSixTracksAndFourDocumentsIntoTheDatabase()"
+    ],
+    "unexpected_skips": [],
+    "missing_required_suites": [],
+    "expected_suites": 54,
+    "private_fixture_coverage_complete": false,
+    "gate_passed": true
+  },
+  "frontend": {
+    "total": 370,
+    "passed": 370,
+    "failed": 0,
+    "build": "passed",
+    "lint": {
+      "errors": 10,
+      "warnings": 5,
+      "source_changes_this_task": false
+    }
+  },
+  "agent": {
+    "total": 40,
+    "passed": 40,
+    "failed": 0,
+    "skipped": 0
+  },
+  "ctf": {
+    "total": 16,
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0
+  },
+  "oj": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0
+  },
+  "workers": {
+    "total": 39,
+    "passed": 39,
+    "failed": 0,
+    "skipped": 0
+  },
+  "media": {
+    "passed": 24,
+    "skipped": 1,
+    "skipped_native_ocr_passed_in_separate_image": true
+  },
+  "ocr": {
+    "passed": 3,
+    "failed": 0
+  },
+  "ctf_templates": {
+    "passed": 49
+  },
+  "dmoj_native_cases": {
+    "passed": 7
+  },
+  "spotless": "passed",
+  "agent_ruff": "passed",
+  "new_regression_scripts_ruff": "passed",
+  "postgres_upgrade": {
+    "version": "16.15",
+    "pre_upgrade_migrations": 45,
+    "new_migrations": 2,
+    "all_checksums_validated": 47,
+    "restart_new_migrations": 0,
+    "hibernate_all_entities_validate": "passed",
+    "production_data_used": false
+  },
+  "redis": {
+    "version": "8.6.1",
+    "legacy_token_compatibility": "passed",
+    "real_pubsub": "passed"
+  },
+  "post_list_comparison": [
+    {
+      "board": "ANONYMOUS",
+      "baseline": "legacy list query/render algorithm",
+      "posts": 100,
+      "to_be_queries": 5,
+      "authenticated": true,
+      "as_is_queries": 402,
+      "baseline_ref": "4c6f5b5a595bf3247cf2bef6f9a64d8e5240b5d3",
+      "response_equivalent": true
+    },
+    {
+      "board": "ANONYMOUS",
+      "baseline": "legacy list query/render algorithm",
+      "posts": 24,
+      "to_be_queries": 4,
+      "authenticated": false,
+      "as_is_queries": 74,
+      "baseline_ref": "4c6f5b5a595bf3247cf2bef6f9a64d8e5240b5d3",
+      "response_equivalent": true
+    },
+    {
+      "board": "ANONYMOUS",
+      "baseline": "legacy list query/render algorithm",
+      "posts": 24,
+      "to_be_queries": 5,
+      "authenticated": true,
+      "as_is_queries": 98,
+      "baseline_ref": "4c6f5b5a595bf3247cf2bef6f9a64d8e5240b5d3",
+      "response_equivalent": true
+    },
+    {
+      "board": "NORMAL",
+      "baseline": "legacy list query/render algorithm",
+      "posts": 0,
+      "to_be_queries": 1,
+      "authenticated": true,
+      "as_is_queries": 1,
+      "baseline_ref": "4c6f5b5a595bf3247cf2bef6f9a64d8e5240b5d3",
+      "response_equivalent": true
+    },
+    {
+      "board": "NORMAL",
+      "baseline": "legacy list query/render algorithm",
+      "posts": 1,
+      "to_be_queries": 4,
+      "authenticated": true,
+      "as_is_queries": 6,
+      "baseline_ref": "4c6f5b5a595bf3247cf2bef6f9a64d8e5240b5d3",
+      "response_equivalent": true
+    },
+    {
+      "board": "NORMAL",
+      "baseline": "legacy list query/render algorithm",
+      "posts": 100,
+      "to_be_queries": 4,
+      "authenticated": true,
+      "as_is_queries": 402,
+      "baseline_ref": "4c6f5b5a595bf3247cf2bef6f9a64d8e5240b5d3",
+      "response_equivalent": true
+    },
+    {
+      "board": "NORMAL",
+      "baseline": "legacy list query/render algorithm",
+      "posts": 24,
+      "to_be_queries": 3,
+      "authenticated": false,
+      "as_is_queries": 74,
+      "baseline_ref": "4c6f5b5a595bf3247cf2bef6f9a64d8e5240b5d3",
+      "response_equivalent": true
+    },
+    {
+      "board": "NORMAL",
+      "baseline": "legacy list query/render algorithm",
+      "posts": 24,
+      "to_be_queries": 4,
+      "authenticated": true,
+      "as_is_queries": 98,
+      "baseline_ref": "4c6f5b5a595bf3247cf2bef6f9a64d8e5240b5d3",
+      "response_equivalent": true
+    }
+  ],
+  "agent_comparison": {
+    "baseline_ref": "e399884e871679c8c5d7742fcbb30b16409d55a1",
+    "python": "3.12.3",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "workload": {
+      "files": 12,
+      "papers": 1800,
+      "tool_calls": 4,
+      "model_calls": 5,
+      "repetitions": 7
+    },
+    "timing_scope": "local corpus + agent orchestration; synthetic model, no network/provider latency",
+    "as_is": {
+      "samples": [
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 117.371,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 109.501,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 108.802,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 111.802,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 117.49,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 109.908,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 48,
+          "bytes_read": 3071864,
+          "elapsed_ms": 124.244,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        }
+      ],
+      "median_ms": 111.802,
+      "file_reads": 48,
+      "bytes_read": 3071864,
+      "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+    },
+    "to_be": {
+      "samples": [
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 33.181,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 32.152,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 32.363,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 40.844,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 34.329,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 32.66,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        },
+        {
+          "file_reads": 12,
+          "bytes_read": 767966,
+          "elapsed_ms": 33.807,
+          "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+        }
+      ],
+      "median_ms": 33.181,
+      "file_reads": 12,
+      "bytes_read": 767966,
+      "output_sha256": "fdb6b4aea8a5c74338de7cdb83245f99fe5fdbb144a1f7600ca70b89582e89ce"
+    },
+    "response_equivalent": true
+  },
+  "limitations": [
+    "Two private educational release fixtures unavailable",
+    "Frontend pre-existing lint errors remain",
+    "General HTTP integration tests use isolated H2; separate upgrade test validates PostgreSQL",
+    "No live model, Hermes, Kubernetes, production object storage or production backup restore test",
+    "CI workflow definitions changed locally; remote CI not executed",
+    "No push, publication or deployment"
+  ],
+  "backend_suites": [
+    {
+      "name": "com.example.coalawebbackend.api.ai.HermesMaintenanceIntegrationTest",
+      "tests": 10,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.ai.kora.KoraConversationStoreTest",
+      "tests": 4,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.ai.kora.KoraHarnessTest",
+      "tests": 8,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.ai.kora.KoraIntegrationTest",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.ai.kora.KoraToolsTest",
+      "tests": 4,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.ai.service.CollectedMediaImportServiceTest",
+      "tests": 5,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.ai.service.DiscoveryKnowledgeImportServiceTest",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.ai.service.InfoDiscoveryImportServiceTest",
+      "tests": 10,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.ai.service.ResearchArchiveImportServiceTest",
+      "tests": 5,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.ai.service.ResearchCatalogImportServiceTest",
+      "tests": 6,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.archive.ArchiveOrderingTest",
+      "tests": 4,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.auth.service.EmailVerificationMailServiceTest",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.education.JupyterAuthorizationTest",
+      "tests": 4,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.education.JupyterGpuTest",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.api.info.InfoArticleListQueryTest",
+      "tests": 7,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.ApiSmokeTest",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.auth.TokenStoreCompatibilityTest",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.board.BoardServiceTest",
+      "tests": 7,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.chat.ChatCommitTest",
+      "tests": 2,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.chat.ChatEventBridgeTest",
+      "tests": 2,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.chat.ChatIntegrationTest",
+      "tests": 6,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.chat.ChatMigrationTest",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.chat.ChatRedisTransportTest",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.chat.ChatWebSocketTest",
+      "tests": 8,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.CoalaWebBackendApplicationTests",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.comment.CommentServiceTest",
+      "tests": 11,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.commentlike.CommentLikeServiceTest",
+      "tests": 4,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.common.view.ViewCountServiceTest",
+      "tests": 2,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.education.EducationInstanceContractTest",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.education.EducationIntegrationTest",
+      "tests": 22,
+      "failures": 0,
+      "skipped": 2
+    },
+    {
+      "name": "com.example.coalawebbackend.education.EducationMigrationTest",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.education.EducationRuntimeTest",
+      "tests": 4,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.education.EducationSeedKeyTest",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.education.EmploymentIntegrationTest",
+      "tests": 5,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.education.JudgeIntegrationTest",
+      "tests": 6,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.education.PostgresUpgradeRegressionTest",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.education.RuntimeLifecycleMigrationTest",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.infra.scheduler.ClusterJobLockTest",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.moderation.PermissionServiceTest",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.notification.InterestNotificationIntegrationTest",
+      "tests": 2,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.post.PostListQueryTest",
+      "tests": 9,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.post.PostServiceTest",
+      "tests": 12,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.postlike.PostLikeServiceTest",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "createResource",
+      "tests": 2,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "deleteResource",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "getResourceById",
+      "tests": 2,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "getResources",
+      "tests": 2,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.site.SiteAndProfileIntegrationTest",
+      "tests": 20,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.site.SiteBannerValidationTest",
+      "tests": 23,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.site.SiteMigrationTest",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.study.ActivityDateValidationTest",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.study.StudyIntegrationTest",
+      "tests": 23,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.user.ConsentReconfirmationTest",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.user.SignupConsentIntegrationTest",
+      "tests": 5,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.user.SignupConsentMigrationTest",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.user.UserDetailsServiceTest",
+      "tests": 8,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "com.example.coalawebbackend.user.UserServiceTest",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    }
+  ],
+  "workflow_yaml_parse": "passed",
+  "temporary_regression_containers_removed": true
+}

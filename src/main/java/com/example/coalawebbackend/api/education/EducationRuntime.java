@@ -28,7 +28,6 @@ public class EducationRuntime {
         try { return json.object(new String(send(operation, userId, challengeId, extra), StandardCharsets.UTF_8)); }
         catch (RuntimeException error) { throw unavailable(); }
     }
-    public byte[] file(String challengeId, String name) { return send("file", 0, challengeId, Map.of("name", name)); }
     public boolean configured() { return !url.isBlank() && key.length() >= 32; }
     private byte[] send(String operation, long userId, String challengeId, Map<String, Object> extra) {
         if (url.isBlank() || key.length() < 32) throw unavailable();

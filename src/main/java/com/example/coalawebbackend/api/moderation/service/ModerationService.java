@@ -8,18 +8,15 @@ import com.example.coalawebbackend.common.exception.CustomException;
 import com.example.coalawebbackend.domain.comment.entity.Comment;
 import com.example.coalawebbackend.domain.comment.service.CommentService;
 import com.example.coalawebbackend.domain.moderation.entity.AdminActionType;
-import com.example.coalawebbackend.domain.moderation.entity.CommentHistory;
 import com.example.coalawebbackend.domain.moderation.entity.ContentHistoryAction;
 import com.example.coalawebbackend.domain.moderation.entity.ModerationTargetType;
-import com.example.coalawebbackend.domain.moderation.entity.PostHistory;
 import com.example.coalawebbackend.domain.moderation.entity.Report;
 import com.example.coalawebbackend.domain.moderation.entity.ReportStatus;
 import com.example.coalawebbackend.domain.moderation.entity.UserSanction;
-import com.example.coalawebbackend.domain.moderation.repository.CommentHistoryRepository;
-import com.example.coalawebbackend.domain.moderation.repository.PostHistoryRepository;
 import com.example.coalawebbackend.domain.moderation.repository.ReportRepository;
 import com.example.coalawebbackend.domain.moderation.repository.UserSanctionRepository;
 import com.example.coalawebbackend.domain.moderation.service.AdminAuditService;
+import com.example.coalawebbackend.domain.moderation.service.ContentHistoryService;
 import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.post.entity.Post;
 import com.example.coalawebbackend.domain.post.service.PostService;
@@ -37,13 +34,12 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ModerationService {
+    private final ContentHistoryService contentHistory;
 
     private static final int AUTO_HIDE_REPORT_THRESHOLD = 5;
 
     private final ReportRepository reportRepository;
     private final UserSanctionRepository userSanctionRepository;
-    private final PostHistoryRepository postHistoryRepository;
-    private final CommentHistoryRepository commentHistoryRepository;
     private final PostService postService;
     private final CommentService commentService;
     private final UserService userService;
@@ -100,7 +96,7 @@ public class ModerationService {
         permissionService.assertModerator(admin);
         Post post = postService.getPostById(postId);
         post.hide();
-        savePostHistory(post, admin, ContentHistoryAction.ADMIN_HIDDEN, reason);
+        contentHistory.record(post, admin, ContentHistoryAction.ADMIN_HIDDEN, reason);
         adminAuditService.log(admin, ModerationTargetType.POST, postId, AdminActionType.HIDE_POST, reason, request);
     }
 
@@ -109,7 +105,7 @@ public class ModerationService {
         permissionService.assertModerator(admin);
         Post post = postService.getPostById(postId);
         post.restore();
-        savePostHistory(post, admin, ContentHistoryAction.ADMIN_RESTORED, reason);
+        contentHistory.record(post, admin, ContentHistoryAction.ADMIN_RESTORED, reason);
         adminAuditService.log(admin, ModerationTargetType.POST, postId, AdminActionType.RESTORE_POST, reason, request);
     }
 
@@ -117,7 +113,7 @@ public class ModerationService {
     public void adminDeletePost(User admin, Long postId, String reason, HttpServletRequest request) {
         permissionService.assertModerator(admin);
         Post post = postService.getPostById(postId);
-        savePostHistory(post, admin, ContentHistoryAction.ADMIN_DELETED, reason);
+        contentHistory.record(post, admin, ContentHistoryAction.ADMIN_DELETED, reason);
         post.softDelete(admin, reason, true);
         adminAuditService.log(admin, ModerationTargetType.POST, postId, AdminActionType.DELETE_POST, reason, request);
     }
@@ -127,7 +123,7 @@ public class ModerationService {
         permissionService.assertModerator(admin);
         Post post = postService.getPostById(postId);
         post.lock();
-        savePostHistory(post, admin, ContentHistoryAction.UPDATED, reason);
+        contentHistory.record(post, admin, ContentHistoryAction.UPDATED, reason);
         adminAuditService.log(admin, ModerationTargetType.POST, postId, AdminActionType.LOCK_POST, reason, request);
     }
 
@@ -136,7 +132,7 @@ public class ModerationService {
         permissionService.assertModerator(admin);
         Post post = postService.getPostById(postId);
         post.unlock();
-        savePostHistory(post, admin, ContentHistoryAction.UPDATED, reason);
+        contentHistory.record(post, admin, ContentHistoryAction.UPDATED, reason);
         adminAuditService.log(admin, ModerationTargetType.POST, postId, AdminActionType.UNLOCK_POST, reason, request);
     }
 
@@ -145,7 +141,7 @@ public class ModerationService {
         permissionService.assertModerator(admin);
         Comment comment = commentService.getComment(commentId);
         comment.hide();
-        saveCommentHistory(comment, admin, ContentHistoryAction.ADMIN_HIDDEN, reason);
+        contentHistory.record(comment, admin, ContentHistoryAction.ADMIN_HIDDEN, reason);
         adminAuditService.log(admin, ModerationTargetType.COMMENT, commentId,
                 AdminActionType.HIDE_COMMENT, reason, request);
     }
@@ -155,7 +151,7 @@ public class ModerationService {
         permissionService.assertModerator(admin);
         Comment comment = commentService.getComment(commentId);
         comment.restore();
-        saveCommentHistory(comment, admin, ContentHistoryAction.ADMIN_RESTORED, reason);
+        contentHistory.record(comment, admin, ContentHistoryAction.ADMIN_RESTORED, reason);
         adminAuditService.log(admin, ModerationTargetType.COMMENT, commentId,
                 AdminActionType.RESTORE_COMMENT, reason, request);
     }
@@ -164,7 +160,7 @@ public class ModerationService {
     public void adminDeleteComment(User admin, Long commentId, String reason, HttpServletRequest request) {
         permissionService.assertModerator(admin);
         Comment comment = commentService.getComment(commentId);
-        saveCommentHistory(comment, admin, ContentHistoryAction.ADMIN_DELETED, reason);
+        contentHistory.record(comment, admin, ContentHistoryAction.ADMIN_DELETED, reason);
         comment.softDelete(admin, reason, true);
         adminAuditService.log(admin, ModerationTargetType.COMMENT, commentId,
                 AdminActionType.DELETE_COMMENT, reason, request);
@@ -245,34 +241,15 @@ public class ModerationService {
         if (report.getTargetType() == ModerationTargetType.POST) {
             Post post = postService.getPostById(report.getTargetId());
             post.hide();
-            savePostHistory(post, reporter, ContentHistoryAction.AUTO_HIDDEN, "신고 누적 자동 숨김");
+            contentHistory.record(post, reporter, ContentHistoryAction.AUTO_HIDDEN, "신고 누적 자동 숨김");
         } else if (report.getTargetType() == ModerationTargetType.COMMENT) {
             Comment comment = commentService.getComment(report.getTargetId());
             comment.hide();
-            saveCommentHistory(comment, reporter, ContentHistoryAction.AUTO_HIDDEN, "신고 누적 자동 숨김");
+            contentHistory.record(comment, reporter, ContentHistoryAction.AUTO_HIDDEN, "신고 누적 자동 숨김");
         }
     }
 
-    private void savePostHistory(Post post, User actor, ContentHistoryAction action, String reason) {
-        postHistoryRepository.save(PostHistory.builder()
-                .post(post)
-                .actor(actor)
-                .action(action)
-                .title(post.getTitle())
-                .content(post.getContent())
-                .status(post.getStatus())
-                .reason(reason)
-                .build());
-    }
 
-    private void saveCommentHistory(Comment comment, User actor, ContentHistoryAction action, String reason) {
-        commentHistoryRepository.save(CommentHistory.builder()
-                .comment(comment)
-                .actor(actor)
-                .action(action)
-                .content(comment.getContent())
-                .status(comment.getStatus())
-                .reason(reason)
-                .build());
-    }
+
+
 }

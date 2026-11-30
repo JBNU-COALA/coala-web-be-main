@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Create durable local S3 credentials/config without printing secrets."""
-import os
 import secrets
 import subprocess
 from pathlib import Path

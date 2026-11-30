@@ -1,6 +1,6 @@
 package com.example.coalawebbackend.api.education;
 
-import static com.example.coalawebbackend.api.education.EducationCatalogService.*;
+import static com.example.coalawebbackend.api.education.EducationSupport.*;
 
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
@@ -13,6 +13,7 @@ import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service @RequiredArgsConstructor @Transactional(readOnly = true)
@@ -26,6 +27,7 @@ public class EducationLearningService {
     private final SanctionPolicyService sanctions;
     private final PasswordEncoder passwords;
     private final EducationRuntime runtime;
+    private final EducationRuntimeOperations operations;
     private final EducationJson json;
     private final EntityManager em;
 
@@ -36,24 +38,44 @@ public class EducationLearningService {
         return em.find(User.class, actor.getId(), LockModeType.PESSIMISTIC_WRITE);
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Map<String, Object> submit(EducationDtos.Submission input, User actor) {
-        User learner = participant(actor);
-        var challenge = catalog.challengeEntity(input.challengeId(), false);
-        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
-        if (submissions.countByUser_IdAndCreatedAtAfter(actor.getId(), now.minusMinutes(1)) >= 30) throw new CustomException(ErrorCode.RATE_LIMITED);
-        boolean already = solves.existsByUser_IdAndChallenge_Id(actor.getId(), challenge.getId());
-        boolean correct;
-        if (already) correct = true;
-        else if ("static".equals(challenge.getChallengeType())) correct = passwords.matches(answerDigest(input.flag().trim()), challenge.getAnswerHash());
-        else {
-            Object result = runtime.call("verify", actor.getId(), challenge.getId(), Map.of("flag", input.flag().trim())).get("correct");
-            if (!(result instanceof Boolean value)) throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE);
-            correct = value;
+        if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
+        return operations.execute(actor.getId(), reservation -> {
+            var prepared = reservation.transaction(() -> {
+                participant(actor);
+                var challenge = catalog.challengeEntity(input.challengeId(), false);
+                checkSubmissionRate(actor);
+                return new SubmissionCheck(challenge.getChallengeType(), challenge.getAnswerHash(), challenge.getVersion(),
+                        solves.existsByUser_IdAndChallenge_Id(actor.getId(), challenge.getId()));
+            });
+            boolean correct;
+            if (prepared.already()) correct = true;
+            else if ("static".equals(prepared.type())) correct = passwords.matches(answerDigest(input.flag().trim()), prepared.hash());
+            else {
+                Object result = runtime.call("verify", actor.getId(), input.challengeId(), Map.of("flag", input.flag().trim())).get("correct");
+                if (!(result instanceof Boolean value)) throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE);
+                correct = value;
+            }
+            return reservation.transaction(() -> {
+                User learner = participant(actor);
+                var challenge = catalog.challengeEntity(input.challengeId(), false);
+                if (!Objects.equals(challenge.getVersion(), prepared.version())) throw new CustomException(ErrorCode.EDUCATION_CONFLICT);
+                LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+                boolean already = solves.existsByUser_IdAndChallenge_Id(actor.getId(), challenge.getId());
+                submissions.save(new EducationSubmission(learner, challenge, correct, now));
+                if (correct && !already) solves.saveAndFlush(new EducationSolve(learner, challenge, now));
+                return map("ok", true, "correct", correct, "solved", correct, "already_solved", already);
+            });
+        });
+    }
+
+    private record SubmissionCheck(String type, String hash, Long version, boolean already) {}
+
+    private void checkSubmissionRate(User actor) {
+        if (submissions.countByUser_IdAndCreatedAtAfter(actor.getId(), LocalDateTime.now(ZoneOffset.UTC).minusMinutes(1)) >= 30) {
+            throw new CustomException(ErrorCode.RATE_LIMITED);
         }
-        submissions.save(new EducationSubmission(learner, challenge, correct, now));
-        if (correct && !already) solves.saveAndFlush(new EducationSolve(learner, challenge, now));
-        return map("ok", true, "correct", correct, "solved", correct, "already_solved", already);
     }
 
     public List<Map<String, Object>> submissions(User actor) {
@@ -88,57 +110,85 @@ public class EducationLearningService {
 
     static String displayName(User user) { return user.getNickname() == null || user.getNickname().isBlank() ? "학습자 " + user.getId() : user.getNickname(); }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Map<String, Object> launch(String id, User actor) {
-        User learner = participant(actor);
-        var challenge = catalog.challengeEntity(id, false);
-        require("dynamic".equals(challenge.getChallengeType()));
-        reconcileInstances(learner);
-        var active = instances.findByUser_IdAndStatusAndExpiresAtAfter(actor.getId(), "ACTIVE", LocalDateTime.now(ZoneOffset.UTC));
-        if (active.stream().anyMatch(row -> !row.getChallenge().getId().equals(id))) throw new CustomException(ErrorCode.EDUCATION_INSTANCE_LIMIT);
-        var response = runtime.call("launch", actor.getId(), id, Map.of());
-        var validated = EducationInstanceContract.validate(id, response.get("instance"));
-        var row = instances.findByUser_IdAndChallenge_Id(actor.getId(), id).orElseGet(() -> new EducationInstance(learner, challenge));
-        row.update(json.write(validated.details()), validated.expiry()); instances.saveAndFlush(row);
-        return map("instance", json.object(row.getDetailsJson()));
+        if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
+        return operations.execute(actor.getId(), reservation -> {
+            reservation.transaction(() -> {
+                participant(actor);
+                require("dynamic".equals(catalog.challengeEntity(id, false).getChallengeType()));
+                return null;
+            });
+            reconcileInstances(actor, reservation);
+            reservation.transaction(() -> {
+                var active = instances.findByUser_IdAndStatusAndExpiresAtAfter(actor.getId(), "ACTIVE", LocalDateTime.now(ZoneOffset.UTC));
+                if (active.stream().anyMatch(row -> !row.getChallenge().getId().equals(id))) {
+                    throw new CustomException(ErrorCode.EDUCATION_INSTANCE_LIMIT);
+                }
+                return null;
+            });
+            var response = runtime.call("launch", actor.getId(), id, Map.of());
+            var validated = EducationInstanceContract.validate(id, response.get("instance"));
+            return reservation.transaction(() -> {
+                var learner = participant(actor);
+                var challenge = catalog.challengeEntity(id, false);
+                var row = instances.findByUser_IdAndChallenge_Id(actor.getId(), id).orElseGet(() -> new EducationInstance(learner, challenge));
+                row.update(json.write(validated.details()), validated.expiry());
+                instances.saveAndFlush(row);
+                return map("instance", json.object(row.getDetailsJson()));
+            });
+        });
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Map<String, Object> stop(String id, User actor) {
-        User learner = participant(actor);
-        catalog.challengeEntity(id, false);
-        reconcileInstances(learner);
-        var row = instances.findByUser_IdAndChallenge_Id(actor.getId(), id);
-        if (row.isPresent() && "ACTIVE".equals(row.get().getStatus())) {
-            runtime.call("stop", actor.getId(), id, Map.of()); row.get().stop();
-        }
-        return map("ok", true);
+        if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
+        return operations.execute(actor.getId(), reservation -> {
+            reservation.transaction(() -> { participant(actor); catalog.challengeEntity(id, false); return null; });
+            reconcileInstances(actor, reservation);
+            boolean active = reservation.transaction(() -> instances.findByUser_IdAndChallenge_Id(actor.getId(), id)
+                    .map(row -> "ACTIVE".equals(row.getStatus())).orElse(false));
+            if (active) {
+                runtime.call("stop", actor.getId(), id, Map.of());
+                reservation.transaction(() -> { instances.findByUser_IdAndChallenge_Id(actor.getId(), id).ifPresent(EducationInstance::stop); return null; });
+            }
+            return map("ok", true);
+        });
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Map<String, Object> instances(User actor) {
-        User learner = em.find(User.class, actor.getId(), LockModeType.PESSIMISTIC_WRITE);
-        reconcileInstances(learner);
-        return map("instances", instances.findByUser_IdAndStatusAndExpiresAtAfter(actor.getId(), "ACTIVE", LocalDateTime.now(ZoneOffset.UTC))
-                .stream().map(row -> json.object(row.getDetailsJson())).toList());
+        if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
+        return operations.execute(actor.getId(), reservation -> {
+            reconcileInstances(actor, reservation);
+            return reservation.transaction(() -> map("instances",
+                    instances.findByUser_IdAndStatusAndExpiresAtAfter(actor.getId(), "ACTIVE", LocalDateTime.now(ZoneOffset.UTC))
+                            .stream().map(row -> json.object(row.getDetailsJson())).toList()));
+        });
     }
 
-    private void reconcileInstances(User learner) {
+    private void reconcileInstances(User actor, EducationRuntimeOperations.Reservation reservation) {
         if (!runtime.configured()) return;
-        Object result = runtime.call("instances", learner.getId(), "", Map.of()).get("instances");
+        Object result = runtime.call("instances", actor.getId(), "", Map.of()).get("instances");
         if (!(result instanceof List<?> live) || live.size() > 2) throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE);
-        Set<String> present = new HashSet<>();
-        for (Object item : live) {
-            if (!(item instanceof Map<?, ?> details) || !(details.get("challenge_id") instanceof String id)) throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE);
-            var validated = EducationInstanceContract.validate(id, item);
-            var challenge = catalog.challengeEntity(id, false);
-            var row = instances.findByUser_IdAndChallenge_Id(learner.getId(), id).orElseGet(() -> new EducationInstance(learner, challenge));
-            row.update(json.write(validated.details()), validated.expiry());
-            instances.save(row); present.add(id);
-        }
-        for (var row : instances.findByUser_IdAndStatusAndExpiresAtAfter(learner.getId(), "ACTIVE", LocalDateTime.now(ZoneOffset.UTC))) {
-            if (!present.contains(row.getChallenge().getId())) row.stop();
-        }
+        reservation.transaction(() -> {
+            var learner = em.find(User.class, actor.getId());
+            Set<String> present = new HashSet<>();
+            for (Object item : live) {
+                if (!(item instanceof Map<?, ?> details) || !(details.get("challenge_id") instanceof String id)) {
+                    throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE);
+                }
+                var validated = EducationInstanceContract.validate(id, item);
+                var challenge = catalog.challengeEntity(id, false);
+                var row = instances.findByUser_IdAndChallenge_Id(learner.getId(), id).orElseGet(() -> new EducationInstance(learner, challenge));
+                row.update(json.write(validated.details()), validated.expiry());
+                instances.save(row); present.add(id);
+            }
+            for (var row : instances.findByUser_IdAndStatusAndExpiresAtAfter(learner.getId(), "ACTIVE", LocalDateTime.now(ZoneOffset.UTC))) {
+                if (!present.contains(row.getChallenge().getId())) row.stop();
+            }
+            return null;
+        });
     }
 
     public byte[] file(String id, String name) {
@@ -146,6 +196,6 @@ public class EducationLearningService {
         var challenge = catalog.challengeEntity(id, false);
         Object files = json.object(challenge.getDetailsJson()).get("files");
         require(files instanceof List<?> list && list.stream().anyMatch(item -> item instanceof Map<?, ?> file && name.equals(file.get("name"))));
-        return assets.findByChallenge_IdAndName(id, name).map(EducationAsset::getContents).orElseGet(() -> runtime.file(id, name));
+        return assets.findByChallenge_IdAndName(id, name).map(EducationAsset::getContents).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     }
 }

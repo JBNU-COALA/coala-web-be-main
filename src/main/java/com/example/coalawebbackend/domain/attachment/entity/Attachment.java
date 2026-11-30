@@ -88,6 +88,9 @@ public class Attachment extends BaseEntity {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    @Column(name = "purged_at")
+    private LocalDateTime purgedAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "deleted_by")
     private User deletedBy;
@@ -121,6 +124,10 @@ public class Attachment extends BaseEntity {
 
     public void markOrphaned() {
         this.status = AttachmentStatus.ORPHANED;
+    }
+
+    public void markPurged() {
+        this.purgedAt = LocalDateTime.now();
     }
 
     public boolean isUploadedBy(User user) {

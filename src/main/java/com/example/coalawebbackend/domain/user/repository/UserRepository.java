@@ -24,7 +24,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmail(String email);
 
-    List<User> findByVerifiedTrue();
+
 
     List<User> findByRoleAndVerifiedTrue(com.example.coalawebbackend.domain.user.entity.UserRole role);
 

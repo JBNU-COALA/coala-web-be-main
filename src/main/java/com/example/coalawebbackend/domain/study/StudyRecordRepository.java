@@ -8,8 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface StudyRecordRepository extends JpaRepository<StudyRecord, String> {
-    @EntityGraph(attributePaths = {"group", "group.recruit", "group.recruit.author", "attendance", "attendance.user"})
-    List<StudyRecord> findByDateBetweenOrderByDateDescUpdatedAtDesc(LocalDate from, LocalDate to);
+
 
     @EntityGraph(attributePaths = {"author", "group", "group.recruit", "group.recruit.author", "attendance", "attendance.user"})
     @Query("""

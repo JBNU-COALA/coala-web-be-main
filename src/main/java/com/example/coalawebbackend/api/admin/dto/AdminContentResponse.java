@@ -24,6 +24,7 @@ public record AdminContentResponse(
         int viewCount,
         long commentCount,
         long likeCount,
+        long bookmarkCount,
         Long thumbnailAttachmentId,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
@@ -47,6 +48,7 @@ public record AdminContentResponse(
                 post.getViewCount(),
                 0,
                 0,
+                0,
                 post.getThumbnailAttachmentId(),
                 post.getCreatedAt(),
                 post.getUpdatedAt(),
@@ -54,7 +56,7 @@ public record AdminContentResponse(
         );
     }
 
-    public static AdminContentResponse fromInfo(InfoArticle article) {
+    public static AdminContentResponse fromInfo(InfoArticle article, long likeCount, long bookmarkCount) {
         String category = article.getCategory().getApiValue();
         User author = article.getAuthor();
         String authorName = author == null
@@ -75,7 +77,8 @@ public record AdminContentResponse(
                 false,
                 Math.toIntExact(Math.min(Integer.MAX_VALUE, article.getViewCount())),
                 0,
-                article.getBookmarkCount(),
+                likeCount,
+                bookmarkCount,
                 null,
                 article.getCreatedAt(),
                 article.getUpdatedAt(),
@@ -100,6 +103,7 @@ public record AdminContentResponse(
                 false,
                 Math.toIntExact(Math.min(Integer.MAX_VALUE, recruit.getViews())),
                 recruit.getRoles().size(),
+                0,
                 recruit.getBookmarks(),
                 null,
                 recruit.getCreatedAt(),

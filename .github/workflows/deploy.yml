@@ -13,6 +13,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  regression:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/regression.yml
+
   codeql:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -44,7 +48,7 @@ jobs:
       - uses: github/codeql-action/analyze@v4
 
   publish:
-    needs: codeql
+    needs: [codeql, regression]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

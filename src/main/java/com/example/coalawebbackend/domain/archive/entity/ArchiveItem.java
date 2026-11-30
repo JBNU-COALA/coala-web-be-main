@@ -94,6 +94,20 @@ public class ArchiveItem extends BaseEntity {
     public void attachPaper(String url) { this.sourceUrl = url; }
     public void removePaper() { this.removed = true; this.managed = false; }
 
+    public void refreshPaper(String title, String summary, String labName, int year, String content, String sourceUrl) {
+        if (!managed || removed) { return; }
+        this.title = title;
+        this.summary = summary;
+        this.labName = labName;
+        this.publicationYear = year;
+        this.content = content;
+        this.tags = "논문," + year;
+        // A copied PDF remains the download destination after metadata enrichment.
+        if (this.sourceUrl == null || !this.sourceUrl.startsWith("/media/attachments/")) {
+            this.sourceUrl = sourceUrl;
+        }
+    }
+
     public static ArchiveItem create(
             ArchiveCategory category,
             User owner,

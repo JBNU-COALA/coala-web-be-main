@@ -1,0 +1,200 @@
+[
+  {
+    "id": "B01",
+    "title": "북마크 집계가 두 체계에 남아 관리자 응답이 틀림",
+    "status": "적용",
+    "resolution": "관리자 INFO 응답에 관계 테이블의 일괄 집계를 사용. likeCount와 신규 bookmarkCount를 분리. 실제 DB에서 좋아요 2/북마크 1 테스트."
+  },
+  {
+    "id": "B02",
+    "title": "첨부 정리의 보존 기준과 처리 완료 상태가 잘못 연결됨",
+    "status": "적용",
+    "resolution": "DELETED는 deletedAt 기준 30일 보존. purgedAt으로 완료 표시하고 tombstone 유지. 공유 ACTIVE 파일은 삭제하지 않음. 과거 deletedAt 누락은 migration 시점부터 보존 기간 부여."
+  },
+  {
+    "id": "B03",
+    "title": "논문 원본과 자료실 복제본의 수정 동기화가 없음",
+    "status": "적용",
+    "resolution": "managed 자료실 항목의 제목·요약·연구실·연도·본문·태그를 갱신. 수동 편집/삭제 보호 및 복제 PDF 다운로드 경로 보존."
+  },
+  {
+    "id": "B04",
+    "title": "CTF 실행 대기 동안 회원 행 잠금을 유지함",
+    "status": "적용",
+    "resolution": "교육 runtime 호출을 DB 트랜잭션 밖으로 이동. 사용자별 영속 예약, 10분 만료, 토큰 검사, 실패 해제, 채점 도중 문제 버전 변경 거부. 단순 잠금 삭제가 아님."
+  },
+  {
+    "id": "B05",
+    "title": "CTF 파일 다운로드의 구형 fallback이 새 런타임 계약과 맞지 않음",
+    "status": "적용",
+    "resolution": "지원되지 않는 runtime file(user=0) 호출과 메서드 제거. DB에 없는 첨부는 RESOURCE_NOT_FOUND."
+  },
+  {
+    "id": "B06",
+    "title": "구형 공개 프로필 모델 4개가 업무 경로에서 고립됨",
+    "status": "적용",
+    "resolution": "호출 없는 PublicUserProfileRepository/프로필/활동/수상 Java 모델 4파일 제거. 기존 DB 테이블과 migration은 보존."
+  },
+  {
+    "id": "B07",
+    "title": "사용하지 않는 성공 응답 추상화가 남아 있음",
+    "status": "적용",
+    "resolution": "상수가 없는 SuccessCode와 호출 없는 ApiResponse.onSuccess 제거. 실제 오류 응답 경로 유지."
+  },
+  {
+    "id": "B08",
+    "title": "호출되지 않는 repository 메서드 13개",
+    "status": "적용",
+    "resolution": "미사용 저장소 메서드 11개 제거. 제거된 구형 프로필 저장소의 2개를 포함하면 최초 지적 13개 처리. 테스트에서 쓰는 동의 조회는 유지."
+  },
+  {
+    "id": "B09",
+    "title": "완전히 고립된 helper와 도달 불가능한 검증 분기",
+    "status": "적용",
+    "resolution": "미사용 InfoArticle 응답 overload, 2인자 getReplies, syncSeedAccount, Post.block 제거. 프로필 수정에서 도달 불가능한 이메일 중복 검사 제거."
+  },
+  {
+    "id": "B10",
+    "title": "테스트용 구형 overload가 운영 서비스의 별도 정책을 유지함",
+    "status": "미적용",
+    "resolution": "테스트 전용 조회수 증가 경로/overload가 남음. 실제 HTTP 조회수 정책으로 호출부·테스트를 통일하는 별도 변경이 필요. 이번 검증 결과를 근거로 해결했다고 표시하지 않음."
+  },
+  {
+    "id": "B11",
+    "title": "JupyterHub OAuth와 새 notebook gateway가 병존함",
+    "status": "유지",
+    "resolution": "구형 Jupyter OAuth를 가리키는 배포 설정이 남아 있음. 현재 gateway 경로만 보고 외부 계약을 삭제할 근거가 부족함."
+  },
+  {
+    "id": "B12",
+    "title": "구형 Resource API가 Attachment API 옆에 남아 있음",
+    "status": "유지",
+    "resolution": "Resource URL 메타데이터 API와 첨부 API는 겹치지만 계약이 다름. 외부 클라이언트 사용 기록 없이 endpoint를 삭제하지 않음."
+  },
+  {
+    "id": "B13",
+    "title": "AI 실행 진입점 네 계열이 통합되지 않음",
+    "status": "유지",
+    "resolution": "Spring AI chat, Hermes, Kora, Python agent는 계약·권한·상태가 다름. 중복 라이브러리라고 보고 일괄 제거하지 않음. Python 실행 구조는 별도로 개선."
+  },
+  {
+    "id": "B14",
+    "title": "구형 CTF 브리지와 새 Kubernetes 실행기가 함께 남음",
+    "status": "적용",
+    "resolution": "교육 운영 문서를 현재 coala-ctf Kubernetes runtime 기준으로 교정. 기존 SQLite/Docker bridge는 legacy로 명시하고 보존."
+  },
+  {
+    "id": "B15",
+    "title": "에이전트 이관 보존본과 원본 사이의 중복·분기",
+    "status": "유지",
+    "resolution": "coala-agent/legacy는 이관 스냅샷. 동일 파일 34쌍을 실행 중복으로 오인하여 삭제하거나 최신 BE 코드로 덮어쓰지 않음."
+  },
+  {
+    "id": "B16",
+    "title": "CTF/OJ 공통 실행 코드가 복제되어 수정 정책이 갈라짐",
+    "status": "미적용",
+    "resolution": "CTF/OJ의 auth·sandbox_start 복제는 남음. 독립 컨테이너 배포이므로 공용 패키지 버전·이미지 공급 구조까지 정한 후 통합해야 함. 양쪽 기존 테스트는 실행함."
+  },
+  {
+    "id": "B17",
+    "title": "도메인/인스턴스 문의 생성이 복제되고 유형이 ID에 숨음",
+    "status": "적용",
+    "resolution": "문의 생성·조회 경로를 ServiceInquiryManagementService로 통합. dom-inq-/inq- 식별자와 기존 권한 분기 유지."
+  },
+  {
+    "id": "B18",
+    "title": "게시글/댓글 변경 이력 저장이 관리자와 일반 서비스에 복제됨",
+    "status": "적용",
+    "resolution": "게시글/댓글/관리자 조치의 이력 쓰기를 ContentHistoryService로 통합. 기존 단위 테스트도 공통 작성기를 실제 실행하여 저장 검증 유지."
+  },
+  {
+    "id": "B19",
+    "title": "첨부 동기화 반복 코드 안에 서로 다른 권한 정책이 섞임",
+    "status": "미적용",
+    "resolution": "첨부 동기화 중복은 남음. 대상별 소유권·대표 이미지 정책을 분리한 공통 알고리즘 추출이 후속 범위."
+  },
+  {
+    "id": "B20",
+    "title": "인증 토큰·인증번호 공통 처리가 여러 곳에 복제됨",
+    "status": "부분 적용",
+    "resolution": "검증 코드·로그아웃·갱신 토큰의 SHA-256 hex를 TokenDigest로 통합. PKCE의 Base64url 해시는 별도 유지. Bearer 파싱·메일/비밀번호 재설정의 나머지 중복은 남음."
+  },
+  {
+    "id": "B21",
+    "title": "좋아요 toggle 알고리즘 세 벌",
+    "status": "유지",
+    "resolution": "좋아요/북마크 토글은 잠금 대상·알림·집계 계약이 달라 단일 generic 서비스로 합치지 않음. 코드 유사성만으로 동작 동일을 가정하지 않음."
+  },
+  {
+    "id": "B22",
+    "title": "회원가입 엔티티를 연속 두 번 조립함",
+    "status": "적용",
+    "resolution": "회원가입은 인코딩된 비밀번호를 toEntity에 전달하여 User를 한 번만 생성. 선택 동의에 따른 필드 정규화 유지."
+  },
+  {
+    "id": "B23",
+    "title": "domain 서비스가 api DTO·api 서비스에 역의존함",
+    "status": "미적용",
+    "resolution": "domain이 api DTO/notification을 참조하는 계층 역전은 남음. 공개 응답·트랜잭션 경계를 함께 옮겨야 하는 구조 변경."
+  },
+  {
+    "id": "B24",
+    "title": "단순 전달 facade와 실질 업무 facade가 같은 이름으로 혼재",
+    "status": "유지",
+    "resolution": "얇은 facade는 남음. 일부 facade는 실질 조정 책임이 있으므로 두께만으로 전체 제거하지 않음."
+  },
+  {
+    "id": "B25",
+    "title": "교육 서비스가 범용 Map helper와 JSON 설정의 공용 창고가 됨",
+    "status": "적용",
+    "resolution": "map/require/safeFileName/answerDigest를 EducationSupport로 이동. CatalogService를 범용 유틸리티처럼 참조하던 결합 제거. ObjectMapper는 사용처별 설정 차이가 있어 일괄 통합하지 않음."
+  },
+  {
+    "id": "B26",
+    "title": "수집·모집 서비스에 독립 책임이 과도하게 모임",
+    "status": "부분 적용",
+    "resolution": "수집 파이프라인·문의·이력·교육 실행 예약의 책임을 분리했으나 InfoDiscovery/Recruit/Attachment/UserDirectory 전체 분해는 남음."
+  },
+  {
+    "id": "B27",
+    "title": "목록 응답 조립마다 반복 조회하는 경로",
+    "status": "부분 적용",
+    "resolution": "게시글 목록 댓글/좋아요/본인 좋아요를 일괄 조회하고 작성자·게시판 fetch graph 적용. 작성자 24명 목록이 4쿼리인 통합 테스트 통과. 모집/스터디/교육 및 익명 프로필의 나머지 조회 최적화는 남음."
+  },
+  {
+    "id": "B28",
+    "title": "검색·집계가 전체 데이터를 올린 후 메모리에서 수행됨",
+    "status": "미적용",
+    "resolution": "무제한 목록과 메모리 필터링은 남음. 페이지 응답 형태와 FE 사용처를 함께 변경하는 별도 기능 범위."
+  },
+  {
+    "id": "B29",
+    "title": "초기화와 정기 수집의 작업 순서가 복제됨",
+    "status": "적용",
+    "resolution": "초기/정기 수집의 동일 파이프라인을 한 메서드로 합침. 초기 계정 보장·연구실 export와 job lock은 유지."
+  },
+  {
+    "id": "B30",
+    "title": "화면 표시·사용자 ID·링크 규칙이 여러 업무에 복제됨",
+    "status": "미적용",
+    "resolution": "이름·URL·정보 카테고리 링크 계산의 소규모 중복은 남음. 정규화 정책이 다른 부분까지 무조건 합치지 않음."
+  },
+  {
+    "id": "B31",
+    "title": "Python 미사용 import 7건",
+    "status": "적용",
+    "resolution": "최초 7개 미사용 Python import 제거. 확장 검사에서 발견한 CTF/OJ 테스트 import 3개도 제거. legacy 스냅샷은 변경하지 않음."
+  },
+  {
+    "id": "B32",
+    "title": "마이그레이션 테스트가 프로세스 문자 인코딩에 의존함",
+    "status": "적용",
+    "resolution": "JavaCompile/Test UTF-8을 명시하고 한글 SQL을 읽는 SiteMigrationTest의 script encoding 지정. 프로세스 외부 JAVA_TOOL_OPTIONS 보정 없이 전체 테스트 통과."
+  },
+  {
+    "id": "B33",
+    "title": "컴파일이 Git hook 설치까지 수행함",
+    "status": "적용",
+    "resolution": "compileJava의 installGitHook 의존 제거. 명시적 설치 작업은 유지하며 빌드가 .git/hooks를 바꾸지 않음."
+  }
+]

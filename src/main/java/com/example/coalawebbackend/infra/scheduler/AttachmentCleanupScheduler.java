@@ -33,6 +33,7 @@ public class AttachmentCleanupScheduler {
                 continue;
             }
             attachmentService.deletePhysicalFile(attachment);
+            attachment.markPurged();
             if (markOrphaned) {
                 attachment.markOrphaned();
             }
