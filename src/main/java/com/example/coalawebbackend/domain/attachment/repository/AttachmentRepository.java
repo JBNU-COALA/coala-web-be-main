@@ -10,6 +10,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select a from Attachment a where a.id = :id")
+    java.util.Optional<Attachment> findForUpdate(@org.springframework.data.repository.query.Param("id") Long id);
+
     boolean existsByTargetTypeAndTargetIdAndChecksum(AttachmentTargetType targetType, Long targetId, String checksum);
 
     List<Attachment> findByStudyRecordIdAndStatusOrderByDisplayOrderAsc(String recordId, AttachmentStatus status);

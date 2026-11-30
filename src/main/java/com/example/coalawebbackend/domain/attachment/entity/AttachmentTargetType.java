@@ -6,5 +6,6 @@ public enum AttachmentTargetType {
     USER,
     INFO_ARTICLE,
     STUDY_RECORD,
-    ARCHIVE
+    ARCHIVE,
+    SITE_FEEDBACK
 }

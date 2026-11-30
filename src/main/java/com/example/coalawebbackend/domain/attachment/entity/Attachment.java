@@ -104,6 +104,10 @@ public class Attachment extends BaseEntity {
         this.targetType = AttachmentTargetType.STUDY_RECORD;
     }
 
+    public void reserveForFeedback() {
+        this.targetType = AttachmentTargetType.SITE_FEEDBACK;
+    }
+
     public void activateForStudy(String recordId, int order) {
         activate(AttachmentTargetType.STUDY_RECORD, null, order, false);
         this.studyRecordId = recordId;

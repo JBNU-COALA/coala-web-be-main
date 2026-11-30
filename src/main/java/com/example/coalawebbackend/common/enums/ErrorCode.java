@@ -48,6 +48,7 @@ public enum ErrorCode implements BaseCode {
     DUPLICATE_LIKE(HttpStatus.CONFLICT, "이미 좋아요를 눌렀습니다."),
 
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "리소스를 찾을 수 없습니다."),
+    FEEDBACK_CONFLICT(HttpStatus.CONFLICT, "접수 내용이 변경되었습니다. 새로고침 후 다시 처리해 주세요."),
     CHAT_CONFLICT(HttpStatus.CONFLICT, "동일한 메시지 ID로 다른 내용을 전송할 수 없습니다."),
     EDUCATION_CONFLICT(HttpStatus.CONFLICT, "교육 데이터가 변경됐습니다. 다시 조회해 주세요."),
     EDUCATION_SEED_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "기본 교육팩을 사용할 수 없습니다. 서버 설정을 확인해 주세요."),

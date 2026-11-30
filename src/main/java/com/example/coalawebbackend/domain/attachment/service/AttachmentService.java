@@ -2,6 +2,7 @@ package com.example.coalawebbackend.domain.attachment.service;
 
 import com.example.coalawebbackend.api.attachment.dto.AttachmentDownloadResponse;
 import com.example.coalawebbackend.api.attachment.dto.AttachmentUploadResponse;
+import com.example.coalawebbackend.api.feedback.SiteFeedbackRepository;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
 import com.example.coalawebbackend.domain.attachment.entity.Attachment;
@@ -46,6 +47,7 @@ public class AttachmentService {
     private final FileStorage fileStorage;
     private final StudyRecordRepository studyRecords;
     private final SiteBannerRepository siteBanners;
+    private final SiteFeedbackRepository feedback;
 
     @Transactional
     public AttachmentUploadResponse uploadImage(User uploader, MultipartFile file) {
@@ -65,7 +67,15 @@ public class AttachmentService {
     @Transactional(readOnly = true)
     public AttachmentDownloadResponse getDownload(Long attachmentId, User actor) {
         Attachment attachment = getAttachment(attachmentId);
-        if (attachment.getTargetType() == AttachmentTargetType.STUDY_RECORD) {
+        if (attachment.getTargetType() == AttachmentTargetType.SITE_FEEDBACK) {
+            if (actor == null || !actor.isVerified()) throw new CustomException(ErrorCode.ACCESS_DENIED);
+            if (attachment.isTemp()) {
+                if (!attachment.isUploadedBy(actor)) throw new CustomException(ErrorCode.ACCESS_DENIED);
+            } else if (attachment.isActive() && attachment.getTargetId() != null) {
+                var row = feedback.findById(attachment.getTargetId()).orElseThrow(() -> new CustomException(ErrorCode.ATTACHMENT_NOT_FOUND));
+                if (!row.readableBy(actor)) throw new CustomException(ErrorCode.ACCESS_DENIED);
+            } else throw new CustomException(ErrorCode.ATTACHMENT_NOT_FOUND);
+        } else if (attachment.getTargetType() == AttachmentTargetType.STUDY_RECORD) {
             if (!attachment.isTemp() && !attachment.isActive()) throw new CustomException(ErrorCode.ATTACHMENT_NOT_FOUND);
             if (actor == null || !actor.isVerified()) throw new CustomException(ErrorCode.ACCESS_DENIED);
             if (attachment.isTemp() && !attachment.isUploadedBy(actor)) throw new CustomException(ErrorCode.ACCESS_DENIED);
@@ -306,6 +316,34 @@ public class AttachmentService {
     private Attachment getAttachment(Long attachmentId) {
         return attachmentRepository.findById(attachmentId)
                 .orElseThrow(() -> new CustomException(ErrorCode.ATTACHMENT_NOT_FOUND));
+    }
+
+    @Transactional
+    public AttachmentUploadResponse uploadFeedbackFile(User actor, MultipartFile file) {
+        if (actor == null || !actor.isVerified()) throw new CustomException(ErrorCode.ACCESS_DENIED);
+        var uploaded = upload(actor, file, file.getContentType() != null && file.getContentType().startsWith("image/")
+                ? FileCategory.IMAGE : FileCategory.ATTACHMENT);
+        var attachment = getAttachment(uploaded.attachmentId());
+        attachment.reserveForFeedback();
+        return AttachmentUploadResponse.from(attachment);
+    }
+
+    @Transactional
+    public void attachFeedbackFiles(User actor, Long feedbackId, List<Long> ids) {
+        if (ids == null) return;
+        if (ids.size() > 5 || normalizeIds(ids).size() != ids.size()) throw new CustomException(ErrorCode.INVALID_ATTACHMENT);
+        for (Long id : ids.stream().sorted().toList()) {
+            var file = attachmentRepository.findForUpdate(id).orElseThrow(() -> new CustomException(ErrorCode.INVALID_ATTACHMENT));
+            if (!file.isTemp() || !file.isUploadedBy(actor) || file.getTargetType() != AttachmentTargetType.SITE_FEEDBACK)
+                throw new CustomException(ErrorCode.INVALID_ATTACHMENT);
+            file.activate(AttachmentTargetType.SITE_FEEDBACK, feedbackId, ids.indexOf(id), false);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<Attachment> feedbackFiles(Long feedbackId) {
+        return attachmentRepository.findByTargetTypeAndTargetIdAndStatus(AttachmentTargetType.SITE_FEEDBACK,
+                feedbackId, AttachmentStatus.ACTIVE).stream().sorted(java.util.Comparator.comparingInt(Attachment::getDisplayOrder)).toList();
     }
 
     private void validateDownloadable(Attachment attachment) {
