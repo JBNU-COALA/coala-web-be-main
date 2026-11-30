@@ -11,6 +11,7 @@ import com.example.coalawebbackend.domain.user.entity.*;
 import com.example.coalawebbackend.domain.user.repository.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.validation.Validator;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -40,6 +41,7 @@ class StudyIntegrationTest {
     @Autowired RecruitApplicationRepository applications;
     @Autowired EntityManager em;
     @Autowired Validator validator;
+    @Autowired Clock businessClock;
     @Autowired org.springframework.test.web.servlet.MockMvc mvc;
     @Autowired com.example.coalawebbackend.common.jwt.JwtTokenProvider tokens;
     @org.springframework.test.context.bean.override.mockito.MockitoBean
@@ -91,7 +93,7 @@ class StudyIntegrationTest {
     }
 
     StudyDtos.RecordRequest request(StudyDtos.Group group, Long version, Long... ids) {
-        return new StudyDtos.RecordRequest(Long.valueOf(group.id()), "Week 1", LocalDate.now(), "# Notes\nLearned React",
+        return new StudyDtos.RecordRequest(Long.valueOf(group.id()), "Week 1", LocalDate.now(businessClock), "# Notes\nLearned React",
             java.util.Arrays.stream(ids).map(id -> new StudyDtos.AttendanceRequest(id, "present")).toList(), version);
     }
 
@@ -111,7 +113,7 @@ class StudyIntegrationTest {
         assertThatThrownBy(() -> attachments.getDownload(photo.getId())).isInstanceOf(CustomException.class);
         assertThatThrownBy(() -> attachments.getDownload(photo.getId(), outsider)).isInstanceOf(CustomException.class);
         assertThat(attachments.getDownload(photo.getId(), owner).fileSize()).isEqualTo(10);
-        var created = service.createRecord(new StudyDtos.RecordRequest(null, "Photos", LocalDate.now(), "Evidence", List.of(), null, List.of(photo.getId())), owner);
+        var created = service.createRecord(new StudyDtos.RecordRequest(null, "Photos", LocalDate.now(businessClock), "Evidence", List.of(), null, List.of(photo.getId())), owner);
         assertThat(created.photos()).extracting(StudyDtos.Photo::attachmentId).containsExactly(photo.getId());
         assertThat(photo.isActive()).isTrue();
         assertThat(attachments.getDownload(photo.getId(), member).fileSize()).isEqualTo(10);
@@ -122,7 +124,7 @@ class StudyIntegrationTest {
                 .header("Authorization", "Bearer " + token))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", "private, no-store"));
-        var updated = service.updateRecord(created.id(), new StudyDtos.RecordRequest(null, "Edited", LocalDate.now(), "Evidence", List.of(), created.version()), owner);
+        var updated = service.updateRecord(created.id(), new StudyDtos.RecordRequest(null, "Edited", LocalDate.now(businessClock), "Evidence", List.of(), created.version()), owner);
         assertThat(updated.photos()).hasSize(1);
         service.deleteRecord(updated.id(), updated.version(), owner);
         assertThatThrownBy(() -> attachments.getDownload(photo.getId(), owner)).isInstanceOf(CustomException.class);
@@ -131,15 +133,15 @@ class StudyIntegrationTest {
     @Test void studyPhotoRemovalAndOwnershipAreEnforced() {
         var own = photo(owner);
         var other = photo(outsider);
-        assertThatThrownBy(() -> service.createRecord(new StudyDtos.RecordRequest(null, "Photos", LocalDate.now(), "Evidence", List.of(), null, List.of(other.getId())), owner))
+        assertThatThrownBy(() -> service.createRecord(new StudyDtos.RecordRequest(null, "Photos", LocalDate.now(businessClock), "Evidence", List.of(), null, List.of(other.getId())), owner))
             .isInstanceOf(CustomException.class);
-        var created = service.createRecord(new StudyDtos.RecordRequest(null, "Photos", LocalDate.now(), "Evidence", List.of(), null, List.of(own.getId())), owner);
-        assertThatThrownBy(() -> service.createRecord(new StudyDtos.RecordRequest(null, "Reuse", LocalDate.now(), "Evidence", List.of(), null, List.of(own.getId())), owner))
+        var created = service.createRecord(new StudyDtos.RecordRequest(null, "Photos", LocalDate.now(businessClock), "Evidence", List.of(), null, List.of(own.getId())), owner);
+        assertThatThrownBy(() -> service.createRecord(new StudyDtos.RecordRequest(null, "Reuse", LocalDate.now(businessClock), "Evidence", List.of(), null, List.of(own.getId())), owner))
             .isInstanceOf(CustomException.class);
-        var removed = service.updateRecord(created.id(), new StudyDtos.RecordRequest(null, "Edited", LocalDate.now(), "Evidence", List.of(), created.version(), List.of()), owner);
+        var removed = service.updateRecord(created.id(), new StudyDtos.RecordRequest(null, "Edited", LocalDate.now(businessClock), "Evidence", List.of(), created.version(), List.of()), owner);
         assertThat(removed.photos()).isEmpty();
         assertThat(own.getStatus()).isEqualTo(com.example.coalawebbackend.domain.attachment.entity.AttachmentStatus.DELETED);
-        var tooMany = new StudyDtos.RecordRequest(null, "Photos", LocalDate.now(), "Evidence", List.of(), null, List.of(1L, 2L, 3L, 4L, 5L, 6L));
+        var tooMany = new StudyDtos.RecordRequest(null, "Photos", LocalDate.now(businessClock), "Evidence", List.of(), null, List.of(1L, 2L, 3L, 4L, 5L, 6L));
         assertThat(validator.validate(tooMany)).isNotEmpty();
     }
 
@@ -165,16 +167,16 @@ class StudyIntegrationTest {
     }
 
     @Test void standaloneRecordCrudAndOwnerFilter() {
-        StudyDtos.RecordRequest request = new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(), "Independent notes", List.of(), null);
+        StudyDtos.RecordRequest request = new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(businessClock), "Independent notes", List.of(), null);
         assertThat(validator.validate(request)).isEmpty();
         StudyDtos.Record created = service.createRecord(request, member);
         assertThat(created.groupId()).isNull();
         assertThat(created.authorId()).isEqualTo(member.getId().toString());
         assertThat(created.canManage()).isTrue();
         assertThat(service.getRecord(created.id(), outsider).canManage()).isFalse();
-        assertThat(service.listRecords(LocalDate.now(), LocalDate.now(), null, member.getId(), member)).hasSize(1);
-        assertThat(service.listRecords(LocalDate.now(), LocalDate.now(), 999L, null, member)).isEmpty();
-        StudyDtos.RecordRequest changed = new StudyDtos.RecordRequest(null, "Updated", LocalDate.now(), "Updated notes", List.of(), created.version());
+        assertThat(service.listRecords(LocalDate.now(businessClock), LocalDate.now(businessClock), null, member.getId(), member)).hasSize(1);
+        assertThat(service.listRecords(LocalDate.now(businessClock), LocalDate.now(businessClock), 999L, null, member)).isEmpty();
+        StudyDtos.RecordRequest changed = new StudyDtos.RecordRequest(null, "Updated", LocalDate.now(businessClock), "Updated notes", List.of(), created.version());
         assertThatThrownBy(() -> service.updateRecord(created.id(), changed, outsider)).isInstanceOf(CustomException.class);
         assertThatThrownBy(() -> service.deleteRecord(created.id(), created.version(), outsider)).isInstanceOf(CustomException.class);
         StudyDtos.Record updated = service.updateRecord(created.id(), changed, member);
@@ -186,26 +188,26 @@ class StudyIntegrationTest {
 
     @Test void standaloneCanBeLinkedLaterButOnlyToAnAuthorizedGroup() {
         StudyDtos.Group group = group();
-        StudyDtos.Record created = service.createRecord(new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(), "Notes", List.of(), null), outsider);
+        StudyDtos.Record created = service.createRecord(new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(businessClock), "Notes", List.of(), null), outsider);
         assertThatThrownBy(() -> service.updateRecord(created.id(), request(group, created.version(), owner.getId()), outsider))
                 .isInstanceOf(CustomException.class);
-        StudyDtos.Record own = service.createRecord(new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(), "Notes", List.of(), null), owner);
+        StudyDtos.Record own = service.createRecord(new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(businessClock), "Notes", List.of(), null), owner);
         StudyDtos.Record linked = service.updateRecord(own.id(), request(group, own.version(), owner.getId()), owner);
         assertThat(linked.groupId()).isEqualTo(group.id());
         assertThat(linked.attendance()).hasSize(1);
         assertThatThrownBy(() -> service.updateRecord(linked.id(),
-                new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(), "Notes", List.of(), linked.version()), owner))
+                new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(businessClock), "Notes", List.of(), linked.version()), owner))
                 .isInstanceOf(CustomException.class);
     }
 
     @Test void standaloneRejectsMissingParticipantAndUnverifiedAuthor() {
-        StudyDtos.RecordRequest forged = new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(), "Notes",
+        StudyDtos.RecordRequest forged = new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(businessClock), "Notes",
                 List.of(new StudyDtos.AttendanceRequest(Long.MAX_VALUE, "present")), null);
         assertThatThrownBy(() -> service.createRecord(forged, owner)).isInstanceOf(CustomException.class);
-        assertThatThrownBy(() -> service.createRecord(new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(), "Notes", List.of(), null),
+        assertThatThrownBy(() -> service.createRecord(new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(businessClock), "Notes", List.of(), null),
                 user("Unverified", false))).isInstanceOf(CustomException.class);
         User admin = user("Admin", true, UserRole.SUPER_ADMIN);
-        StudyDtos.Record record = service.createRecord(new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(), "Notes", List.of(), null), owner);
+        StudyDtos.Record record = service.createRecord(new StudyDtos.RecordRequest(null, "Notes", LocalDate.now(businessClock), "Notes", List.of(), null), owner);
         assertThat(service.getRecord(record.id(), admin).canManage()).isTrue();
         service.deleteRecord(record.id(), record.version(), admin);
     }
@@ -246,7 +248,7 @@ class StudyIntegrationTest {
         StudyDtos.Record reloaded = service.getRecord(created.id(), member);
         assertThat(reloaded.attendance()).hasSize(2);
         assertThat(reloaded.canManage()).isFalse();
-        assertThat(service.listRecords(LocalDate.now(), LocalDate.now(), Long.valueOf(group.id()), member.getId(), member)).hasSize(1);
+        assertThat(service.listRecords(LocalDate.now(businessClock), LocalDate.now(businessClock), Long.valueOf(group.id()), member.getId(), member)).hasSize(1);
     }
 
     @Test void onlyOwnerOrAdminCanManage() {
@@ -268,7 +270,7 @@ class StudyIntegrationTest {
         assertThat(group.members()).extracting(StudyDtos.Member::userId).containsExactly(owner.getId().toString(), member.getId().toString());
         StudyDtos.Record record = service.createRecord(request(group, null, owner.getId(), member.getId()), owner);
         assertThat(service.getRecord(record.id(), admin).canManage()).isTrue();
-        StudyDtos.RecordRequest changed = new StudyDtos.RecordRequest(Long.valueOf(group.id()), "Admin correction", LocalDate.now(), "Corrected attendance",
+        StudyDtos.RecordRequest changed = new StudyDtos.RecordRequest(Long.valueOf(group.id()), "Admin correction", LocalDate.now(businessClock), "Corrected attendance",
                 List.of(new StudyDtos.AttendanceRequest(owner.getId(), "present"), new StudyDtos.AttendanceRequest(member.getId(), "late")), record.version());
         StudyDtos.Record updated = service.updateRecord(record.id(), changed, admin);
         assertThat(updated.title()).isEqualTo("Admin correction");
@@ -285,20 +287,20 @@ class StudyIntegrationTest {
     }
 
     @Test void authorCanAddAndRemoveStandaloneParticipantsWithoutGivingEditPermission() {
-        var created = service.createRecord(new StudyDtos.RecordRequest(null, "Meetup", LocalDate.now(), "Notes",
+        var created = service.createRecord(new StudyDtos.RecordRequest(null, "Meetup", LocalDate.now(businessClock), "Notes",
                 List.of(new StudyDtos.AttendanceRequest(member.getId(), "present")), null), owner);
         em.flush(); em.clear();
         assertThat(service.getRecord(created.id(), member).attendance()).extracting(StudyDtos.Attendance::name).containsExactly(member.getName());
         assertThat(service.getRecord(created.id(), member).canManage()).isFalse();
-        assertThat(service.listRecords(LocalDate.now(), LocalDate.now(), null, member.getId(), member)).hasSize(1);
-        var changed = new StudyDtos.RecordRequest(null, "Meetup", LocalDate.now(), "Notes",
+        assertThat(service.listRecords(LocalDate.now(businessClock), LocalDate.now(businessClock), null, member.getId(), member)).hasSize(1);
+        var changed = new StudyDtos.RecordRequest(null, "Meetup", LocalDate.now(businessClock), "Notes",
                 List.of(new StudyDtos.AttendanceRequest(outsider.getId(), "late")), created.version());
         assertThatThrownBy(() -> service.updateRecord(created.id(), changed, member)).isInstanceOf(CustomException.class);
         var updated = service.updateRecord(created.id(), changed, owner);
         em.flush(); em.clear();
         assertThat(service.getRecord(created.id(), owner).attendance()).extracting(StudyDtos.Attendance::userId).containsExactly(outsider.getId().toString());
-        assertThat(service.listRecords(LocalDate.now(), LocalDate.now(), null, member.getId(), member)).isEmpty();
-        assertThat(service.listRecords(LocalDate.now(), LocalDate.now(), null, outsider.getId(), outsider)).hasSize(1);
+        assertThat(service.listRecords(LocalDate.now(businessClock), LocalDate.now(businessClock), null, member.getId(), member)).isEmpty();
+        assertThat(service.listRecords(LocalDate.now(businessClock), LocalDate.now(businessClock), null, outsider.getId(), outsider)).hasSize(1);
         assertThatThrownBy(() -> service.updateRecord(created.id(), changed, owner)).isInstanceOf(CustomException.class);
         service.deleteRecord(updated.id(), updated.version(), owner);
     }
@@ -350,10 +352,11 @@ class StudyIntegrationTest {
     }
 
     @Test void validatesDatesAndAttendanceStatus() {
-        StudyDtos.RecordRequest invalid = new StudyDtos.RecordRequest(1L, "", LocalDate.now().plusDays(1), "",
+        StudyDtos.RecordRequest invalid = new StudyDtos.RecordRequest(1L, "", LocalDate.now(businessClock).plusDays(1), "",
             List.of(new StudyDtos.AttendanceRequest(-1L, "forged")), null);
-        assertThat(validator.validate(invalid)).hasSizeGreaterThanOrEqualTo(5);
-        assertThatThrownBy(() -> service.listRecords(LocalDate.now().minusDays(100), LocalDate.now(), null, null, owner)).isInstanceOf(CustomException.class);
+        assertThat(validator.validate(invalid)).extracting(violation -> violation.getPropertyPath().toString())
+            .contains("date", "title", "content", "attendance[0].userId", "attendance[0].status");
+        assertThatThrownBy(() -> service.listRecords(LocalDate.now(businessClock).minusDays(100), LocalDate.now(businessClock), null, null, owner)).isInstanceOf(CustomException.class);
     }
 
     @Test void admissionChecksCapacityAndCannotBeSelfApproved() {

@@ -1,0 +1,24 @@
+{
+  "failed_run": "https://github.com/JBNU-COALA/coala-web-be-main/actions/runs/46455572436",
+  "failed_step": "Build/test in both codeql and regression",
+  "root_cause": "Study fixture used system UTC LocalDate.now while validation uses Asia/Seoul Clock; UTC tomorrow was the current Korean business date",
+  "change": "Test fixtures and queries use injected businessClock; validation explicitly checks the date violation",
+  "verification_jvm_timezone": "UTC",
+  "suites": [
+    {
+      "name": "com.example.coalawebbackend.study.ActivityDateValidationTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.example.coalawebbackend.study.StudyIntegrationTest",
+      "tests": "23",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "production_source_changed": false
+}

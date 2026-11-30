@@ -44,3 +44,9 @@ OpenEntityManagerInView는 짧은 transaction 사이에도 같은 HTTP EntityMan
 ## 운영 전환 조건
 
 PostgreSQL 및 agent 상태 백업 후 별도 복원을 검증한다. 구버전은 새 CTF lease를 모르므로 `/api/education/hacking/launch/*`, `/stop/*`, `/submit`, **GET `/instances`**, 관리자 `/api/admin/education/instances/*/stop`을 전환 중 차단하고 기존 실행·채점 요청의 종료를 확인한다. 롤백도 진행 중인 새 버전 요청을 먼저 종료해야 한다. DB 열 추가만으로 구·신 실행 프로토콜 동시 사용 안전성이 보장되지 않는다.
+
+## 원격 CI 날짜 경계 보완
+
+첫 원격 CI `46455572436`에서는 기존 `StudyIntegrationTest.validatesDatesAndAttendanceStatus`가 CodeQL과 회귀 job에서 동일하게 실패했다. 시스템 UTC 날짜에 하루를 더한 fixture가 한국 업무 시계에서는 이미 오늘이어서, 미래 날짜 위반을 기대한 assertion이 실패했다. 로컬 KST 전체 회귀에서는 나타나지 않았던 환경 차이다.
+
+Study 테스트의 날짜 생성과 조회 범위를 주입된 `businessClock`으로 통일하고, 검증 위반에 `date`가 포함되는지 직접 확인한다. `JAVA_TOOL_OPTIONS=-Duser.timezone=UTC`로 StudyIntegrationTest 및 ActivityDateValidationTest를 실행하여 전부 통과했다. 실제 forked test JVM의 UTC 사용도 로그로 확인했다. 프로덕션 소스 변경은 없다. 상세 결과는 [backend-ci-calendar-fix.json](audits/2026-12-01/backend-ci-calendar-fix.json)에 기록한다.
