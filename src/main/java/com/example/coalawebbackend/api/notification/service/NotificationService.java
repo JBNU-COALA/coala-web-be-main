@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class NotificationService {
 
+    private final NotificationWriter writer;
     private final NotificationRepository notificationRepository;
     private final RecruitBookmarkRepository recruitBookmarkRepository;
 
@@ -105,7 +106,7 @@ public class NotificationService {
         if (post == null || actor == null || post.getUser() == null || post.getUser().getId().equals(actor.getId())) {
             return;
         }
-        notificationRepository.save(Notification.create(
+        writer.save(Notification.create(
                 post.getUser(),
                 NotificationType.LIKE,
                 "새 좋아요",
@@ -118,7 +119,7 @@ public class NotificationService {
         if (article == null || actor == null || article.getAuthor() == null || article.getAuthor().getId().equals(actor.getId())) {
             return;
         }
-        notificationRepository.save(Notification.create(
+        writer.save(Notification.create(
                 article.getAuthor(),
                 NotificationType.LIKE,
                 "새 좋아요",
@@ -142,7 +143,7 @@ public class NotificationService {
         if (notificationRepository.existsByUserAndTypeAndTitleAndLinkUrl(user, NotificationType.RECRUIT, title, linkUrl)) {
             return;
         }
-        notificationRepository.save(Notification.create(
+        writer.save(Notification.create(
                 user,
                 NotificationType.RECRUIT,
                 title,
@@ -159,7 +160,7 @@ public class NotificationService {
             return;
         }
         String actorName = displayName(actor);
-        notificationRepository.save(Notification.create(
+        writer.save(Notification.create(
                 recruit.getAuthor(),
                 NotificationType.RECRUIT,
                 "모집 문의",
@@ -181,7 +182,7 @@ public class NotificationService {
         if (!notifiedUserIds.add(recipient.getId())) {
             return;
         }
-        notificationRepository.save(Notification.create(
+        writer.save(Notification.create(
                 recipient,
                 type,
                 title,

@@ -22,6 +22,13 @@ public class FeedbackService {
     private final UserRepository users;
     private final AttachmentService attachments;
     private final SanctionPolicyService sanctions;
+    private final com.example.coalawebbackend.api.notification.service.NotificationWriter notifications;
+
+    private void notifyFeedback(User recipient, SiteFeedback row, String title, String message) {
+        notifications.save(com.example.coalawebbackend.domain.notification.entity.Notification.create(
+                recipient, com.example.coalawebbackend.domain.notification.entity.NotificationType.FEEDBACK,
+                title, message, "/users/feedback/" + row.getId()));
+    }
 
     private User actor(Long id) {
         var actor = users.findById(id).orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
@@ -57,6 +64,9 @@ public class FeedbackService {
         sanctions.assertCanWriteComment(user);
         var row = feedback.save(new SiteFeedback(userId, request.category(), request.title(), request.content()));
         attachments.attachFeedbackFiles(user, row.getId(), request.attachmentIds());
+        users.findByRoleAndVerifiedTrue(UserRole.SUPER_ADMIN).stream()
+                .filter(admin -> !admin.getId().equals(userId))
+                .forEach(admin -> notifyFeedback(admin, row, "새 불편사항·개선 제안", "새 접수가 등록되었습니다. 접수 내용을 확인해주세요."));
         return detail(row);
     }
 
@@ -76,9 +86,13 @@ public class FeedbackService {
             throw new CustomException(ErrorCode.FEEDBACK_CONFLICT);
         if ((request.status() == SiteFeedback.Status.COMPLETED || request.status() == SiteFeedback.Status.ON_HOLD)
                 && (request.reply() == null || request.reply().isBlank())) throw new CustomException(ErrorCode.VALIDATION_FAILED);
-        row.respond(user, request.status(), request.reply());
+        String reply = request.reply() == null || request.reply().isBlank() ? null : request.reply().strip();
+        if (row.getStatus() == request.status() && java.util.Objects.equals(row.getReply(), reply)) return detail(row);
+        row.respond(user, request.status(), reply);
         try { feedback.flush(); }
         catch (org.springframework.dao.OptimisticLockingFailureException e) { throw new CustomException(ErrorCode.FEEDBACK_CONFLICT); }
+        if (!row.getAuthorId().equals(userId)) users.findById(row.getAuthorId()).ifPresent(author ->
+                notifyFeedback(author, row, "접수 처리 안내", "접수하신 글의 답변 또는 처리 상태가 변경되었습니다."));
         return detail(row);
     }
 

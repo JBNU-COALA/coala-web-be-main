@@ -81,7 +81,7 @@ content는 기존 게시글 편집기의 Markdown 문자열을 전달하면 된�
 { "status": "COMPLETED", "reply": "모바일 버튼 오류를 수정했습니다.", "version": 0 }
 ```
 
-PATCH는 현재 상세 조회에서 받은 version을 반드시 전달한다. 성공 응답의 새 version으로 화면 상태를 갱신한다. 완료·보류 상태는 공백이 아닌 답변이 필수다. 그 외 상태는 답변 없이 변경 가능하다. 답변은 한 개이며 수정 시 대체된다. 작성자 수정·삭제, 댓글, 알림 API는 이 기능에 포함되지 않는다.
+PATCH는 현재 상세 조회에서 받은 version을 반드시 전달한다. 성공 응답의 새 version으로 화면 상태를 갱신한다. 완료·보류 상태는 공백이 아닌 답변이 필수다. 그 외 상태는 답변 없이 변경 가능하다. 답변은 한 개이며 수정 시 대체된다. 작성자 수정·삭제와 댓글 API는 이 기능에 포함되지 않는다. 새 접수는 인증된 최고관리자들에게, 답변·상태 변경은 작성자에게 기존 알림 API로 전달된다. 본인 행동 및 변경 없는 저장은 알림을 만들지 않는다.
 
 ## 비공개 파일 표시/다운로드
 
@@ -109,3 +109,9 @@ const url = URL.createObjectURL(data)
 - 계정 전환·로그아웃 시 이전 계정의 접수 데이터와 blob URL을 정리.
 
 현재 프론트 `src/shared/api/feedback.ts`의 list/get/create/upload 형식과 호환된다. 최고관리자 화면에는 manage=true 목록 요청과 PATCH respond 메서드를 추가하면 된다.
+
+## 실시간 알림
+
+알림 type에 `FEEDBACK`이 추가되었다. 알림 클릭 URL은 `/users/feedback/{id}`다.
+알림 메시지에는 비공개 제목·본문·답변을 포함하지 않으며, 상세 화면은 기존 권한 검사를 적용한다.
+전달 방식과 배포 설정은 [NOTIFICATION_SSE.md](NOTIFICATION_SSE.md)를 참고한다.

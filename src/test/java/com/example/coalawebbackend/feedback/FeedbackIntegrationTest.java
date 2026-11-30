@@ -35,6 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class FeedbackIntegrationTest {
     @Autowired FeedbackService service;
+    @Autowired com.example.coalawebbackend.api.notification.realtime.NotificationStream streams;
+    @Autowired com.example.coalawebbackend.domain.notification.repository.NotificationRepository notifications;
     @Autowired SiteFeedbackRepository rows;
     @Autowired UserRepository users;
     @Autowired AttachmentRepository files;
@@ -101,6 +103,38 @@ class FeedbackIntegrationTest {
             for (User allowed : List.of(owner,admin)) mvc.perform(get(base+file.getId()+"/download")
                     .header("Authorization",bearer(allowed))).andExpect(status().isOk());
         }
+    }
+
+    @Test void feedbackNotificationsReachOnlyRecipientsAndSkipUnchangedUpdates() {
+        var created = service.create(owner.getId(), request(List.of()));
+        assertThat(notifications.findTop30ByUserOrderByCreatedAtDesc(admin)).hasSize(1);
+        assertThat(notifications.findTop30ByUserOrderByCreatedAtDesc(staff)).isEmpty();
+        assertThat(notifications.findTop30ByUserOrderByCreatedAtDesc(other)).isEmpty();
+        assertThat(notifications.findTop30ByUserOrderByCreatedAtDesc(owner)).isEmpty();
+        var updated = service.respond(admin.getId(), created.feedback().id(),
+                new FeedbackDtos.Update(SiteFeedback.Status.REVIEWING, "확인 중입니다", created.version()));
+        var received = notifications.findTop30ByUserOrderByCreatedAtDesc(owner);
+        assertThat(received).hasSize(1);
+        assertThat(received.getFirst().getLinkUrl()).isEqualTo("/users/feedback/" + created.feedback().id());
+        assertThat(received.getFirst().getMessage()).doesNotContain("비공개 접수 본문", "확인 중입니다");
+        service.respond(admin.getId(), created.feedback().id(),
+                new FeedbackDtos.Update(SiteFeedback.Status.REVIEWING, "확인 중입니다", updated.version()));
+        assertThat(notifications.findTop30ByUserOrderByCreatedAtDesc(owner)).hasSize(1);
+    }
+
+    @Test void streamRequiresAuthenticationAndStartsWithReady() throws Exception {
+        mvc.perform(get("/api/notifications/stream")).andExpect(status().isUnauthorized());
+        var result = mvc.perform(get("/api/notifications/stream").header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.request().asyncStarted())
+                .andExpect(header().string("X-Accel-Buffering", "no"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("event:ready"))).andReturn();
+        streams.changed(other.getId());
+        assertThat(result.getResponse().getContentAsString()).doesNotContain("event:changed");
+        streams.changed(owner.getId());
+        assertThat(result.getResponse().getContentAsString()).contains("event:changed");
+        when(blacklist.isBlacklisted(anyString())).thenReturn(true);
+        streams.heartbeat();
+        mvc.perform(asyncDispatch(result)).andExpect(status().isOk());
     }
 
     @Test void uploadedFilesArePrivateImmediately() throws Exception {

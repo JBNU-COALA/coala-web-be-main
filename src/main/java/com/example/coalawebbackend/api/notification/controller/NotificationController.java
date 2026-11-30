@@ -27,6 +27,19 @@ public class NotificationController {
     private final NotificationService notificationService;
     private final UserService userService;
     private final InterestNotificationService interests;
+    private final com.example.coalawebbackend.api.notification.realtime.NotificationStream streams;
+
+    @GetMapping(value = "/stream", produces = "text/event-stream")
+    public org.springframework.web.servlet.mvc.method.annotation.SseEmitter stream(
+            @AuthenticationPrincipal String userId,
+            @org.springframework.web.bind.annotation.RequestHeader("Authorization") String authorization,
+            jakarta.servlet.http.HttpServletResponse response) {
+        User user = currentUser(userId);
+        response.setHeader("Cache-Control", "private, no-store");
+        response.setHeader("X-Accel-Buffering", "no");
+        return streams.connect(user.getId(), authorization.substring(7));
+    }
+
 
     @GetMapping("/interests")
     public InterestNotificationService.Settings getInterests(@AuthenticationPrincipal String userId) {

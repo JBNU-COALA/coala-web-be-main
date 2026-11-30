@@ -5,5 +5,6 @@ public enum NotificationType {
     REPLY,
     LIKE,
     INTERESTED_INFO,
+    FEEDBACK,
     RECRUIT
 }

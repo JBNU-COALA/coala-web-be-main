@@ -26,6 +26,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findByVerifiedTrue();
 
+    List<User> findByRoleAndVerifiedTrue(com.example.coalawebbackend.domain.user.entity.UserRole role);
+
     @Query("select distinct u.lab from User u where u.lab is not null and trim(u.lab) <> ''")
     List<String> findDistinctLabNames();
 

@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class InterestNotificationService {
     private final InfoInterestPreferenceRepository preferences;
     private final InfoInterestDeliveryRepository deliveries;
-    private final NotificationRepository notifications;
+    private final NotificationWriter writer;
     private final EntityManager em;
     private final ObjectMapper mapper = new ObjectMapper();
     public record Settings(boolean enabled, @NotNull @Size(max = 20) List<@NotBlank @Size(min = 2, max = 40) String> keywords,
@@ -69,7 +69,7 @@ public class InterestNotificationService {
             int board = switch (article.getCategory()) { case NEWS -> 11; case CONTEST -> 12; case LAB -> 13; case RESOURCE -> 14; };
             String reason = reasons.isEmpty() ? "선택한 분야" : String.join(", ", reasons.stream().limit(3).toList());
             String message = reason + " 관련 정보 · " + article.getTitle();
-            notifications.save(Notification.create(user, NotificationType.INTERESTED_INFO, "관심정보", message.substring(0, Math.min(500, message.length())),
+            writer.save(Notification.create(user, NotificationType.INTERESTED_INFO, "관심정보", message.substring(0, Math.min(500, message.length())),
                     "/community/info/" + board + "/posts/" + article.getId()));
             count++;
         }
