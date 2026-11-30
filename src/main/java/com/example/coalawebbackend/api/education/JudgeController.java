@@ -14,7 +14,9 @@ public class JudgeController {
     private final JudgeRuntime runtime;
     private final UserService users;
     @ModelAttribute void noCache(HttpServletResponse response) { response.setHeader("Cache-Control", "private, no-store"); }
-    @GetMapping("/problems") public Object problems() { return judge.problems(); }
+    @GetMapping("/problems") public Object problems(@AuthenticationPrincipal String userId) {
+        return judge.problems(userId == null || "anonymousUser".equals(userId) ? null : users.findById(userId));
+    }
     @GetMapping("/problems/{id}") public Object problem(@PathVariable String id) { return judge.problem(id); }
     @PostMapping("/submit") @ResponseStatus(HttpStatus.ACCEPTED) public Object submit(@Valid @RequestBody JudgeDtos.Submission input, @AuthenticationPrincipal String userId) {
         return judge.submit(input, users.findById(userId));

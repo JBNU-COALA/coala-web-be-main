@@ -1,0 +1,61 @@
+{
+  "review_date": "2026-12-01",
+  "timezone": "Asia/Seoul",
+  "decision": "No concrete copying concern identified within the stated review scope; proceed with the requested publication after technical checks.",
+  "not_legal_clearance": true,
+  "automated_scope": {
+    "authored_problems": 1020,
+    "archive_problems": 33838,
+    "public_fields": [
+      "statement",
+      "hint",
+      "explanation"
+    ],
+    "title_matches": 0,
+    "exact_field_matches": 0,
+    "triage_candidates": 0,
+    "largest_normalized_common_fragment": 17,
+    "triage_thresholds": {
+      "longest_fragment": 30,
+      "shingle_coverage": 0.25
+    }
+  },
+  "qualitative_scope": {
+    "starter_problems_read": 36,
+    "expansion_representatives_read": 36,
+    "expansion_selection": "one problem per track at levels 3, 8, 13",
+    "nearest_source_pairs_read": 5,
+    "findings": "Observed shared fragments were generic output/format instructions. Sampled narratives are short technical scenarios without reused characters, source-specific plot or source illustrations. Core techniques such as subset DP, BFS and interval scheduling necessarily overlap with standard algorithm exercises; this is not evidence that every possible structural similarity has been excluded."
+  },
+  "authoring_checks": {
+    "archive_used_by_generation": false,
+    "archive_stays_local": true,
+    "source_text_in_report": false,
+    "images_from_archive_published": false,
+    "third_party_archive_uploaded": false,
+    "notes": "Authoring packs have independent solvers/oracles and fixtures. Similarity tool alone reads the ZIP; generative SQL path does not import it. This is a process/code inspection, not historical proof of every authoring decision."
+  },
+  "legal_basis": [
+    {
+      "url": "https://www.mcst.go.kr/site/s_policy/copyright/knowledge/know03.jsp?pCommPage=2",
+      "point": "Ideas and expression differ; independent expression matters."
+    },
+    {
+      "url": "https://www.law.go.kr/LSW/precInfoP.do?precSeq=160631",
+      "point": "Changing only part of a copyrighted exam question can still be infringement when substantive similarity remains."
+    }
+  ],
+  "limitations": [
+    "No guarantee against all copyright claims.",
+    "No semantic comparison of every authored/source pair or every problem on the internet.",
+    "Generated text does not by itself establish exclusive human authorship or registrability.",
+    "No claim that education use automatically permits republication of third-party problems."
+  ],
+  "catalog_sha256": "cdf8199585f1360c0928ddd6fbdb63e66f97453af1a0b54a4887fb9b4545a415",
+  "migration_sha256": {
+    "V20261201_1300__judge_curriculum.sql": "124c8482f58f40d0ed358912d08b5f92b874b1bbde2e686e77f0f00d1f451952",
+    "V20261201_1310__judge_concepts.sql": "c6e92374b90e5533b4cebb1a70530de17d4890a18c7958c6a0f1597cd458554f",
+    "V20261201_1320__complete_judge_curriculum.sql": "0c5b72262d3531ed12ac37ac60f43492cd4855394cb7d19e1fc5aed8acc52560",
+    "V20261201_1330__expand_judge_problem_bank.sql": "f26e9f0220635199634db40671582774ac30c32e7b34653e03dd8bd10fd9cdd4"
+  }
+}

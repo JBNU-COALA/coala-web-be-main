@@ -1,0 +1,31 @@
+{
+  "backend": {
+    "tests": 320,
+    "failures": 0,
+    "skipped": 3,
+    "command": "python scripts/run-regression.py --docker-wsl Ubuntu-24.04",
+    "real_postgresql_upgrade": true,
+    "legacy_problem_and_queue_preserved": true
+  },
+  "generators": {
+    "primary_problems": 144,
+    "primary_randomized_trials": 600,
+    "bank_problems": 840,
+    "bank_hidden_cases": 5448,
+    "sql_reproducible": true
+  },
+  "frontend": {
+    "tests": 428,
+    "failed": 0,
+    "command": "npm test -- --maxWorkers=2",
+    "build": "passed",
+    "lint_errors": 0,
+    "preexisting_lint_warnings": 5,
+    "initial_unbounded_run": "Three test timeouts under concurrent local load; complete rerun with two workers passed without changed assertions."
+  },
+  "deployment_expectation": {
+    "new_curriculum": 1020,
+    "existing_public_problems_observed": 5,
+    "total_expected": 1025
+  }
+}

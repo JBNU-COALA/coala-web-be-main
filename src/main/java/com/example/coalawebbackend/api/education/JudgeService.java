@@ -21,6 +21,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service @RequiredArgsConstructor
 public class JudgeService {
     private final JudgeProblemRepository problems;
+    private final JudgeTrackRepository tracks;
+    private final JudgeConceptRepository concepts;
     private final JudgeSubmissionRepository submissions;
     private final PermissionService permissions;
     private final SanctionPolicyService sanctions;
@@ -32,11 +34,39 @@ public class JudgeService {
     private final org.springframework.context.ApplicationEventPublisher events;
     private static final Set<String> VERDICTS = Set.of("ACCEPTED", "WRONG_ANSWER", "COMPILE_ERROR",
             "TIME_LIMIT_EXCEEDED", "MEMORY_LIMIT_EXCEEDED", "OUTPUT_LIMIT_EXCEEDED", "RUNTIME_ERROR");
+    private static final String[] TIERS = {"BASIC", "INTERMEDIATE", "ADVANCED"};
+    private static final int STAGES_PER_TIER = 5;
+
+    private record ConceptView(String id, String title, JudgeConcept.Kind kind) {}
+    private record Difficulty(String tier, int stage) {}
+
+    private Difficulty difficulty(Integer level) {
+        if (level == null) return null;
+        int index = level - 1;
+        return new Difficulty(TIERS[index / STAGES_PER_TIER], index % STAGES_PER_TIER + 1);
+    }
 
     @Transactional(readOnly = true)
-    public Object problems() {
-        return map("problems", problems.findByPublishedTrueOrderByIdAsc().stream().map(p ->
-                map("id", p.getId(), "title", p.getTitle())).toList(), "available", runtime.configured());
+    public Object problems(User actor) {
+        var summaries = problems.publishedSummaries();
+        var accepted = actor == null ? Set.<String>of() : new HashSet<>(submissions.acceptedProblemIds(actor.getId()));
+        var catalog = new LinkedHashMap<String, ConceptView>();
+        var tagsByProblem = new HashMap<String, List<String>>();
+        for (var assignment : problems.publishedConceptAssignments()) {
+            catalog.putIfAbsent(assignment.getConceptId(),
+                    new ConceptView(assignment.getConceptId(), assignment.getTitle(), assignment.getKind()));
+            tagsByProblem.computeIfAbsent(assignment.getProblemId(), ignored -> new ArrayList<>()).add(assignment.getConceptId());
+        }
+        var usedTracks = new HashSet<String>();
+        var rows = summaries.stream().map(p -> {
+            usedTracks.add(p.getTrackId());
+            return map("id", p.getId(), "title", p.getTitle(), "trackId", p.getTrackId(),
+                    "level", p.getLevel(), "difficulty", difficulty(p.getLevel()), "goal", p.getGoal(),
+                    "conceptIds", tagsByProblem.getOrDefault(p.getId(), List.of()), "solved", accepted.contains(p.getId()));
+        }).toList();
+        var topics = tracks.findAllByOrderBySortOrderAscIdAsc().stream()
+                .filter(track -> usedTracks.contains(track.getId())).map(this::trackView).toList();
+        return map("problems", rows, "tracks", topics, "concepts", catalog.values(), "available", runtime.configured());
     }
     @Transactional(readOnly = true)
     public Object problem(String id) { return view(published(id), false); }
@@ -47,9 +77,20 @@ public class JudgeService {
     Map<String, Object> view(JudgeProblem p, boolean admin) {
         var result = map("id", p.getId(), "title", p.getTitle(), "statement", p.getStatement(),
                 "samples", json.object(p.getSamplesJson()).get("samples"), "languages", List.of("python", "cpp17"),
-                "timeLimitMs", 2000, "memoryLimitMb", 128);
+                "timeLimitMs", 2000, "memoryLimitMb", 128, "learning", learningView(p),
+                "concepts", p.getConcepts().stream().map(c -> new ConceptView(c.getId(), c.getTitle(), c.getKind()))
+                        .sorted(Comparator.comparing(ConceptView::kind).thenComparing(ConceptView::title).thenComparing(ConceptView::id)).toList());
         if (admin) { result.put("tests", json.object(p.getTestsJson()).get("tests")); result.put("published", p.isPublished()); result.put("version", p.getVersion()); }
         return result;
+    }
+    private Map<String, Object> trackView(JudgeTrack track) {
+        return map("id", track.getId(), "title", track.getTitle(), "description", track.getDescription());
+    }
+    private Map<String, Object> learningView(JudgeProblem p) {
+        if (p.getTrack() == null) return null;
+        return map("trackId", p.getTrack().getId(), "trackTitle", p.getTrack().getTitle(),
+                "level", p.getLearningLevel(), "difficulty", difficulty(p.getLearningLevel()), "goal", p.getLearningGoal(), "hint", p.getHint(),
+                "explanation", p.getExplanation());
     }
     private void staff(User actor) {
         permissions.assertModerator(actor);
@@ -64,6 +105,20 @@ public class JudgeService {
         var p = problems.findById(id).orElseGet(() -> new JudgeProblem(id));
         if (p.getVersion() != null && !p.getVersion().equals(input.version())) throw new CustomException(ErrorCode.EDUCATION_CONFLICT);
         p.update(input.title(), input.statement(), json.write(Map.of("samples", input.samples())), json.write(Map.of("tests", input.tests())), input.published());
+        if (input.learning() != null) {
+            var learning = input.learning();
+            require((learning.trackId() == null) == (learning.level() == null));
+            require(learning.level() == null || (learning.level() >= 1 && learning.level() <= 15));
+            var track = learning.trackId() == null ? null : tracks.findById(learning.trackId())
+                    .orElseThrow(() -> new CustomException(ErrorCode.VALIDATION_FAILED));
+            p.updateLearning(track, learning.level(), learning.goal(), learning.hint(), learning.explanation());
+        }
+        if (input.conceptIds() != null) {
+            var ids = new LinkedHashSet<>(input.conceptIds());
+            var assigned = concepts.findAllById(ids);
+            require(ids.size() == input.conceptIds().size() && assigned.size() == ids.size());
+            p.updateConcepts(new LinkedHashSet<>(assigned));
+        }
         p = problems.saveAndFlush(p);
         audit.operation(actor, AdminAuditTargetType.EDUCATION, AdminActionType.UPDATE_EDUCATION, "judge-problem:" + id);
         return view(p, true);

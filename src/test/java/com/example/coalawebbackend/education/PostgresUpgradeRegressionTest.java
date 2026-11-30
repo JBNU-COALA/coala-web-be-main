@@ -51,7 +51,7 @@ class PostgresUpgradeRegressionTest {
                         """);
                 }
                 var after = Flyway.configure().dataSource(url, user, password).load();
-                assertThat(after.migrate().migrationsExecuted).isEqualTo(2);
+                assertThat(after.migrate().migrationsExecuted).isEqualTo(6);
                 after.validate();
                 assertThat(after.migrate().migrationsExecuted).isZero();
                 // Validate every current ORM mapping against the upgraded real PostgreSQL schema.
@@ -82,7 +82,7 @@ class PostgresUpgradeRegressionTest {
                     assertThatThrownBy(() -> sql.execute("insert into education_runtime_leases values (9000001,'duplicate',CURRENT_TIMESTAMP)"))
                             .isInstanceOf(SQLException.class);
                     try (var rows = sql.executeQuery("select count(*) from judge_problems where published")) {
-                        rows.next(); assertThat(rows.getInt(1)).isEqualTo(1);
+                        rows.next(); assertThat(rows.getInt(1)).isEqualTo(1021);
                     }
                     try (var rows = sql.executeQuery("select verdict,stage,total_cases,source from judge_submissions where id='upgrade-queued'")) {
                         assertThat(rows.next()).isTrue();

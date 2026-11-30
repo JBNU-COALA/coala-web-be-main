@@ -1,0 +1,1857 @@
+{
+  "method": "NFKC/casefold/letters-only, HTML stripped, 12-character shingle candidate search; longest exact fragment; no semantic clearance",
+  "problem_count": 1020,
+  "source_count": 33838,
+  "catalog_sha256": "cdf8199585f1360c0928ddd6fbdb63e66f97453af1a0b54a4887fb9b4545a415",
+  "title_matches": [],
+  "exact_public_field_matches": [],
+  "triage_candidates": [],
+  "nearest_fragment_per_field": [
+    {
+      "problem_id": "coala-drying-shelves",
+      "field": "statement",
+      "source_id": "13904",
+      "shared_12grams": 6,
+      "coverage": 0.039,
+      "longest_normalized_match": 17
+    },
+    {
+      "problem_id": "coala-bank-dp-exact-power-moist",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 4,
+      "coverage": 0.0292,
+      "longest_normalized_match": 15
+    },
+    {
+      "problem_id": "coala-bank-stack-redacted-pair",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 4,
+      "coverage": 0.0282,
+      "longest_normalized_match": 15
+    },
+    {
+      "problem_id": "coala-bank-dp-exact-power-parallel",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 4,
+      "coverage": 0.028,
+      "longest_normalized_match": 15
+    },
+    {
+      "problem_id": "coala-bank-dp-exact-power-salvage",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 4,
+      "coverage": 0.028,
+      "longest_normalized_match": 15
+    },
+    {
+      "problem_id": "coala-bank-dp-exact-power-sleeve",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 4,
+      "coverage": 0.028,
+      "longest_normalized_match": 15
+    },
+    {
+      "problem_id": "coala-bank-dp-exact-power-double",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 4,
+      "coverage": 0.0265,
+      "longest_normalized_match": 15
+    },
+    {
+      "problem_id": "coala-bank-stack-odd-rivets",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 4,
+      "coverage": 0.0255,
+      "longest_normalized_match": 15
+    },
+    {
+      "problem_id": "coala-bank-stack-lead-prism",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 4,
+      "coverage": 0.0245,
+      "longest_normalized_match": 15
+    },
+    {
+      "problem_id": "coala-bank-stack-equal-dial-merge",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 4,
+      "coverage": 0.023,
+      "longest_normalized_match": 15
+    },
+    {
+      "problem_id": "coala-bank-stack-absorb-spark",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 4,
+      "coverage": 0.0222,
+      "longest_normalized_match": 15
+    },
+    {
+      "problem_id": "coala-paired-strobe-colors",
+      "field": "statement",
+      "source_id": "33811",
+      "shared_12grams": 3,
+      "coverage": 0.0297,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-greenhouse-prefix-labels",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0207,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-suffix-storage-count",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0207,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-beacon-switch",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 3,
+      "coverage": 0.0197,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bag-of-glyphs",
+      "field": "statement",
+      "source_id": "21605",
+      "shared_12grams": 3,
+      "coverage": 0.0196,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-short-edge-sum",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0196,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-strong-border-count",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0196,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-post-engraving-length",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0195,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-odd-even-fit-compare",
+      "field": "statement",
+      "source_id": "28701",
+      "shared_12grams": 3,
+      "coverage": 0.0187,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-limited-width-overlap",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0186,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-suffix-registration-span",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0185,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-twisting-ribbon",
+      "field": "statement",
+      "source_id": "27657",
+      "shared_12grams": 3,
+      "coverage": 0.0179,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-exact-name-archive",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0178,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-ranked-border-hinge",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0178,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-prefix-branch-types",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0172,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-sort-key-label-store",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0169,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-tool-cabinet",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 3,
+      "coverage": 0.0167,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-first-letter-register",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0166,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-retained-edge-meter",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0162,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-parity-term-ledger",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0159,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-mirror-token-cubby",
+      "field": "statement",
+      "source_id": "31543",
+      "shared_12grams": 3,
+      "coverage": 0.0156,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-canopy-cables",
+      "field": "statement",
+      "source_id": "21605",
+      "shared_12grams": 3,
+      "coverage": 0.0155,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-fitting-room-lines",
+      "field": "statement",
+      "source_id": "2161",
+      "shared_12grams": 3,
+      "coverage": 0.0152,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-campus-ink-passport",
+      "field": "statement",
+      "source_id": "12938",
+      "shared_12grams": 3,
+      "coverage": 0.0149,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-backtrack-fitting-rail",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 3,
+      "coverage": 0.0144,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-backtrack-fitting-elbow",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 3,
+      "coverage": 0.0142,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-backtrack-fitting-tile",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 3,
+      "coverage": 0.014,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-walk-minimum-corridor-4",
+      "field": "statement",
+      "source_id": "12938",
+      "shared_12grams": 3,
+      "coverage": 0.0138,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-backtrack-fitting-row",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 3,
+      "coverage": 0.0136,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-dp-pins-bridge",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 3,
+      "coverage": 0.0136,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-dp-pins-lift",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 3,
+      "coverage": 0.0136,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-dp-pins-glow",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 3,
+      "coverage": 0.0135,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-dp-pins-chute",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 3,
+      "coverage": 0.0133,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-dp-pins-hinge",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 3,
+      "coverage": 0.0133,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-backtrack-fitting-corner",
+      "field": "statement",
+      "source_id": "11910",
+      "shared_12grams": 3,
+      "coverage": 0.0124,
+      "longest_normalized_match": 14
+    },
+    {
+      "problem_id": "coala-bank-text-sustained-input-patches",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0194,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-deque-glaze-min-record",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0183,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-deque-sound-window-span",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0177,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-deque-flow-above-minimum",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0171,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-one-gap-echo",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0169,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-separated-letter-pairs",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0163,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-shared-seal-tray",
+      "field": "statement",
+      "source_id": "30795",
+      "shared_12grams": 2,
+      "coverage": 0.0161,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-deque-group-center-cost",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0157,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-different-shelf-seals",
+      "field": "statement",
+      "source_id": "30795",
+      "shared_12grams": 2,
+      "coverage": 0.0157,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-cooldown-clock",
+      "field": "statement",
+      "source_id": "1033",
+      "shared_12grams": 2,
+      "coverage": 0.0153,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-deque-swing-both-sides",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0149,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-rising-crease-pairs",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0149,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-mirrored-passports",
+      "field": "statement",
+      "source_id": "30795",
+      "shared_12grams": 2,
+      "coverage": 0.0143,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-ocean-trace-last-return",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0143,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-water-ledger",
+      "field": "statement",
+      "source_id": "21602",
+      "shared_12grams": 2,
+      "coverage": 0.0143,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-parity-inspection-ends",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0139,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-stencil-threshold-engrave",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0138,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-overlapping-ink-strikes",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0136,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-shelter-text-coverage",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0135,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-odd-correction-slip",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0132,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-reference-motif-farthest",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0132,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-capped-motif-credit",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0131,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-typographic-frequency-shape",
+      "field": "statement",
+      "source_id": "30795",
+      "shared_12grams": 2,
+      "coverage": 0.013,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-full-tail-fastening",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0129,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-recheck-line",
+      "field": "statement",
+      "source_id": "2161",
+      "shared_12grams": 2,
+      "coverage": 0.0124,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-poster-order",
+      "field": "statement",
+      "source_id": "19579",
+      "shared_12grams": 2,
+      "coverage": 0.0123,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-separate-reflection-blinks",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 2,
+      "coverage": 0.0122,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-community-radio-upgrades",
+      "field": "statement",
+      "source_id": "33936",
+      "shared_12grams": 2,
+      "coverage": 0.0121,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-text-ascending-wheel-codes",
+      "field": "statement",
+      "source_id": "30795",
+      "shared_12grams": 2,
+      "coverage": 0.0118,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-sensor-slots",
+      "field": "statement",
+      "source_id": "21602",
+      "shared_12grams": 2,
+      "coverage": 0.0118,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-night-watch",
+      "field": "statement",
+      "source_id": "25553",
+      "shared_12grams": 2,
+      "coverage": 0.0115,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-rover-charge",
+      "field": "statement",
+      "source_id": "31716",
+      "shared_12grams": 2,
+      "coverage": 0.0112,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-studio-switch",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 2,
+      "coverage": 0.0092,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-courier-travel",
+      "field": "statement",
+      "source_id": "18311",
+      "shared_12grams": 2,
+      "coverage": 0.0087,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-sim-mute-theater-buffer",
+      "field": "statement",
+      "source_id": "2118",
+      "shared_12grams": 2,
+      "coverage": 0.0082,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-sim-mute-theater-coil",
+      "field": "statement",
+      "source_id": "2118",
+      "shared_12grams": 2,
+      "coverage": 0.0081,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-sim-mute-theater-latch",
+      "field": "statement",
+      "source_id": "2118",
+      "shared_12grams": 2,
+      "coverage": 0.0079,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-bank-sim-mute-theater-spring",
+      "field": "statement",
+      "source_id": "2118",
+      "shared_12grams": 2,
+      "coverage": 0.0079,
+      "longest_normalized_match": 13
+    },
+    {
+      "problem_id": "coala-postmark-center",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.011,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-foam-stack-route",
+      "field": "statement",
+      "source_id": "12878",
+      "shared_12grams": 1,
+      "coverage": 0.0098,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-sound-cut-cost",
+      "field": "statement",
+      "source_id": "15648",
+      "shared_12grams": 1,
+      "coverage": 0.0094,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-soundproof-calibration-sites",
+      "field": "statement",
+      "source_id": "2009",
+      "shared_12grams": 1,
+      "coverage": 0.0092,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-odd-slot-subword-library",
+      "field": "statement",
+      "source_id": "35115",
+      "shared_12grams": 1,
+      "coverage": 0.009,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-exactly-one-missed-bell",
+      "field": "statement",
+      "source_id": "4230",
+      "shared_12grams": 1,
+      "coverage": 0.0088,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-tolerant-focus-gate",
+      "field": "statement",
+      "source_id": "4230",
+      "shared_12grams": 1,
+      "coverage": 0.0088,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-wind-baffle-letters",
+      "field": "statement",
+      "source_id": "2009",
+      "shared_12grams": 1,
+      "coverage": 0.0085,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-shared-rail-word-pieces",
+      "field": "statement",
+      "source_id": "35115",
+      "shared_12grams": 1,
+      "coverage": 0.0083,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-short-pairs-across-rails",
+      "field": "statement",
+      "source_id": "35115",
+      "shared_12grams": 1,
+      "coverage": 0.0081,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-menu-route-counts",
+      "field": "statement",
+      "source_id": "12878",
+      "shared_12grams": 1,
+      "coverage": 0.008,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-proofed-letter-reflection",
+      "field": "statement",
+      "source_id": "11899",
+      "shared_12grams": 1,
+      "coverage": 0.0079,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-contiguous-two-corrections",
+      "field": "statement",
+      "source_id": "4230",
+      "shared_12grams": 1,
+      "coverage": 0.0078,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-single-letter-printer-defect",
+      "field": "statement",
+      "source_id": "11899",
+      "shared_12grams": 1,
+      "coverage": 0.0078,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-odd-position-typo-audit",
+      "field": "statement",
+      "source_id": "4230",
+      "shared_12grams": 1,
+      "coverage": 0.0077,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-no-shared-columns",
+      "field": "statement",
+      "source_id": "11899",
+      "shared_12grams": 1,
+      "coverage": 0.0076,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-same-alphabet-different-length-parity",
+      "field": "statement",
+      "source_id": "11899",
+      "shared_12grams": 1,
+      "coverage": 0.0074,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-liner-usable-length",
+      "field": "statement",
+      "source_id": "30811",
+      "shared_12grams": 1,
+      "coverage": 0.0073,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-lower-type-restoration",
+      "field": "statement",
+      "source_id": "4230",
+      "shared_12grams": 1,
+      "coverage": 0.0072,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-reciprocal-head-letters",
+      "field": "statement",
+      "source_id": "11899",
+      "shared_12grams": 1,
+      "coverage": 0.0071,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-palette-bands",
+      "field": "statement",
+      "source_id": "2009",
+      "shared_12grams": 1,
+      "coverage": 0.0071,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-deque-cold-run-condenser",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.007,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-deque-track-highest-reading",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.007,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-tiles-under-repair",
+      "field": "statement",
+      "source_id": "12878",
+      "shared_12grams": 1,
+      "coverage": 0.0068,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-cabinet-spare-keys",
+      "field": "statement",
+      "source_id": "12878",
+      "shared_12grams": 1,
+      "coverage": 0.0067,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-deque-paired-position-detectors",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0066,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-backtrack-queue-low",
+      "field": "statement",
+      "source_id": "21606",
+      "shared_12grams": 1,
+      "coverage": 0.0065,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-backtrack-queue-parity",
+      "field": "statement",
+      "source_id": "21606",
+      "shared_12grams": 1,
+      "coverage": 0.0065,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-backtrack-queue-range",
+      "field": "statement",
+      "source_id": "21606",
+      "shared_12grams": 1,
+      "coverage": 0.0064,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-coded-traffic",
+      "field": "statement",
+      "source_id": "20653",
+      "shared_12grams": 1,
+      "coverage": 0.0064,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-sticker-stock",
+      "field": "statement",
+      "source_id": "21602",
+      "shared_12grams": 1,
+      "coverage": 0.0064,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-deque-dark-trigger-interval",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0063,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-deque-metered-coil-gain",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0063,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-shocks-balance",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0063,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-shocks-depth",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0063,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-camera-pool",
+      "field": "statement",
+      "source_id": "1380",
+      "shared_12grams": 1,
+      "coverage": 0.0063,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-backtrack-queue-not-opposite",
+      "field": "statement",
+      "source_id": "21606",
+      "shared_12grams": 1,
+      "coverage": 0.0062,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-frames-balance",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0062,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-frames-depth",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0062,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-frames-edge",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0061,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-shocks-ends",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0061,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-shade-strip",
+      "field": "statement",
+      "source_id": "2009",
+      "shared_12grams": 1,
+      "coverage": 0.0061,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-warehouse-snapshot",
+      "field": "statement",
+      "source_id": "1380",
+      "shared_12grams": 1,
+      "coverage": 0.0061,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-backtrack-queue-disjoint",
+      "field": "statement",
+      "source_id": "21606",
+      "shared_12grams": 1,
+      "coverage": 0.006,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-frames-ends",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.006,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-film-packets",
+      "field": "statement",
+      "source_id": "21559",
+      "shared_12grams": 1,
+      "coverage": 0.0059,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-backtrack-blueprint-parity",
+      "field": "statement",
+      "source_id": "25614",
+      "shared_12grams": 1,
+      "coverage": 0.0058,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-backtrack-blueprint-low",
+      "field": "statement",
+      "source_id": "25614",
+      "shared_12grams": 1,
+      "coverage": 0.0057,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-demo-table",
+      "field": "statement",
+      "source_id": "1380",
+      "shared_12grams": 1,
+      "coverage": 0.0057,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-repair-kit",
+      "field": "statement",
+      "source_id": "2009",
+      "shared_12grams": 1,
+      "coverage": 0.0057,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-backtrack-blueprint-range",
+      "field": "statement",
+      "source_id": "25614",
+      "shared_12grams": 1,
+      "coverage": 0.0056,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-frames-signal",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0056,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-shocks-signal",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0056,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-decode-rag-editions",
+      "field": "statement",
+      "source_id": "28435",
+      "shared_12grams": 1,
+      "coverage": 0.0056,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-backtrack-blueprint-not-opposite",
+      "field": "statement",
+      "source_id": "25614",
+      "shared_12grams": 1,
+      "coverage": 0.0055,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-multiple-lamp-coverage",
+      "field": "statement",
+      "source_id": "28435",
+      "shared_12grams": 1,
+      "coverage": 0.0055,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-opposed-ink-bands",
+      "field": "statement",
+      "source_id": "28435",
+      "shared_12grams": 1,
+      "coverage": 0.0055,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-weighted-finish-cues",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 1,
+      "coverage": 0.0055,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-casting-depth",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0054,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-backtrack-blueprint-disjoint",
+      "field": "statement",
+      "source_id": "25614",
+      "shared_12grams": 1,
+      "coverage": 0.0053,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-casting-balance",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0053,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-casting-edge",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0053,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-exclusive-ink-continuation",
+      "field": "statement",
+      "source_id": "28435",
+      "shared_12grams": 1,
+      "coverage": 0.0053,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-casting-ends",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0052,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-rail-levers",
+      "field": "statement",
+      "source_id": "3372",
+      "shared_12grams": 1,
+      "coverage": 0.0051,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-alternating-end-audit",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 1,
+      "coverage": 0.005,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-dp-casting-signal",
+      "field": "statement",
+      "source_id": "28439",
+      "shared_12grams": 1,
+      "coverage": 0.0049,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-mixed-length-gate",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 1,
+      "coverage": 0.0049,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-island-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0049,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-island-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0048,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-greedy-fuel-loss",
+      "field": "statement",
+      "source_id": "33047",
+      "shared_12grams": 1,
+      "coverage": 0.0047,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-text-multi-lapel-length",
+      "field": "statement",
+      "source_id": "30805",
+      "shared_12grams": 1,
+      "coverage": 0.0047,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-distance-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0047,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-distance-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0047,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-distance-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0047,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-island-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0047,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-island-5",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0047,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-minimum-corridor-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0047,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-direction-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0046,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-incidence-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0046,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-incidence-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0046,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-incidence-5",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0046,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-island-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0046,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-minimum-corridor-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0046,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-greedy-fuel-duplicate",
+      "field": "statement",
+      "source_id": "33047",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-greedy-fuel-offset",
+      "field": "statement",
+      "source_id": "33047",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-greedy-fuel-recovery",
+      "field": "statement",
+      "source_id": "33047",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-direction-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-direction-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-dispatch-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-distance-5",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-incidence-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-minimum-corridor-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-mutual-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-mutual-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-signal-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-signal-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bench-row",
+      "field": "statement",
+      "source_id": "20653",
+      "shared_12grams": 1,
+      "coverage": 0.0045,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-greedy-fuel-paired",
+      "field": "statement",
+      "source_id": "33047",
+      "shared_12grams": 1,
+      "coverage": 0.0044,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-direction-5",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0044,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-dispatch-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0044,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-minimum-corridor-5",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0044,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-trees-levels-5",
+      "field": "statement",
+      "source_id": "2009",
+      "shared_12grams": 1,
+      "coverage": 0.0043,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-direction-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0043,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-dispatch-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0043,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-dispatch-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0043,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-distance-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0043,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-incidence-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0043,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-mutual-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0043,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-mutual-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0043,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-signal-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0043,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-signal-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0043,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-mutual-5",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0042,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-signal-5",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0042,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-schedule-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0041,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-dispatch-5",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.004,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-memory-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.004,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-memory-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.004,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-route-rank-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.004,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-route-rank-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.004,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-trees-spread-1",
+      "field": "statement",
+      "source_id": "31818",
+      "shared_12grams": 1,
+      "coverage": 0.0039,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-counter-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0039,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-memory-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0039,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-route-rank-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0039,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-route-rank-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0039,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-schedule-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0039,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-schedule-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0039,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-schedule-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0039,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-two-stamps-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0039,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-counter-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0038,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-counter-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0038,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-memory-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0038,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-route-rank-5",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0038,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-counter-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0036,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-paired-motion-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0036,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-paired-motion-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0036,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-paired-motion-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0036,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-paired-motion-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0036,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-phase-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0036,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-phase-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0036,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-schedule-5",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0036,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-two-stamps-3",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0036,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-two-stamps-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0036,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-phase-1",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0035,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-phase-4",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0035,
+      "longest_normalized_match": 12
+    },
+    {
+      "problem_id": "coala-bank-walk-two-stamps-2",
+      "field": "statement",
+      "source_id": "25511",
+      "shared_12grams": 1,
+      "coverage": 0.0035,
+      "longest_normalized_match": 12
+    }
+  ],
+  "limitations": [
+    "Archive coverage only; not every existing problem is in the archive.",
+    "Numerical examples and non-text images are not judged by this text comparison.",
+    "Paraphrase, distinctive rule combinations and narrative sequence require qualitative review.",
+    "A similarity metric is not a determination of copyright infringement."
+  ]
+}

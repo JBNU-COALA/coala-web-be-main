@@ -17,6 +17,7 @@ import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -30,6 +31,7 @@ class JudgeIntegrationTest {
     @Autowired UserRepository users;
     @Autowired MockMvc mvc;
     @Autowired JwtTokenProvider tokens;
+    @Autowired JdbcTemplate jdbc;
     @MockitoBean LogoutTokenStore logoutTokens;
     @MockitoBean JudgeRuntime runtime;
     User admin, learner, other;
@@ -50,7 +52,7 @@ class JudgeIntegrationTest {
     }
     JudgeDtos.ProblemInput problem(boolean published) {
         return new JudgeDtos.ProblemInput("Test sum", "Add the numbers.", List.of(new JudgeDtos.Case("2 3", "5")),
-                List.of(new JudgeDtos.Case("fixture-input", "fixture-private-answer")), published, null);
+                List.of(new JudgeDtos.Case("fixture-input", "fixture-private-answer")), published, null, null, null);
     }
     String token(User user) { return tokens.createToken(user.getId().toString(), Map.of("role", "ROLE_" + user.getRole()), 60000); }
     @Test void publicProblemsNeverContainPrivateTestcases() throws Exception {
@@ -94,7 +96,7 @@ class JudgeIntegrationTest {
     }
     @Test void persistsRealCaseProgressAndDoesNotTurnEarlyFailureInto100Percent() {
         judge.save("two-cases", new JudgeDtos.ProblemInput("two", "statement", List.of(new JudgeDtos.Case("x", "y")),
-                List.of(new JudgeDtos.Case("private1", "answer1"), new JudgeDtos.Case("private2", "answer2")), true, null), admin);
+                List.of(new JudgeDtos.Case("private1", "answer1"), new JudgeDtos.Case("private2", "answer2")), true, null, null, null), admin);
         var queued = (Map<?, ?>) judge.submit(new JudgeDtos.Submission("two-cases", "python", "print(5)"), learner);
         String id = (String) queued.get("id");
         assertThatThrownBy(() -> judge.submit(new JudgeDtos.Submission("two-cases", "python", "print(6)"), learner))
@@ -140,5 +142,51 @@ class JudgeIntegrationTest {
             judge.processNext();
             verify(runtime, times(2)).submitProgress(anyLong(), anyString(), anyMap(), any());
         } finally { release.countDown(); }
+    }
+    @Test void showsCurriculumProgressOnlyForTheOwnerOfAcceptedSubmissions() throws Exception {
+        jdbc.update("insert into judge_tracks(id, title, description, sort_order) values ('sequences', 'Sequences', 'Practice sequences', 1)");
+        jdbc.update("insert into judge_concepts(id, title, kind) values ('scan', 'Scan', 'ALGORITHM'), ('array', 'Array', 'DATA_STRUCTURE')");
+        var input = problem(true);
+        var learning = new JudgeDtos.LearningInput("sequences", 15, "Track state", "Keep the last value", "Scan once.");
+        judge.save("sequence", new JudgeDtos.ProblemInput(input.title(), input.statement(), input.samples(), input.tests(),
+                true, null, learning, List.of("scan", "array")), admin);
+        when(runtime.submitProgress(anyLong(), anyString(), anyMap(), any())).thenReturn(Map.of("verdict", "ACCEPTED"));
+        judge.submit(new JudgeDtos.Submission("sequence", "python", "print(5)"), learner);
+        judge.processNext();
+        judge.submit(new JudgeDtos.Submission("sequence", "python", "print(5)"), learner);
+        judge.processNext();
+
+        String list = "/api/education/algorithms/problems";
+        mvc.perform(get(list).header("Authorization", "Bearer " + token(learner)))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "private, no-store"))
+                .andExpect(jsonPath("$.tracks[0].title").value("Sequences"))
+                .andExpect(jsonPath("$.problems[0].level").value(15))
+                .andExpect(jsonPath("$.problems[0].difficulty.tier").value("ADVANCED"))
+                .andExpect(jsonPath("$.problems[0].difficulty.stage").value(5))
+                .andExpect(jsonPath("$.problems[0].conceptIds.length()").value(2))
+                .andExpect(jsonPath("$.problems[0].solved").value(true))
+                .andExpect(jsonPath("$.problems[1].trackId").isEmpty())
+                .andExpect(jsonPath("$.problems[0].tests").doesNotExist());
+        mvc.perform(get(list).header("Authorization", "Bearer " + token(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.problems[0].solved").value(false));
+        mvc.perform(get(list)).andExpect(status().isOk()).andExpect(jsonPath("$.problems[0].solved").value(false));
+        mvc.perform(get(list + "/sequence")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.learning.hint").value("Keep the last value"))
+                .andExpect(jsonPath("$.concepts[0].kind").value("ALGORITHM"))
+                .andExpect(jsonPath("$.concepts[1].kind").value("DATA_STRUCTURE"))
+                .andExpect(jsonPath("$.tests").doesNotExist());
+    }
+
+    @Test void canClassifyFreePracticeWithoutChangingItsDifficulty() {
+        jdbc.update("insert into judge_concepts(id, title, kind) values ('walk', 'Walk', 'ALGORITHM')");
+        var input = problem(true);
+        var view = (Map<?, ?>) judge.save("walk", new JudgeDtos.ProblemInput(input.title(), input.statement(),
+                input.samples(), input.tests(), true, null, null, List.of("walk")), admin);
+        assertThat(view.get("learning")).isNull();
+        assertThat((List<?>) view.get("concepts")).hasSize(1);
+        assertThatThrownBy(() -> judge.save("invalid", new JudgeDtos.ProblemInput(input.title(), input.statement(),
+                input.samples(), input.tests(), true, null, null, List.of("missing")), admin))
+                .isInstanceOf(CustomException.class);
+        assertThat(problems.existsById("invalid")).isFalse();
     }
 }

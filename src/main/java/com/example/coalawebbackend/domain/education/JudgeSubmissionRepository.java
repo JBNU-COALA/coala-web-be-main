@@ -19,4 +19,6 @@ public interface JudgeSubmissionRepository extends JpaRepository<JudgeSubmission
     @Modifying @Query("update JudgeSubmission s set s.verdict = 'SYSTEM_ERROR', s.stage = 'FINISHED', s.finishedAt = :now, s.version = s.version + 1 where s.verdict = 'RUNNING' and coalesce(s.startedAt, s.createdAt) < :cutoff")
     int expireAbandoned(@Param("cutoff") LocalDateTime cutoff, @Param("now") LocalDateTime now);
     @EntityGraph(attributePaths = "problem") List<JudgeSubmission> findTop50ByUser_IdOrderByCreatedAtDesc(Long userId);
+    @Query("select distinct s.problem.id from JudgeSubmission s where s.user.id = :userId and s.verdict = 'ACCEPTED'")
+    List<String> acceptedProblemIds(@Param("userId") Long userId);
 }
