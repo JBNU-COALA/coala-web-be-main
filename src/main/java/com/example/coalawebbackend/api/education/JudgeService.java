@@ -143,7 +143,10 @@ public class JudgeService {
         if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
         var row = submissions.findById(id).filter(s -> s.getUser().getId().equals(actor.getId()))
                 .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
-        return submissionView(row);
+        // 본인 제출 상세에서만 제출한 코드를 돌려준다. 목록(history)에는 담지 않는다.
+        var view = new java.util.LinkedHashMap<>(submissionView(row));
+        view.put("source", row.getSource());
+        return view;
     }
     @Transactional
     public Object history(User actor) {

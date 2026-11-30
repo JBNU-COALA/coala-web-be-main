@@ -78,7 +78,11 @@ class JudgeIntegrationTest {
         assertThatThrownBy(() -> judge.submission(id, other)).isInstanceOf(CustomException.class);
         assertThat((List<?>) judge.history(learner)).hasSize(1);
         assertThat((List<?>) judge.history(other)).isEmpty();
-        assertThat(result.keySet().stream().map(Object::toString)).doesNotContain("source", "tests", "stdout");
+        // 본인 제출 단건 조회에만 제출 코드를 담고, 목록에는 담지 않는다. 다른 사용자는 위에서 조회 자체가 막힌다.
+        assertThat(result.get("source")).isEqualTo("print(5)");
+        assertThat(result.keySet().stream().map(Object::toString)).doesNotContain("tests", "stdout");
+        var listed = (Map<?, ?>) ((List<?>) judge.history(learner)).get(0);
+        assertThat(listed.keySet().stream().map(Object::toString)).doesNotContain("source", "tests", "stdout");
     }
     @Test void engineFailuresRemainSystemErrorsNotWrongAnswers() {
         when(runtime.submitProgress(anyLong(), anyString(), anyMap(), any())).thenThrow(new IllegalStateException("engine offline"));
