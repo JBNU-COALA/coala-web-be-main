@@ -85,6 +85,7 @@ tasks.named('test') {
     systemProperty 'spring.flyway.enabled', 'false'
     systemProperty 'app.chat.realtime.enabled', 'false'
     systemProperty 'app.notifications.realtime.enabled', 'false'
+    systemProperty 'app.judge.worker.enabled', 'false'
 }
 
 // ===== Spotless 설정 =====

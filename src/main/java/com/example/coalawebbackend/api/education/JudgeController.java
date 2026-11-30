@@ -16,8 +16,11 @@ public class JudgeController {
     @ModelAttribute void noCache(HttpServletResponse response) { response.setHeader("Cache-Control", "private, no-store"); }
     @GetMapping("/problems") public Object problems() { return judge.problems(); }
     @GetMapping("/problems/{id}") public Object problem(@PathVariable String id) { return judge.problem(id); }
-    @PostMapping("/submit") public Object submit(@Valid @RequestBody JudgeDtos.Submission input, @AuthenticationPrincipal String userId) {
+    @PostMapping("/submit") @ResponseStatus(HttpStatus.ACCEPTED) public Object submit(@Valid @RequestBody JudgeDtos.Submission input, @AuthenticationPrincipal String userId) {
         return judge.submit(input, users.findById(userId));
+    }
+    @GetMapping("/submissions/{id}") public Object submission(@PathVariable String id, @AuthenticationPrincipal String userId) {
+        return judge.submission(id, users.findById(userId));
     }
     @GetMapping("/submissions") public Object history(@AuthenticationPrincipal String userId) { return judge.history(users.findById(userId)); }
     @GetMapping("/source.tar.gz") public ResponseEntity<byte[]> source() {

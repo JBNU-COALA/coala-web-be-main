@@ -21,6 +21,9 @@ public class JudgeRuntime {
     public Map<String, Object> submit(long userId, String id, Map<String, Object> input) {
         return runtime.call("submit", userId, id, input);
     }
+    public Map<String, Object> submitProgress(long userId, String id, Map<String, Object> input, java.util.function.IntConsumer progress) {
+        return runtime.callProgress(userId, id, input, progress);
+    }
     public byte[] source() {
         if (!configured()) throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE);
         try {

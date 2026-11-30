@@ -29,6 +29,7 @@ public class JudgeService {
     private final PlatformTransactionManager transactions;
     private final EducationJson json;
     private final JudgeRuntime runtime;
+    private final org.springframework.context.ApplicationEventPublisher events;
     private static final Set<String> VERDICTS = Set.of("ACCEPTED", "WRONG_ANSWER", "COMPILE_ERROR",
             "TIME_LIMIT_EXCEEDED", "MEMORY_LIMIT_EXCEEDED", "OUTPUT_LIMIT_EXCEEDED", "RUNTIME_ERROR");
 
@@ -67,42 +68,82 @@ public class JudgeService {
         audit.operation(actor, AdminAuditTargetType.EDUCATION, AdminActionType.UPDATE_EDUCATION, "judge-problem:" + id);
         return view(p, true);
     }
-    private record Pending(String id, Object tests) {}
-    // Commit ownership/rate-limit checks before waiting for the isolated executor.
-    // Holding the user row lock during compilation would block unrelated services.
+    // Persist the queue item before returning; any Pod can claim it after a restart.
+    @Transactional
     public Object submit(JudgeDtos.Submission input, User actor) {
         if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
         require(input.source().getBytes(StandardCharsets.UTF_8).length <= 65536);
         if (!runtime.configured()) throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE);
+        User current = em.find(User.class, actor.getId(), LockModeType.PESSIMISTIC_WRITE);
+        if (current == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
+        if (!current.isVerified()) throw new CustomException(ErrorCode.EMAIL_NOT_VERIFIED);
+        sanctions.assertCanWritePost(current);
+        var now = LocalDateTime.now(ZoneOffset.UTC);
+        submissions.expireAbandoned(now.minusMinutes(3), now);
+        if (submissions.countByUser_IdAndCreatedAtAfter(current.getId(), now.minusMinutes(1)) >= 4
+                || submissions.existsByUser_IdAndVerdictIn(current.getId(), List.of("QUEUED", "RUNNING")))
+            throw new CustomException(ErrorCode.RATE_LIMITED);
+        var problem = published(input.problemId());
+        var row = new JudgeSubmission(current, problem, input.language(), input.source(), now);
+        var tests = (List<?>) json.object(problem.getTestsJson()).get("tests");
+        row.prepare(problem.getTestsJson(), tests.size());
+        submissions.saveAndFlush(row);
+        signal(row);
+        return submissionView(row);
+    }
+    private record Job(String id, Long userId, String problemId, String language, String source, Object tests) {}
+    public void processNext() {
         var tx = new TransactionTemplate(transactions);
-        Pending pending = tx.execute(status -> {
-            User current = em.find(User.class, actor.getId(), LockModeType.PESSIMISTIC_WRITE);
-            if (current == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
-            if (!current.isVerified()) throw new CustomException(ErrorCode.EMAIL_NOT_VERIFIED);
-            sanctions.assertCanWritePost(current);
+        Job job = tx.execute(status -> {
+            if (em.find(JudgeQueueGate.class, 1L, LockModeType.PESSIMISTIC_WRITE) == null)
+                throw new IllegalStateException("Judge queue migration is required");
             var now = LocalDateTime.now(ZoneOffset.UTC);
             submissions.expireAbandoned(now.minusMinutes(3), now);
-            if (submissions.countByUser_IdAndCreatedAtAfter(current.getId(), now.minusMinutes(1)) >= 4
-                    || submissions.existsByUser_IdAndVerdict(current.getId(), "RUNNING")) throw new CustomException(ErrorCode.RATE_LIMITED);
-            var p = published(input.problemId());
-            var row = submissions.saveAndFlush(new JudgeSubmission(current, p, input.language(), input.source(), now));
-            return new Pending(row.getId(), json.object(p.getTestsJson()).get("tests"));
+            if (submissions.existsByVerdict("RUNNING")) return null;
+            var row = submissions.findFirstByVerdictOrderByCreatedAtAscIdAsc("QUEUED").orElse(null);
+            if (row == null) return null;
+            em.refresh(row);
+            if (!"QUEUED".equals(row.getVerdict())) return null;
+            row.start(); signal(row);
+            return new Job(row.getId(), row.getUser().getId(), row.getProblem().getId(), row.getLanguage(),
+                    row.getSource(), json.object(row.getTestsJson()).get("tests"));
         });
-        if (pending == null) throw new IllegalStateException("Submission was not saved");
+        if (job == null) return;
         String verdict = "SYSTEM_ERROR", diagnostic = "";
         try {
-            var result = runtime.submit(actor.getId(), input.problemId(), Map.of("language", input.language(), "source", input.source(), "tests", pending.tests()));
+            var result = runtime.submitProgress(job.userId(), job.problemId(), Map.of("language", job.language(),
+                    "source", job.source(), "tests", job.tests(), "submissionId", job.id()), completed ->
+                tx.executeWithoutResult(status -> {
+                    var row = submissions.lockById(job.id()).orElseThrow();
+                    if (!"RUNNING".equals(row.getVerdict())) return;
+                    if (completed < row.getCompletedCases() || completed > row.getTotalCases())
+                        throw new IllegalStateException("Invalid case progress");
+                    if (completed == row.getCompletedCases() && "TESTING".equals(row.getStage())) return;
+                    row.progress(completed); signal(row);
+                }));
             Object code = result.get("verdict");
             if (code instanceof String value && VERDICTS.contains(value)) {
                 verdict = value;
-                if ("COMPILE_ERROR".equals(value) && result.get("diagnostic") instanceof String text) diagnostic = text.substring(0, Math.min(4000, text.length()));
+                if ("COMPILE_ERROR".equals(value) && result.get("diagnostic") instanceof String text)
+                    diagnostic = text.substring(0, Math.min(4000, text.length()));
             }
-        } catch (RuntimeException ignored) { /* Retain an honest infrastructure verdict. */ }
-        final String outcome = verdict, detail = diagnostic;
-        return tx.execute(status -> {
-            var row = submissions.findById(pending.id()).orElseThrow(); row.finish(outcome, detail);
-            return submissionView(row);
+        } catch (RuntimeException ignored) { /* Infrastructure failure is never a wrong answer. */ }
+        String outcome = verdict, detail = diagnostic;
+        tx.executeWithoutResult(status -> {
+            var row = submissions.lockById(job.id()).orElseThrow();
+            if (!"RUNNING".equals(row.getVerdict())) return;
+            row.finish(outcome, detail); signal(row);
         });
+    }
+    private void signal(JudgeSubmission row) {
+        events.publishEvent(new com.example.coalawebbackend.api.notification.realtime.JudgeProgressSignal(row.getUser().getId()));
+    }
+    @Transactional(readOnly = true)
+    public Object submission(String id, User actor) {
+        if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
+        var row = submissions.findById(id).filter(s -> s.getUser().getId().equals(actor.getId()))
+                .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+        return submissionView(row);
     }
     @Transactional
     public Object history(User actor) {
@@ -113,6 +154,8 @@ public class JudgeService {
     private Map<String, Object> submissionView(JudgeSubmission row) {
         return map("id", row.getId(), "problemId", row.getProblem().getId(), "title", row.getProblem().getTitle(),
                 "language", row.getLanguage(), "verdict", row.getVerdict(), "diagnostic", row.getDiagnostic(),
-                "createdAt", row.getCreatedAt(), "finishedAt", row.getFinishedAt());
+                "stage", row.getStage(), "completedCases", row.getCompletedCases(), "totalCases", row.getTotalCases(),
+                "progress", row.getTotalCases() == 0 ? 0 : row.getCompletedCases() * 100 / row.getTotalCases(),
+                "version", row.getVersion(), "createdAt", row.getCreatedAt(), "finishedAt", row.getFinishedAt());
     }
 }

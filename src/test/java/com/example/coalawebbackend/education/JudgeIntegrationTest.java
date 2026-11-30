@@ -23,6 +23,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest @AutoConfigureMockMvc
 class JudgeIntegrationTest {
     @Autowired JudgeService judge;
+    @Autowired jakarta.persistence.EntityManager em;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
     @Autowired JudgeProblemRepository problems;
     @Autowired JudgeSubmissionRepository submissions;
     @Autowired UserRepository users;
@@ -33,6 +35,9 @@ class JudgeIntegrationTest {
     User admin, learner, other;
     @BeforeEach void setup() {
         submissions.deleteAll(); problems.deleteAll();
+        new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(status -> {
+            if (em.find(JudgeQueueGate.class, 1L) == null) em.persist(new JudgeQueueGate());
+        });
         admin = user(UserRole.STAFF, true); learner = user(UserRole.USER, true); other = user(UserRole.USER, true);
         when(runtime.configured()).thenReturn(true);
         judge.save("test-sum", problem(true), admin);
@@ -57,21 +62,79 @@ class JudgeIntegrationTest {
     }
     @Test void rejectsUnverifiedUsersBeforeSendingCodeToTheEngine() {
         assertThatThrownBy(() -> judge.submit(new JudgeDtos.Submission("test-sum", "python", "print(5)"), user(UserRole.USER, false))).isInstanceOf(CustomException.class);
-        verify(runtime, never()).submit(anyLong(), anyString(), anyMap());
+        verify(runtime, never()).submitProgress(anyLong(), anyString(), anyMap(), any());
         assertThat(submissions.count()).isZero();
     }
     @Test void persistsVerdictAndKeepsHistoryPrivate() {
-        when(runtime.submit(anyLong(), anyString(), anyMap())).thenReturn(Map.of("verdict", "ACCEPTED"));
+        when(runtime.submitProgress(anyLong(), anyString(), anyMap(), any())).thenReturn(Map.of("verdict", "ACCEPTED"));
         var result = (Map<?, ?>) judge.submit(new JudgeDtos.Submission("test-sum", "python", "print(5)"), learner);
+        assertThat(result.get("verdict")).isEqualTo("QUEUED");
+        verify(runtime, never()).submitProgress(anyLong(), anyString(), anyMap(), any());
+        judge.processNext();
+        result = (Map<?, ?>) judge.submission((String) result.get("id"), learner);
         assertThat(result.get("verdict")).isEqualTo("ACCEPTED");
+        assertThat(result.get("progress")).isEqualTo(100);
+        String id = (String) result.get("id");
+        assertThatThrownBy(() -> judge.submission(id, other)).isInstanceOf(CustomException.class);
         assertThat((List<?>) judge.history(learner)).hasSize(1);
         assertThat((List<?>) judge.history(other)).isEmpty();
         assertThat(result.keySet().stream().map(Object::toString)).doesNotContain("source", "tests", "stdout");
     }
     @Test void engineFailuresRemainSystemErrorsNotWrongAnswers() {
-        when(runtime.submit(anyLong(), anyString(), anyMap())).thenThrow(new IllegalStateException("engine offline"));
+        when(runtime.submitProgress(anyLong(), anyString(), anyMap(), any())).thenThrow(new IllegalStateException("engine offline"));
         var result = (Map<?, ?>) judge.submit(new JudgeDtos.Submission("test-sum", "cpp17", "int main(){}"), learner);
+        judge.processNext();
+        result = (Map<?, ?>) judge.submission((String) result.get("id"), learner);
         assertThat(result.get("verdict")).isEqualTo("SYSTEM_ERROR");
         assertThat(submissions.count()).isEqualTo(1);
+    }
+    @Test void persistsRealCaseProgressAndDoesNotTurnEarlyFailureInto100Percent() {
+        judge.save("two-cases", new JudgeDtos.ProblemInput("two", "statement", List.of(new JudgeDtos.Case("x", "y")),
+                List.of(new JudgeDtos.Case("private1", "answer1"), new JudgeDtos.Case("private2", "answer2")), true, null), admin);
+        var queued = (Map<?, ?>) judge.submit(new JudgeDtos.Submission("two-cases", "python", "print(5)"), learner);
+        String id = (String) queued.get("id");
+        assertThatThrownBy(() -> judge.submit(new JudgeDtos.Submission("two-cases", "python", "print(6)"), learner))
+                .isInstanceOf(CustomException.class);
+        when(runtime.submitProgress(anyLong(), anyString(), anyMap(), any())).thenAnswer(call -> {
+            java.util.function.IntConsumer progress = call.getArgument(3);
+            progress.accept(1);
+            var current = (Map<?, ?>) judge.submission(id, learner);
+            assertThat(current.get("completedCases")).isEqualTo(1);
+            assertThat(current.get("progress")).isEqualTo(50);
+            assertThat(current.get("stage")).isEqualTo("TESTING");
+            return Map.of("verdict", "WRONG_ANSWER");
+        });
+        judge.processNext();
+        var done = (Map<?, ?>) judge.submission(id, learner);
+        assertThat(done.get("verdict")).isEqualTo("WRONG_ANSWER");
+        assertThat(done.get("progress")).isEqualTo(50);
+        judge.processNext();
+        verify(runtime, times(1)).submitProgress(anyLong(), anyString(), anyMap(), any());
+    }
+    @Test void submitApiReturnsAcceptedBeforeExecuting() throws Exception {
+        mvc.perform(post("/api/education/algorithms/submit").header("Authorization", "Bearer " + token(learner))
+                .contentType("application/json").content("{\"problemId\":\"test-sum\",\"language\":\"python\",\"source\":\"print(5)\"}"))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.verdict").value("QUEUED"));
+        verify(runtime, never()).submitProgress(anyLong(), anyString(), anyMap(), any());
+    }
+    @Test void onlyOnePodClaimsWorkUntilTheRunningSubmissionFinishes() throws Exception {
+        judge.submit(new JudgeDtos.Submission("test-sum", "python", "print(5)"), learner);
+        judge.submit(new JudgeDtos.Submission("test-sum", "python", "print(5)"), other);
+        var started = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        when(runtime.submitProgress(anyLong(), anyString(), anyMap(), any())).thenAnswer(call -> {
+            started.countDown();
+            if (!release.await(5, java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("test timed out");
+            return Map.of("verdict", "ACCEPTED");
+        });
+        try (var workers = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var first = workers.submit(judge::processNext);
+            assertThat(started.await(3, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            workers.submit(judge::processNext).get(3, java.util.concurrent.TimeUnit.SECONDS);
+            verify(runtime, times(1)).submitProgress(anyLong(), anyString(), anyMap(), any());
+            release.countDown(); first.get(3, java.util.concurrent.TimeUnit.SECONDS);
+            judge.processNext();
+            verify(runtime, times(2)).submitProgress(anyLong(), anyString(), anyMap(), any());
+        } finally { release.countDown(); }
     }
 }

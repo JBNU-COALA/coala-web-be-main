@@ -18,6 +18,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @ConditionalOnProperty(name = "app.notifications.realtime.enabled", havingValue = "true", matchIfMissing = true)
 public class NotificationRealtimeConfig {
     public static final String CHANNEL = "notifications:changed:v1";
+    public static final String JUDGE_CHANNEL = "judge:progress:v1";
     private final StringRedisTemplate redis;
     private final NotificationStream streams;
 
@@ -37,13 +38,20 @@ public class NotificationRealtimeConfig {
             try { streams.changed(Long.valueOf(new String(message.getBody(), StandardCharsets.UTF_8))); }
             catch (NumberFormatException ignored) { /* Ignore invalid broker messages. */ }
         }, new ChannelTopic(CHANNEL));
+        container.addMessageListener((message, pattern) -> {
+            try { streams.judgeProgress(Long.valueOf(new String(message.getBody(), StandardCharsets.UTF_8))); }
+            catch (NumberFormatException ignored) { }
+        }, new ChannelTopic(JUDGE_CHANNEL));
         return container;
     }
     @TransactionalEventListener
-    public void committed(NotificationWriter.Changed event) {
+    public void judgeCommitted(JudgeProgressSignal event) { publish(JUDGE_CHANNEL, event.userId()); }
+    @TransactionalEventListener
+    public void committed(NotificationWriter.Changed event) { publish(CHANNEL, event.userId()); }
+    private void publish(String channel, Long userId) {
         try {
             notificationEventsExecutor().execute(() -> {
-                try { redis.convertAndSend(CHANNEL, event.userId().toString()); }
+                try { redis.convertAndSend(channel, userId.toString()); }
                 catch (RuntimeException error) { log.warn("Notification signal unavailable; clients will reconcile from DB"); }
             });
         } catch (RuntimeException error) {

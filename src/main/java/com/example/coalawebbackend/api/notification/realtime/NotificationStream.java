@@ -30,6 +30,9 @@ public class NotificationStream {
     public void changed(Long userId) {
         connections.stream().filter(c -> c.userId().equals(userId)).forEach(c -> send(c, "changed"));
     }
+    public void judgeProgress(Long userId) {
+        connections.stream().filter(c -> c.userId().equals(userId)).forEach(c -> send(c, "judge-progress"));
+    }
     @Scheduled(fixedDelay = 15000)
     public void heartbeat() { connections.forEach(c -> send(c, "heartbeat")); }
 

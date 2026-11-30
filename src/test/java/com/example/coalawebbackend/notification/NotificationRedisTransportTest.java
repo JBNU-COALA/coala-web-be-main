@@ -61,6 +61,11 @@ class NotificationRedisTransportTest {
             configA.committed(new NotificationWriter.Changed(42L));
             assertThat(received.await(5, TimeUnit.SECONDS)).isTrue();
             verify(streamsA).changed(42L); verify(streamsB).changed(42L);
+            var judged = new CountDownLatch(2);
+            doAnswer(call -> { judged.countDown(); return null; }).when(streamsA).judgeProgress(42L);
+            doAnswer(call -> { judged.countDown(); return null; }).when(streamsB).judgeProgress(42L);
+            configA.judgeCommitted(new JudgeProgressSignal(42L));
+            assertThat(judged.await(5, TimeUnit.SECONDS)).isTrue();
         } finally {
             podA.destroy(); podB.destroy(); executor.shutdown(); factory.destroy();
             process.destroy();

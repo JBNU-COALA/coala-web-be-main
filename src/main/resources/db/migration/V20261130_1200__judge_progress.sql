@@ -1,0 +1,11 @@
+ALTER TABLE judge_submissions ADD COLUMN completed_cases INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE judge_submissions ADD COLUMN total_cases INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE judge_submissions ADD COLUMN stage VARCHAR(20) NOT NULL DEFAULT 'FINISHED';
+ALTER TABLE judge_submissions ADD COLUMN tests_json TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE judge_submissions ADD COLUMN started_at TIMESTAMP;
+ALTER TABLE judge_submissions ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+UPDATE judge_submissions SET stage = 'COMPILING', started_at = created_at WHERE verdict = 'RUNNING';
+CREATE INDEX idx_judge_queue ON judge_submissions(verdict, created_at, id);
+ALTER TABLE judge_submissions ADD CONSTRAINT judge_progress_bounds CHECK(completed_cases >= 0 AND total_cases >= completed_cases);
+CREATE TABLE judge_queue_gate (id BIGINT PRIMARY KEY);
+INSERT INTO judge_queue_gate(id) VALUES (1);
