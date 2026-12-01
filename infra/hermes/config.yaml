@@ -52,4 +52,13 @@ agent:
 cron:
   max_parallel_jobs: 1
 
+compression:
+  enabled: true
+  # The absolute cap also overrides Hermes' small-window compression floor.
+  threshold_tokens: 12000
+  protect_first_n: 1
+  protect_last_n: 4
+  tail_mode: legacy
+  target_ratio: 0.20
+
 _config_version: 54

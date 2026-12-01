@@ -9,6 +9,12 @@ import unittest
 
 
 class DiscoverySetupTests(unittest.TestCase):
+    def test_department_extraction_batches_fit_below_the_compression_window(self):
+        source = Path(__file__).with_name('setup-hermes-contest-cron.sh').read_text()
+        prompt = source.split('department_notice_prompt=', 1)[1].split('PROMPT\n)', 1)[0]
+        self.assertIn('3 parallel web_extract calls with 2 URLs each and char_limit 2000', prompt)
+        self.assertIn('at most 8 additional extract calls with char_limit 4000', prompt)
+
     def test_rerun_reuses_daily_jobs_without_resuming_disabled_backfills(self):
         source = Path(__file__).with_name('setup-hermes-contest-cron.sh').read_text()
         functions = source[source.index('find_job_id() {'):source.index('contest_prompt=')]
