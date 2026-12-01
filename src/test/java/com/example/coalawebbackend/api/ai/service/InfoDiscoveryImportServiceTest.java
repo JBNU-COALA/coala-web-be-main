@@ -20,6 +20,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 class InfoDiscoveryImportServiceTest {
@@ -195,6 +197,58 @@ class InfoDiscoveryImportServiceTest {
                 .startsWith("![관련 공식 이미지](<https://csai.jbnu.ac.kr/images/notice-poster.png>)")
                 .contains("[주요 내용]")
                 .contains("https://csai.jbnu.ac.kr/bbs/csai/4929/123456/artclView.do");
+    }
+
+    @Test
+    void omitsLegacyHttpEditorImageWithoutDiscardingVerifiedDepartmentText() throws Exception {
+        writeDepartmentNoticeWithImage("http://csai.jbnu.ac.kr/CrossEditor/binary/images/notice.png");
+
+        assertThat(service.importLatestDiscoveries()).isEqualTo(1);
+        ArgumentCaptor<InfoArticle> article = ArgumentCaptor.forClass(InfoArticle.class);
+        verify(articleRepository).save(article.capture());
+        assertThat(article.getValue().getImageUrl()).isEqualTo("/api/brand/jbnu.svg");
+        assertThat(article.getValue().getContent()).contains("[주요 내용]")
+                .contains("https://csai.jbnu.ac.kr/bbs/csai/4929/123456/artclView.do")
+                .doesNotContain("http://", "CrossEditor");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "http://example.org/CrossEditor/notice.png",
+            "http://csai.jbnu.ac.kr.evil.example/CrossEditor/notice.png",
+            "http://user@csai.jbnu.ac.kr/CrossEditor/notice.png",
+            "http://127.0.0.1/CrossEditor/notice.png",
+            "http://csai.jbnu.ac.kr:8080/CrossEditor/notice.png",
+            "http://csai.jbnu.ac.kr/CrossEditor/notice.png?redirect=https://example.org",
+            "http://csai.jbnu.ac.kr/images/notice.png",
+            "https://example.org/notice.png"
+    })
+    void stillRejectsUnrelatedOrUnsafeImages(String imageUrl) throws Exception {
+        writeDepartmentNoticeWithImage(imageUrl);
+        assertThat(service.importLatestDiscoveries()).isZero();
+        org.mockito.Mockito.verify(articleRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void discardedHttpImageDoesNotMakeImageOnlyTextPublishable() throws Exception {
+        writeDepartmentNoticeWithImage("http://csai.jbnu.ac.kr/CrossEditor/notice.png");
+        Path artifact = directory.resolve("latest-department-notices.json");
+        Files.writeString(artifact, Files.readString(artifact).replace(
+                "신청 절차와 제출 서류는 학부 공지에 적힌 기준을 따릅니다.", "공지 이미지를 확인해 신청 절차를 확인하세요."));
+        assertThat(service.importLatestDiscoveries()).isZero();
+    }
+
+    private void writeDepartmentNoticeWithImage(String imageUrl) throws Exception {
+        String today = LocalDate.now().toString();
+        Files.writeString(directory.resolve("latest-department-notices.json"), """
+                {"articles":[{
+                  "filter":"news","tag":"학사공지","title":"컴퓨터인공지능학부 학사 안내",
+                  "meta":"전북대학교 컴퓨터인공지능학부 · %s","sourceDate":"%s",
+                  "content":"[핵심 요약]\\n- 컴퓨터인공지능학부가 재학생 대상 학사 일정을 공식 안내했습니다.\\n\\n[주요 내용]\\n- 신청 절차와 제출 서류는 학부 공지에 적힌 기준을 따릅니다.\\n\\n[대상 및 일정]\\n- 재학생은 %s까지 신청할 수 있습니다.\\n\\n[확인 사항]\\n- 제출 전 학번과 연락처가 정확한지 확인해야 합니다.",
+                  "sourceUrl":"https://csai.jbnu.ac.kr/bbs/csai/4929/123456/artclView.do",
+                  "imageUrl":"%s","deadline":null,"labName":null
+                }]}
+                """.formatted(today, today, today, imageUrl));
     }
 
     @Test

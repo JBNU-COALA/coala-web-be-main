@@ -282,11 +282,11 @@ public class InfoDiscoveryImportService {
         String title = requireLength(candidate.title(), "title", 150);
         String meta = requireLength(candidate.meta(), "meta", 100);
         String body = requireLength(candidate.content(), "content", 11500);
-        String verifiedImageUrl = optionalVerifiedImageUrl(candidate.imageUrl(), sourceUrl);
-        validateArticleFormat(category, body, verifiedImageUrl);
         if (category == InfoCategory.NEWS) {
             validateDepartmentNoticeMetadata(candidate, sourceUrl, sourceDate, tag, meta);
         }
+        String verifiedImageUrl = optionalVerifiedImageUrl(candidate.imageUrl(), sourceUrl, category);
+        validateArticleFormat(category, body, verifiedImageUrl);
         String imageUrl = imageUrlWithOfficialFallback(verifiedImageUrl, sourceUrl);
         String content = buildContent(category, labName, body, sourceUrl, imageUrl);
         contentSafetyService.validateMarkdown(title);
@@ -342,13 +342,23 @@ public class InfoDiscoveryImportService {
         return uri.normalize().toString();
     }
 
-    private String optionalVerifiedImageUrl(String value, String sourceUrl) {
+    private String optionalVerifiedImageUrl(String value, String sourceUrl, InfoCategory category) {
         if (!StringUtils.hasText(value)) {
             return "";
         }
         String imageUrl = requireLength(value, "imageUrl", 500);
         URI image = URI.create(imageUrl);
         URI source = URI.create(sourceUrl);
+        // Legacy department pages embed HTTP editor media. Omit that optional image;
+        // never fetch it or invent an HTTPS replacement for an unverified resource.
+        if (category == InfoCategory.NEWS && NEWS_SOURCE_URL.matcher(sourceUrl).matches()
+                && "http".equalsIgnoreCase(image.getScheme())
+                && "csai.jbnu.ac.kr".equalsIgnoreCase(image.getHost())
+                && image.getUserInfo() == null && (image.getPort() == -1 || image.getPort() == 80)
+                && image.getRawQuery() == null && image.getRawFragment() == null
+                && image.normalize().getPath().startsWith("/CrossEditor/")) {
+            return "";
+        }
         if (!"https".equalsIgnoreCase(image.getScheme()) || !StringUtils.hasText(image.getHost())
                 || image.getUserInfo() != null || isUnsafeHost(image.getHost())
                 || !hostsAreRelated(source.getHost(), image.getHost())) {
