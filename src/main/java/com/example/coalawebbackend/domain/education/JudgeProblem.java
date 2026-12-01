@@ -15,6 +15,7 @@ public class JudgeProblem {
     @Column(nullable = false) private boolean published;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "track_id") private JudgeTrack track;
     private Integer learningLevel;
+    @Column(nullable = false) private int learningOrder = 1000;
     @Column(length = 250) private String learningGoal;
     @Column(columnDefinition = "text") private String hint;
     @Column(columnDefinition = "text") private String explanation;

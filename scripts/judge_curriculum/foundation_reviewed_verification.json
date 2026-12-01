@@ -1,0 +1,33 @@
+{
+  "problemCount": 60,
+  "topicCounts": {
+    "backtracking": 4,
+    "dynamic-programming": 4,
+    "graph-traversal": 4,
+    "greedy-heap": 4,
+    "hash-string": 4,
+    "prefix-window": 4,
+    "range-queries": 4,
+    "shortest-path": 4,
+    "simulation": 16,
+    "sort-search": 4,
+    "stack-queue": 4,
+    "tree-connectivity": 4
+  },
+  "basicStageCounts": {
+    "1": 16,
+    "2": 14,
+    "3": 15,
+    "4": 2,
+    "5": 13
+  },
+  "sampleCount": 60,
+  "privateCaseCount": 953,
+  "additionalDifferentialChecks": 0,
+  "caseSha256": "4d5f018a58585990ee01617d264db338a8c81e9df2996bafd3fec853320a4de9",
+  "proseSha256": "52af3c2decc51119c6c184c8b0dc466cb96ab5c650607c7e2372b9a9cf2aa0ff",
+  "archiveTitlesCompared": 33838,
+  "archiveStatementsCompared": 33838,
+  "proseFragmentsCompared": 251,
+  "allowedArithmeticTitleMatches": 9
+}

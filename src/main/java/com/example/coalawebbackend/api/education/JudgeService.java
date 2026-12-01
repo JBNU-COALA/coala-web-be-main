@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -69,28 +70,42 @@ public class JudgeService {
         return map("problems", rows, "tracks", topics, "concepts", catalog.values(), "available", runtime.configured());
     }
     @Transactional(readOnly = true)
-    public Object problem(String id) { return view(published(id), false); }
+    public Object problem(String id) {
+        var p = problems.publishedDetail(id)
+                .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+        var learning = learningView(p.getTrackId(), p.getTrackTitle(), p.getLevel(), p.getGoal(), p.getHint(), p.getExplanation());
+        var tags = problems.publishedConceptAssignments(id).stream()
+                .map(c -> new ConceptView(c.getConceptId(), c.getTitle(), c.getKind())).toList();
+        return problemView(p.getId(), p.getTitle(), p.getStatement(), p.getSamplesJson(), learning, tags);
+    }
     private JudgeProblem published(String id) {
         return problems.findById(id).filter(JudgeProblem::isPublished)
                 .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     }
     Map<String, Object> view(JudgeProblem p, boolean admin) {
-        var result = map("id", p.getId(), "title", p.getTitle(), "statement", p.getStatement(),
-                "samples", json.object(p.getSamplesJson()).get("samples"), "languages", List.of("python", "cpp17"),
-                "timeLimitMs", 2000, "memoryLimitMb", 128, "learning", learningView(p),
-                "concepts", p.getConcepts().stream().map(c -> new ConceptView(c.getId(), c.getTitle(), c.getKind()))
+        var result = problemView(p.getId(), p.getTitle(), p.getStatement(), p.getSamplesJson(), learningView(p),
+                p.getConcepts().stream().map(c -> new ConceptView(c.getId(), c.getTitle(), c.getKind()))
                         .sorted(Comparator.comparing(ConceptView::kind).thenComparing(ConceptView::title).thenComparing(ConceptView::id)).toList());
         if (admin) { result.put("tests", json.object(p.getTestsJson()).get("tests")); result.put("published", p.isPublished()); result.put("version", p.getVersion()); }
         return result;
+    }
+    private Map<String, Object> problemView(String id, String title, String statement, String samplesJson,
+            Map<String, Object> learning, List<ConceptView> tags) {
+        return map("id", id, "title", title, "statement", statement,
+                "samples", json.object(samplesJson).get("samples"), "languages", List.of("python", "cpp17"),
+                "timeLimitMs", 2000, "memoryLimitMb", 128, "learning", learning, "concepts", tags);
     }
     private Map<String, Object> trackView(JudgeTrack track) {
         return map("id", track.getId(), "title", track.getTitle(), "description", track.getDescription());
     }
     private Map<String, Object> learningView(JudgeProblem p) {
         if (p.getTrack() == null) return null;
-        return map("trackId", p.getTrack().getId(), "trackTitle", p.getTrack().getTitle(),
-                "level", p.getLearningLevel(), "difficulty", difficulty(p.getLearningLevel()), "goal", p.getLearningGoal(), "hint", p.getHint(),
-                "explanation", p.getExplanation());
+        return learningView(p.getTrack().getId(), p.getTrack().getTitle(), p.getLearningLevel(), p.getLearningGoal(), p.getHint(), p.getExplanation());
+    }
+    private Map<String, Object> learningView(String trackId, String trackTitle, Integer level, String goal, String hint, String explanation) {
+        if (trackId == null) return null;
+        return map("trackId", trackId, "trackTitle", trackTitle, "level", level, "difficulty", difficulty(level),
+                "goal", goal, "hint", hint, "explanation", explanation);
     }
     private void staff(User actor) {
         permissions.assertModerator(actor);
@@ -219,10 +234,14 @@ public class JudgeService {
     @Transactional(readOnly = true)
     public Object submission(String id, User actor) {
         if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
-        var row = submissions.findById(id).filter(s -> s.getUser().getId().equals(actor.getId()))
+        var row = submissions.ownedDetail(id, actor.getId())
                 .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
         // 본인 제출 상세에서만 제출한 코드를 돌려준다. 목록(history)에는 담지 않는다.
         var view = new java.util.LinkedHashMap<>(submissionView(row));
+        if ("RUN".equals(row.getExecutionMode())) {
+            view.put("executionMode", "RUN");
+            view.put("stdout", new String(Base64.getDecoder().decode(row.getStdoutBase64()), StandardCharsets.UTF_8));
+        }
         view.put("source", row.getSource());
         return view;
     }
@@ -230,15 +249,27 @@ public class JudgeService {
     public Object history(User actor) {
         if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
         var now = LocalDateTime.now(ZoneOffset.UTC); submissions.expireAbandoned(now.minusMinutes(3), now);
-        return submissions.findTop50ByUser_IdAndExecutionModeOrderByCreatedAtDesc(actor.getId(), "SUBMIT").stream().map(this::submissionView).toList();
+        return submissions.history(actor.getId(), PageRequest.of(0, 50)).stream().map(this::submissionView).toList();
     }
     private Map<String, Object> submissionView(JudgeSubmission row) {
-        var result = map("id", row.getId(), "problemId", row.getProblem().getId(), "title", row.getProblem().getTitle(),
-                "language", row.getLanguage(), "verdict", row.getVerdict(), "diagnostic", row.getDiagnostic(),
-                "stage", row.getStage(), "completedCases", row.getCompletedCases(), "totalCases", row.getTotalCases(),
-                "progress", row.getTotalCases() == 0 ? 0 : row.getCompletedCases() * 100 / row.getTotalCases(),
-                "version", row.getVersion(), "createdAt", row.getCreatedAt(), "finishedAt", row.getFinishedAt());
+        var result = submissionView(row.getId(), row.getProblem().getId(), row.getProblem().getTitle(), row.getLanguage(),
+                row.getVerdict(), row.getDiagnostic(), row.getStage(), row.getCompletedCases(), row.getTotalCases(),
+                row.getVersion(), row.getCreatedAt(), row.getFinishedAt());
         if (row.customRun()) { result.put("executionMode", "RUN"); result.put("stdout", row.getStdout()); }
         return result;
+    }
+    private Map<String, Object> submissionView(JudgeSubmissionRepository.Summary row) {
+        return submissionView(row.getId(), row.getProblemId(), row.getTitle(), row.getLanguage(),
+                row.getVerdict(), row.getDiagnostic(), row.getStage(), row.getCompletedCases(), row.getTotalCases(),
+                row.getVersion(), row.getCreatedAt(), row.getFinishedAt());
+    }
+    private Map<String, Object> submissionView(String id, String problemId, String title, String language,
+            String verdict, String diagnostic, String stage, int completedCases, int totalCases, long version,
+            LocalDateTime createdAt, LocalDateTime finishedAt) {
+        return map("id", id, "problemId", problemId, "title", title, "language", language,
+                "verdict", verdict, "diagnostic", diagnostic, "stage", stage,
+                "completedCases", completedCases, "totalCases", totalCases,
+                "progress", totalCases == 0 ? 0 : completedCases * 100 / totalCases,
+                "version", version, "createdAt", createdAt, "finishedAt", finishedAt);
     }
 }

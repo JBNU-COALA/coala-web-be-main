@@ -52,7 +52,7 @@ public enum ErrorCode implements BaseCode {
     CHAT_CONFLICT(HttpStatus.CONFLICT, "동일한 메시지 ID로 다른 내용을 전송할 수 없습니다."),
     EDUCATION_CONFLICT(HttpStatus.CONFLICT, "교육 데이터가 변경됐습니다. 다시 조회해 주세요."),
     EDUCATION_SEED_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "기본 교육팩을 사용할 수 없습니다. 서버 설정을 확인해 주세요."),
-    EMPLOYMENT_CONFLICT(HttpStatus.CONFLICT, "취업 후기 데이터가 변경됐습니다. 다시 조회해 주세요."),
+    EMPLOYMENT_CONFLICT(HttpStatus.CONFLICT, "졸업생 게시판 데이터가 변경됐습니다. 다시 조회해 주세요."),
     EDUCATION_RUNTIME_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "실습 실행 서버를 사용할 수 없습니다."),
     EDUCATION_INSTANCE_LIMIT(HttpStatus.CONFLICT, "실행 중인 실습 환경이 있습니다. 내 실습 환경에서 종료한 뒤 다른 문제를 실행해 주세요."),
     ATTACHMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "첨부파일을 찾을 수 없습니다."),
