@@ -4,6 +4,7 @@ import argparse
 import json
 import subprocess
 from pathlib import Path
+from maintenance_common import model_name
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPOSE = ['/snap/bin/docker', 'compose'] if Path('/snap/bin/docker').exists() else ['docker', 'compose']
@@ -16,7 +17,7 @@ def docker(*args, **kwargs):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--provider', default='custom:jpushare')
-    parser.add_argument('--model', default='deepseek-v4-flash')
+    parser.add_argument('--model', default=model_name('jpu'))
     parser.add_argument('--reasoning', default='none')
     parser.add_argument('--only', type=int, help='One-based lab index')
     parser.add_argument('--setup-only', action='store_true', help='Install weekly jobs without running the model')

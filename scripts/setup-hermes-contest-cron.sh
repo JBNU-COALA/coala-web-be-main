@@ -47,10 +47,12 @@ ensure_job() {
             --workdir /contest-data \
             --deliver local \
             --failure-deliver local \
-            --model "${HERMES_DISCOVERY_MODEL:-deepseek-v4-flash}" \
+            --model "${HERMES_DISCOVERY_MODEL:-auto}" \
             --provider "${HERMES_DISCOVERY_PROVIDER:-custom:jpushare}" \
             --reasoning-effort "${HERMES_DISCOVERY_REASONING:-none}" \
+            --repeat 0 --catch-up on --grace-minutes 180 \
             --no-continuity
+        "${compose[@]}" exec -T hermes hermes cron resume "$job_id"
         echo "Updated Hermes cron job: $name"
         return
     fi
@@ -63,9 +65,10 @@ ensure_job() {
         --workdir /contest-data \
         --deliver local \
         --failure-deliver local \
-        --model "${HERMES_DISCOVERY_MODEL:-deepseek-v4-flash}" \
+        --model "${HERMES_DISCOVERY_MODEL:-auto}" \
             --provider "${HERMES_DISCOVERY_PROVIDER:-custom:jpushare}" \
-        --reasoning-effort "${HERMES_DISCOVERY_REASONING:-none}"
+        --reasoning-effort "${HERMES_DISCOVERY_REASONING:-none}" \
+        --repeat 0 --catch-up on --grace-minutes 180
     echo "Created Hermes cron job: $name"
 }
 

@@ -1,9 +1,9 @@
 package com.example.coalawebbackend.domain.postlike.service;
 
 import com.example.coalawebbackend.api.notification.service.NotificationService;
-import com.example.coalawebbackend.api.postlike.dto.PostLikeResponse;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
+import com.example.coalawebbackend.common.response.LikeResponse;
 import com.example.coalawebbackend.domain.post.entity.Post;
 import com.example.coalawebbackend.domain.postlike.entity.PostLike;
 import com.example.coalawebbackend.domain.postlike.repository.PostLikeRepository;
@@ -23,13 +23,13 @@ public class PostLikeService {
     private final NotificationService notificationService;
 
     @Transactional
-    public PostLikeResponse toggleLike(User user, Post post) {
+    public LikeResponse toggleLike(User user, Post post) {
         Optional<PostLike> existing = postLikeRepository.findByUserAndPostWithLock(user, post);
 
         if (existing.isPresent()) {
             postLikeRepository.delete(existing.get());
             long likeCount = postLikeRepository.countByPost(post);
-            return PostLikeResponse.of(false, likeCount);
+            return LikeResponse.of(false, likeCount);
         }
         // save()는 트랜잭션 종료 시점에 flush돼서 예외가 트랜잭션 밖에 터짐. catch가 안됨.
         try {
@@ -40,6 +40,6 @@ public class PostLikeService {
 
         long likeCount = postLikeRepository.countByPost(post);
         notificationService.notifyPostLiked(post, user);
-        return PostLikeResponse.of(true, likeCount);
+        return LikeResponse.of(true, likeCount);
     }
 }

@@ -1,6 +1,6 @@
 package com.example.coalawebbackend.api.postlike.controller;
 
-import com.example.coalawebbackend.api.postlike.dto.PostLikeResponse;
+import com.example.coalawebbackend.common.response.LikeResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -17,11 +17,11 @@ public interface PostLikeControllerSpec {
     @Operation(summary = "게시글 좋아요 토글", description = "좋아요가 없으면 추가, 있으면 취소합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "토글 성공",
-                    content = @Content(schema = @Schema(implementation = PostLikeResponse.class))),
+                    content = @Content(schema = @Schema(implementation = LikeResponse.class))),
             @ApiResponse(responseCode = "401", description = "인증 실패"),
             @ApiResponse(responseCode = "404", description = "게시글을 찾을 수 없음")
     })
-    ResponseEntity<PostLikeResponse> toggleLike(
+    ResponseEntity<LikeResponse> toggleLike(
             @PathVariable Long postId,
             @Parameter(hidden = true) String userId
     );

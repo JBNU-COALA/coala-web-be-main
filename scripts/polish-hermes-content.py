@@ -84,7 +84,7 @@ def polish(document,provider,recheck=False):
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--provider',choices=['openai','deepseek'],default='deepseek');parser.add_argument('--workers',type=int,default=4)
+    parser=argparse.ArgumentParser();parser.add_argument('--provider',choices=['openai','jpu','deepseek'],default='jpu');parser.add_argument('--workers',type=int,default=4)
     parser.add_argument('--recheck-held',action='store_true')
     args=parser.parse_args();items=[d for d in documents() if d['kind']=='INFO' and d['managed']]
     items.sort(key=lambda d:(d['targetId']!='381','출판 완료' not in d['content'],'등재된 자료' not in d['content'],d['targetId']))

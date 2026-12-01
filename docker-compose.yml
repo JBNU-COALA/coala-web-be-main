@@ -142,6 +142,7 @@ services:
       HERMES_API_SERVER_KEY: ${HERMES_API_SERVER_KEY:-coala-hermes-internal}
     volumes:
       - ./scripts/build-hermes-knowledge.py:/app/build-hermes-knowledge.py:ro
+      - ./scripts/maintenance_common.py:/app/maintenance_common.py:ro
       - contest-data:/contest-data
     restart: "on-failure:3"
 

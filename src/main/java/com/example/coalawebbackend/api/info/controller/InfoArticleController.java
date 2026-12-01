@@ -3,7 +3,7 @@ package com.example.coalawebbackend.api.info.controller;
 import com.example.coalawebbackend.api.info.dto.InfoArticleRequest;
 import com.example.coalawebbackend.api.info.dto.InfoArticleResponse;
 import com.example.coalawebbackend.api.info.service.InfoArticleService;
-import com.example.coalawebbackend.api.infolike.dto.InfoArticleLikeResponse;
+import com.example.coalawebbackend.common.response.LikeResponse;
 import com.example.coalawebbackend.domain.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -97,7 +97,7 @@ public class InfoArticleController {
 
     @PostMapping("/{articleId}/likes")
     @Operation(summary = "정보공유 좋아요", description = "정보공유 글 좋아요를 토글합니다.")
-    public ResponseEntity<InfoArticleLikeResponse> toggleArticleLike(
+    public ResponseEntity<LikeResponse> toggleArticleLike(
             @AuthenticationPrincipal String userId,
             @PathVariable Long articleId
     ) {

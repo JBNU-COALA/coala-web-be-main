@@ -8,7 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 
 import com.example.coalawebbackend.api.notification.service.NotificationService;
-import com.example.coalawebbackend.api.postlike.dto.PostLikeResponse;
+import com.example.coalawebbackend.common.response.LikeResponse;
 import com.example.coalawebbackend.domain.post.entity.Post;
 import com.example.coalawebbackend.domain.postlike.entity.PostLike;
 import com.example.coalawebbackend.domain.postlike.repository.PostLikeRepository;
@@ -46,7 +46,7 @@ class PostLikeServiceTest {
         given(postLikeRepository.countByPost(post)).willReturn(1L);
 
         // when
-        PostLikeResponse response = postLikeService.toggleLike(user, post);
+        LikeResponse response = postLikeService.toggleLike(user, post);
 
         // then
         assertThat(response.isLiked()).isTrue();
@@ -68,7 +68,7 @@ class PostLikeServiceTest {
         given(postLikeRepository.countByPost(post)).willReturn(0L);
 
         // when
-        PostLikeResponse response = postLikeService.toggleLike(user, post);
+        LikeResponse response = postLikeService.toggleLike(user, post);
 
         // then
         assertThat(response.isLiked()).isFalse();
@@ -89,7 +89,7 @@ class PostLikeServiceTest {
         given(postLikeRepository.countByPost(post)).willReturn(3L);
 
         // when
-        PostLikeResponse response = postLikeService.toggleLike(user, post);
+        LikeResponse response = postLikeService.toggleLike(user, post);
 
         // then
         assertThat(response.getLikeCount()).isEqualTo(3L);

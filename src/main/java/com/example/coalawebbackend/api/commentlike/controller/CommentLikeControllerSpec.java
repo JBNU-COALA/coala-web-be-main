@@ -1,6 +1,6 @@
 package com.example.coalawebbackend.api.commentlike.controller;
 
-import com.example.coalawebbackend.api.commentlike.dto.CommentLikeResponse;
+import com.example.coalawebbackend.common.response.LikeResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -16,11 +16,11 @@ public interface CommentLikeControllerSpec {
     @Operation(summary = "댓글 좋아요 토글", description = "좋아요가 없으면 추가, 있으면 취소합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "토글 성공",
-                    content = @Content(schema = @Schema(implementation = CommentLikeResponse.class))),
+                    content = @Content(schema = @Schema(implementation = LikeResponse.class))),
             @ApiResponse(responseCode = "401", description = "인증 실패"),
             @ApiResponse(responseCode = "404", description = "댓글을 찾을 수 없음")
     })
-    ResponseEntity<CommentLikeResponse> toggleLike(
+    ResponseEntity<LikeResponse> toggleLike(
             @PathVariable Long postId,
             @PathVariable Long commentId,
             String userId

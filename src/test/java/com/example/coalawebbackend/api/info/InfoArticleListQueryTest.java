@@ -110,6 +110,30 @@ class InfoArticleListQueryTest {
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(1);
     }
 
+    @Test void publicListsUseUploadTimeAndKeepPublicationMetadataSeparate() {
+        InfoArticle futurePublication = InfoArticle.builder().category(InfoCategory.NEWS).tag("Research")
+                .title("Future publication").meta("Publication metadata").sourceName("Research lab")
+                .sourceDate(LocalDate.of(2027, 1, 1)).publicationYear(2027)
+                .content("Published ahead of print").imageUrl("").build();
+        entityManager.persist(futurePublication);
+        entityManager.flush();
+        entityManager.createNativeQuery("update info_articles set created_at = timestamp '2026-11-01 00:00:00'").executeUpdate();
+        entityManager.createNativeQuery("update info_articles set created_at = timestamp '2026-11-20 00:00:00', updated_at = timestamp '2027-01-01 00:00:00' where info_article_id = :id")
+                .setParameter("id", futurePublication.getId()).executeUpdate();
+        entityManager.createNativeQuery("update info_articles set created_at = timestamp '2026-12-01 00:00:00' where info_article_id = :id")
+                .setParameter("id", newestId).executeUpdate();
+        entityManager.clear();
+
+        for (String filter : java.util.List.of("all", "news")) {
+            var result = service.getArticles(filter, null);
+            assertThat(result.getFirst().id()).isEqualTo(newestId);
+            assertThat(result.get(1).id()).isEqualTo(futurePublication.getId());
+            assertThat(result.get(1).publicationYear()).isEqualTo(2027);
+            assertThat(result.get(1).sourceDate()).isEqualTo("2027-01-01");
+            assertThat(result.get(1).createdAt()).isEqualTo("2026-11-20T00:00");
+        }
+    }
+
     @Test void adminCountsUseRelationsAndSeparateLikesFromBookmarks() {
         var row = adminPosts.getPosts("admin", null).getBody().stream()
                 .filter(item -> item.contentKey().equals("info-" + newestId)).findFirst().orElseThrow();

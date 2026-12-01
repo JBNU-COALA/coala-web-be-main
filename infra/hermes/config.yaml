@@ -2,7 +2,7 @@ timezone: Asia/Seoul
 
 model:
   provider: custom:jpushare
-  default: deepseek-v4-flash
+  default: auto
   api_mode: chat_completions
 
 providers:
@@ -20,7 +20,7 @@ providers:
     api: https://share.jedutools.io/v1/llm
     key_env: JPU_API_KEY
     transport: chat_completions
-    default_model: deepseek-v4-flash
+    default_model: auto
     discover_models: true
     models:
       - auto

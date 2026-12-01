@@ -19,6 +19,6 @@ elif [ -n "$job_id" ]; then
     "${compose[@]}" exec -T hermes hermes cron resume "$job_id"
 else
     "${compose[@]}" exec -T hermes hermes cron create '40 1,7,13,19 * * *' \
-        'Review public posts and comments, stage grounded proposals and retain execution receipts. Use the recurring DeepSeek provider.' \
+        'Review public posts and comments, stage grounded proposals and retain execution receipts. Use the recurring JPU provider.' \
         --name coala-content-review --script review-hermes-content.py --no-agent --deliver local --failure-deliver local --timezone Asia/Seoul
 fi

@@ -38,7 +38,10 @@ public interface InfoArticleRepository extends JpaRepository<InfoArticle, Long> 
     List<InfoArticle> findAllByOrderBySourceDateDescIdDesc();
 
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "author")
-    List<InfoArticle> findByCategoryOrderBySourceDateDescIdDesc(InfoCategory category);
+    List<InfoArticle> findByCategoryOrderByCreatedAtDescIdDesc(InfoCategory category);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "author")
+    List<InfoArticle> findAllByOrderByCreatedAtDescIdDesc();
 
     List<InfoArticle> findByAuthor_IdOrderBySourceDateDescIdDesc(Long authorId);
 

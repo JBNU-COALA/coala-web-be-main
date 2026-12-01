@@ -102,7 +102,7 @@ queue_backfill() {
             --workdir /contest-data \
             --deliver local \
             --failure-deliver local \
-            --model "${HERMES_DISCOVERY_MODEL:-deepseek-v4-flash}" \
+            --model "${HERMES_DISCOVERY_MODEL:-auto}" \
             --provider "${HERMES_DISCOVERY_PROVIDER:-custom:jpushare}" \
             --reasoning-effort "${HERMES_DISCOVERY_REASONING:-none}" \
             --repeat 1 \
@@ -118,7 +118,7 @@ queue_backfill() {
             --workdir /contest-data \
             --deliver local \
             --failure-deliver local \
-            --model "${HERMES_DISCOVERY_MODEL:-deepseek-v4-flash}" \
+            --model "${HERMES_DISCOVERY_MODEL:-auto}" \
             --provider "${HERMES_DISCOVERY_PROVIDER:-custom:jpushare}" \
             --reasoning-effort "${HERMES_DISCOVERY_REASONING:-none}" \
             --repeat 1 \
@@ -152,7 +152,7 @@ queue_department_notice_backfill() {
             --workdir /contest-data \
             --deliver local \
             --failure-deliver local \
-            --model "${HERMES_DISCOVERY_MODEL:-deepseek-v4-flash}" \
+            --model "${HERMES_DISCOVERY_MODEL:-auto}" \
             --provider "${HERMES_DISCOVERY_PROVIDER:-custom:jpushare}" \
             --reasoning-effort "${HERMES_DISCOVERY_REASONING:-none}" \
             --repeat 1 \
@@ -168,7 +168,7 @@ queue_department_notice_backfill() {
             --workdir /contest-data \
             --deliver local \
             --failure-deliver local \
-            --model "${HERMES_DISCOVERY_MODEL:-deepseek-v4-flash}" \
+            --model "${HERMES_DISCOVERY_MODEL:-auto}" \
             --provider "${HERMES_DISCOVERY_PROVIDER:-custom:jpushare}" \
             --reasoning-effort "${HERMES_DISCOVERY_REASONING:-none}" \
             --repeat 1 \

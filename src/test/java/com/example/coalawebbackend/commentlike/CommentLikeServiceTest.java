@@ -8,9 +8,9 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 
-import com.example.coalawebbackend.api.commentlike.dto.CommentLikeResponse;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
+import com.example.coalawebbackend.common.response.LikeResponse;
 import com.example.coalawebbackend.domain.comment.entity.Comment;
 import com.example.coalawebbackend.domain.commentlike.entity.CommentLike;
 import com.example.coalawebbackend.domain.commentlike.repository.CommentLikeRepository;
@@ -46,7 +46,7 @@ class CommentLikeServiceTest {
         given(commentLikeRepository.countByComment(comment)).willReturn(1L);
 
         // when
-        CommentLikeResponse response = commentLikeService.toggleLike(user, comment);
+        LikeResponse response = commentLikeService.toggleLike(user, comment);
 
         // then
         assertThat(response.isLiked()).isTrue();
@@ -67,7 +67,7 @@ class CommentLikeServiceTest {
         given(commentLikeRepository.countByComment(comment)).willReturn(0L);
 
         // when
-        CommentLikeResponse response = commentLikeService.toggleLike(user, comment);
+        LikeResponse response = commentLikeService.toggleLike(user, comment);
 
         // then
         assertThat(response.isLiked()).isFalse();
@@ -108,7 +108,7 @@ class CommentLikeServiceTest {
         given(commentLikeRepository.countByComment(comment)).willReturn(3L);
 
         // when
-        CommentLikeResponse response = commentLikeService.toggleLike(user, comment);
+        LikeResponse response = commentLikeService.toggleLike(user, comment);
 
         // then
         assertThat(response.getLikeCount()).isEqualTo(3L);

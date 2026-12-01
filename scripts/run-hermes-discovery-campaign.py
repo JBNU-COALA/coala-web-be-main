@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-time OpenAI enrichment; recurring jobs retain their DeepSeek provider."""
+"""One-time OpenAI enrichment; recurring jobs retain their JPU provider."""
 import importlib.util
 import json
 import subprocess

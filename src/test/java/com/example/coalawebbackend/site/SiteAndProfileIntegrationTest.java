@@ -260,6 +260,18 @@ class SiteAndProfileIntegrationTest {
     }
 
     @Test
+    void recruitUploadTimestampKeepsTimePrecisionForKoreanDisplayAndOrdering() throws Exception {
+        var recruit = recruit(owner);
+        em.flush();
+        em.createNativeQuery("update recruit_posts set created_at = timestamp '2026-11-30 15:30:12.123' where recruit_id = :id")
+                .setParameter("id", recruit.getId()).executeUpdate();
+        em.clear();
+        mvc.perform(get("/api/recruits"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].createdAt").value("2026-11-30T15:30:12.123"));
+    }
+
+    @Test
     void infoBookmarksPersistToggleAndNeverReuseUnownedLegacyCounters() throws Exception {
         var article = article();
         article.increaseBookmarkCount();

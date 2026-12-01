@@ -1,8 +1,8 @@
 package com.example.coalawebbackend.domain.commentlike.service;
 
-import com.example.coalawebbackend.api.commentlike.dto.CommentLikeResponse;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
+import com.example.coalawebbackend.common.response.LikeResponse;
 import com.example.coalawebbackend.domain.comment.entity.Comment;
 import com.example.coalawebbackend.domain.commentlike.entity.CommentLike;
 import com.example.coalawebbackend.domain.commentlike.repository.CommentLikeRepository;
@@ -21,13 +21,13 @@ public class CommentLikeService {
     private final CommentLikeRepository commentLikeRepository;
 
     @Transactional
-    public CommentLikeResponse toggleLike(User user, Comment comment) {
+    public LikeResponse toggleLike(User user, Comment comment) {
         Optional<CommentLike> existing = commentLikeRepository.findByUserAndCommentWithLock(user, comment);
 
         if (existing.isPresent()) {
             commentLikeRepository.delete(existing.get());
             long likeCount = commentLikeRepository.countByComment(comment);
-            return CommentLikeResponse.of(false, likeCount);
+            return LikeResponse.of(false, likeCount);
         }
         try {
             commentLikeRepository.saveAndFlush(CommentLike.create(user, comment));
@@ -35,6 +35,6 @@ public class CommentLikeService {
             throw new CustomException(ErrorCode.DUPLICATE_LIKE);
         }
         long likeCount = commentLikeRepository.countByComment(comment);
-        return CommentLikeResponse.of(true, likeCount);
+        return LikeResponse.of(true, likeCount);
     }
 }

@@ -1,6 +1,6 @@
 package com.example.coalawebbackend.api.commentlike.facade;
 
-import com.example.coalawebbackend.api.commentlike.dto.CommentLikeResponse;
+import com.example.coalawebbackend.common.response.LikeResponse;
 import com.example.coalawebbackend.domain.comment.entity.Comment;
 import com.example.coalawebbackend.domain.comment.service.CommentService;
 import com.example.coalawebbackend.domain.commentlike.service.CommentLikeService;
@@ -19,7 +19,7 @@ public class CommentLikeFacade {
     private final PostService postService;
     private final UserService userService;
 
-    public CommentLikeResponse toggleLike(Long postId, Long commentId, String userId) {
+    public LikeResponse toggleLike(Long postId, Long commentId, String userId) {
         postService.getVisiblePostById(postId);
         Comment comment = commentService.getCommentInPost(postId, commentId);
         if (!comment.isVisible()) {

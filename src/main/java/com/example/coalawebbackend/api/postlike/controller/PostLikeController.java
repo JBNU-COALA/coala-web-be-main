@@ -1,7 +1,7 @@
 package com.example.coalawebbackend.api.postlike.controller;
 
-import com.example.coalawebbackend.api.postlike.dto.PostLikeResponse;
 import com.example.coalawebbackend.api.postlike.facade.PostLikeFacade;
+import com.example.coalawebbackend.common.response.LikeResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,7 +18,7 @@ public class PostLikeController implements PostLikeControllerSpec {
     private final PostLikeFacade postLikeFacade;
 
     @PostMapping
-    public ResponseEntity<PostLikeResponse> toggleLike(
+    public ResponseEntity<LikeResponse> toggleLike(
             @PathVariable Long postId,
             @AuthenticationPrincipal String userId
     ) {

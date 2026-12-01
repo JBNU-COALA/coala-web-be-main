@@ -50,19 +50,28 @@ def documents():
     return source['documents']
 
 
-def call_model(system, item, provider, tokens=5000):
+def model_name(provider):
+    if provider == 'openai':
+        return 'gpt-6.2-sol'
+    # Retain the old CLI alias for persisted jobs created before provider/model separation.
+    if provider in ('jpu', 'deepseek'):
+        return os.getenv('HERMES_DISCOVERY_MODEL', '').strip() or 'auto'
+    raise ValueError('Unsupported provider')
+
+
+def call_model(system, item, provider, tokens=5000, timeout=180):
+    model = model_name(provider)
     messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(item,ensure_ascii=False)}]
     if provider=='openai':
-        endpoint='http://openai-budget:8090/v1/responses';key=os.environ['HERMES_API_SERVER_KEY'];model='gpt-6.2-sol'
+        endpoint='http://openai-budget:8090/v1/responses';key=os.environ['HERMES_API_SERVER_KEY']
         payload={'model':model,'input':messages,'reasoning':{'effort':'low'},'max_output_tokens':tokens,'store':False,
                  'text':{'format':{'type':'json_object'}}}
-    elif provider=='deepseek':
-        endpoint='https://share.jedutools.io/v1/llm/chat/completions';key=os.environ['JPU_API_KEY'];model='deepseek-v4-flash'
+    else:
+        endpoint='https://share.jedutools.io/v1/llm/chat/completions';key=os.environ['JPU_API_KEY']
         payload={'model':model,'messages':messages,'max_tokens':tokens,'response_format':{'type':'json_object'}}
-    else:raise ValueError('Unsupported provider')
     request=urllib.request.Request(endpoint,data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
     try:
-        with urllib.request.urlopen(request,timeout=180) as response:result=json.load(response)
+        with urllib.request.urlopen(request,timeout=timeout) as response:result=json.load(response)
     except urllib.error.HTTPError as error:
         message=error.read(5000).decode(errors='replace')
         if 'budget exhausted' in message.lower():STOP.set()
@@ -72,8 +81,11 @@ def call_model(system, item, provider, tokens=5000):
         text='\n'.join(c.get('text','') for out in result.get('output',[]) for c in out.get('content',[]) if c.get('type')=='output_text')
     else:
         if result['choices'][0].get('finish_reason')!='stop':raise ValueError('Incomplete model response')
-        text=result['choices'][0]['message']['content']
-    return json.loads(text),model,result.get('usage')
+        text=result['choices'][0]['message'].get('content')
+    if not isinstance(text,str) or not text.strip():raise ValueError('Empty model response')
+    # JPU auto selects a currently available model; preserve that identity in receipts.
+    actual_model = result.get('model')
+    return json.loads(text),actual_model if isinstance(actual_model,str) and actual_model else model,result.get('usage')
 
 
 class PageText(html.parser.HTMLParser):

@@ -29,6 +29,10 @@ class PostgresUpgradeRegressionTest {
                         insert into users(user_id,email,password,name,student_id,github_id,department,academic_status,role,verified)
                         values (9000001,'regression@example.invalid','synthetic','Regression','9000001','regression','CS','ENROLLED','USER',true)
                         """);
+                    sql.execute("insert into boards(board_id,is_active,user_id,type,name) values (9000001,true,9000001,'NORMAL','Regression')");
+                    sql.execute("insert into posts(post_id,view_count,board_id,user_id,title,status) values (9000001,0,9000001,9000001,'Regression','ACTIVE')");
+                    sql.execute("insert into post_likes(post_like_id,user_id,post_id) values (9000001,9000001,9000001)");
+                    sql.execute("alter table post_likes add constraint uk5l2rj28vw5oj6f7ox746grokg unique(user_id,post_id)");
                     // Upstream has no seeded Judge curriculum; preserve a synthetic published problem and queued job.
                     try (var rows = sql.executeQuery("select count(*) from judge_problems")) {
                         rows.next(); assertThat(rows.getInt(1)).isZero();
@@ -51,7 +55,7 @@ class PostgresUpgradeRegressionTest {
                         """);
                 }
                 var after = Flyway.configure().dataSource(url, user, password).load();
-                assertThat(after.migrate().migrationsExecuted).isEqualTo(8);
+                assertThat(after.migrate().migrationsExecuted).isEqualTo(9);
                 after.validate();
                 assertThat(after.migrate().migrationsExecuted).isZero();
                 // Validate every current ORM mapping against the upgraded real PostgreSQL schema.
@@ -68,6 +72,16 @@ class PostgresUpgradeRegressionTest {
                     entityManagerFactory.destroy();
                 }
                 try (var db = DriverManager.getConnection(url, user, password); var sql = db.createStatement()) {
+                    try (var rows = sql.executeQuery("select count(*) from post_likes where post_like_id=9000001 and user_id=9000001 and post_id=9000001")) {
+                        rows.next(); assertThat(rows.getInt(1)).isEqualTo(1);
+                    }
+                    try (var rows = sql.executeQuery("select conname from pg_constraint where conrelid='public.post_likes'::regclass and contype='u'")) {
+                        assertThat(rows.next()).isTrue();
+                        assertThat(rows.getString(1)).isEqualTo("uk_post_like_user_post");
+                        assertThat(rows.next()).isFalse();
+                    }
+                    assertThatThrownBy(() -> sql.execute("insert into post_likes(user_id,post_id) values (9000001,9000001)"))
+                            .isInstanceOf(SQLException.class).hasMessageContaining("uk_post_like_user_post");
                     try (var rows = sql.executeQuery("select count(*) from attachments where attachment_id in (9000001,9000002) and purged_at is null and deleted_at > CURRENT_TIMESTAMP - INTERVAL '1 minute'")) {
                         rows.next(); assertThat(rows.getInt(1)).isEqualTo(2);
                     }

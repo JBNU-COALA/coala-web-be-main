@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review existing public articles/comments with identical contracts on OpenAI and DeepSeek."""
+"""Review existing public articles/comments with identical contracts on OpenAI and JPU."""
 import argparse
 import concurrent.futures
 import fcntl
@@ -83,11 +83,11 @@ def review(document,provider):
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--provider',choices=['openai','deepseek'],default='deepseek')
+    parser=argparse.ArgumentParser();parser.add_argument('--provider',choices=['openai','jpu','deepseek'],default='jpu')
     parser.add_argument('--limit',type=int,default=96);parser.add_argument('--workers',type=int,default=2)
     parser.add_argument('--watch-seconds',type=int,default=0)
     parser.add_argument('--budget-seconds',type=int,default=600);args=parser.parse_args()
-    credential='JPU_API_KEY' if args.provider=='deepseek' else 'HERMES_API_SERVER_KEY'
+    credential='HERMES_API_SERVER_KEY' if args.provider=='openai' else 'JPU_API_KEY'
     if not os.environ.get(credential):raise SystemExit(credential+' is required')
     if args.limit<1 or not 1<=args.workers<=4 or args.budget_seconds<1:raise SystemExit('Invalid review limit, workers or budget')
     directory=ROOT/'maintenance';directory.mkdir(exist_ok=True)

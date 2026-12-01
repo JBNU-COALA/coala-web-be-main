@@ -26,7 +26,6 @@ import com.example.coalawebbackend.domain.user.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -40,8 +39,6 @@ import org.springframework.util.StringUtils;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class RecruitService {
-
-    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy.MM.dd");
 
     private final RecruitPostRepository recruitPostRepository;
     private final RecruitCommentRepository recruitCommentRepository;
@@ -333,7 +330,7 @@ public class RecruitService {
                 recruit.getDetailContent(),
                 recruit.getProcessList(),
                 comments,
-                recruit.getCreatedAt() == null ? "" : recruit.getCreatedAt().format(DATE_FORMAT),
+                recruit.getCreatedAt() == null ? "" : recruit.getCreatedAt().toString(),
                 recruit.getViews(),
                 recruit.getBookmarks()
         );

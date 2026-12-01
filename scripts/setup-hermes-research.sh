@@ -35,7 +35,7 @@ PYTHON
 fi
 python3 scripts/run-hermes-research.py --setup-only \
     --provider "${HERMES_DISCOVERY_PROVIDER:-custom:jpushare}" \
-    --model "${HERMES_DISCOVERY_MODEL:-deepseek-v4-flash}" \
+    --model "${HERMES_DISCOVERY_MODEL:-auto}" \
     --reasoning "${HERMES_DISCOVERY_REASONING:-none}"
 
 # The JPU gateway supports bounded JSON calls; avoid provider-specific agent tool payloads.

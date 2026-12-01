@@ -2,10 +2,10 @@ package com.example.coalawebbackend.api.info.service;
 
 import com.example.coalawebbackend.api.info.dto.InfoArticleRequest;
 import com.example.coalawebbackend.api.info.dto.InfoArticleResponse;
-import com.example.coalawebbackend.api.infolike.dto.InfoArticleLikeResponse;
 import com.example.coalawebbackend.api.notification.service.NotificationService;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
+import com.example.coalawebbackend.common.response.LikeResponse;
 import com.example.coalawebbackend.common.view.ViewCountService;
 import com.example.coalawebbackend.domain.attachment.entity.Attachment;
 import com.example.coalawebbackend.domain.attachment.service.AttachmentService;
@@ -61,8 +61,8 @@ public class InfoArticleService {
         Long parsedUserId = parseUserId(currentUserId);
         InfoCategory category = InfoCategory.from(filter);
         List<InfoArticle> articles = StringUtils.hasText(filter) && !"all".equalsIgnoreCase(filter)
-                ? infoArticleRepository.findByCategoryOrderBySourceDateDescIdDesc(category)
-                : infoArticleRepository.findAllByOrderBySourceDateDescIdDesc();
+                ? infoArticleRepository.findByCategoryOrderByCreatedAtDescIdDesc(category)
+                : infoArticleRepository.findAllByOrderByCreatedAtDescIdDesc();
 
         String normalizedQuery = query == null ? "" : query.trim().toLowerCase();
         List<InfoArticle> filtered = articles.stream()
@@ -183,13 +183,13 @@ public class InfoArticleService {
     }
 
     @Transactional
-    public InfoArticleLikeResponse toggleLike(User user, Long articleId) {
+    public LikeResponse toggleLike(User user, Long articleId) {
         InfoArticle article = getArticleEntity(articleId);
         Optional<InfoArticleLike> existing = infoArticleLikeRepository.findByUserAndArticleWithLock(user, article);
 
         if (existing.isPresent()) {
             infoArticleLikeRepository.delete(existing.get());
-            return InfoArticleLikeResponse.of(false, infoArticleLikeRepository.countByArticle(article));
+            return LikeResponse.of(false, infoArticleLikeRepository.countByArticle(article));
         }
 
         try {
@@ -200,7 +200,7 @@ public class InfoArticleService {
 
         long likeCount = infoArticleLikeRepository.countByArticle(article);
         notificationService.notifyInfoArticleLiked(article, user);
-        return InfoArticleLikeResponse.of(true, likeCount);
+        return LikeResponse.of(true, likeCount);
     }
 
     private InfoArticle getArticleEntity(Long articleId) {

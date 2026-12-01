@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 if [ -x /snap/bin/docker ]; then compose=(/snap/bin/docker compose); else compose=(docker compose); fi
 source scripts/maintenance-mode.sh
 "${compose[@]}" exec -T hermes mkdir -p /opt/data/scripts
+"${compose[@]}" cp scripts/maintenance_common.py hermes:/opt/data/scripts/maintenance_common.py
 "${compose[@]}" cp scripts/build-hermes-knowledge.py hermes:/opt/data/scripts/build-hermes-knowledge.py
 "${compose[@]}" cp scripts/build-department-notice-inventory.py hermes:/opt/data/scripts/build-department-notice-inventory.py
 "${compose[@]}" cp scripts/refresh-hermes-notice-inventory.py hermes:/opt/data/scripts/refresh-hermes-notice-inventory.py
@@ -19,7 +20,7 @@ elif [ -n "$job_id" ]; then
     "${compose[@]}" exec -T hermes hermes cron resume "$job_id"
 else
     "${compose[@]}" exec -T hermes hermes cron create '7,22,37,52 * * * *' \
-        'Build grounded retrieval records from official archived evidence using the recurring DeepSeek provider.' \
+        'Build grounded retrieval records from official archived evidence using the recurring JPU provider.' \
         --name coala-knowledge-build --script build-hermes-knowledge.py --no-agent \
         --deliver local --failure-deliver local --timezone Asia/Seoul
 fi

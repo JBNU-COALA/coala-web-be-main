@@ -5,7 +5,7 @@ import importlib.util
 import json
 import time
 from pathlib import Path
-from maintenance_common import ROOT, atomic, call_model, digest, documents, identity, today, validate
+from maintenance_common import ROOT, atomic, call_model, digest, documents, identity, today, validate, model_name
 
 spec=importlib.util.spec_from_file_location('maintenance_reviewer',Path(__file__).with_name('review-hermes-content.py'))
 reviewer=importlib.util.module_from_spec(spec);spec.loader.exec_module(reviewer)
@@ -16,7 +16,7 @@ def main():
     parser.add_argument('command',choices=['list','read','thread','source','review','submit','status'])
     parser.add_argument('--kind',choices=['INFO','POST','COMMENT','RECRUIT','RECRUIT_COMMENT'])
     parser.add_argument('--id');parser.add_argument('--url');parser.add_argument('--file',type=Path)
-    parser.add_argument('--provider',choices=['openai','deepseek'],default='deepseek');parser.add_argument('--limit',type=int,default=30)
+    parser.add_argument('--provider',choices=['openai','jpu','deepseek'],default='jpu');parser.add_argument('--limit',type=int,default=30)
     args=parser.parse_args()
     if not 1<=args.limit<=100:parser.error('limit must be 1..100')
     if args.command=='status':
@@ -44,7 +44,7 @@ def main():
                     result=json.loads(args.file.read_text());result.pop('verification',None)
                     item=reviewer.prepare(document);validate(result,document,item['sources'])
                     result.update(version=1,kind=document['kind'],targetId=document['targetId'],documentHash=document['documentHash'],
-                                  asOfDate=today(),reviewedAt=time.time(),model='gpt-6.2-sol' if args.provider=='openai' else 'deepseek-v4-flash')
+                                  asOfDate=today(),reviewedAt=time.time(),model=model_name(args.provider))
                     if result['recommendation'] in ('REPLY','CORRECT'):
                         check,model,usage=call_model(reviewer.VERIFY,dict(item,proposal=result),args.provider,2000)
                         if type(check.get('approved')) is not bool:raise ValueError('Invalid verification')

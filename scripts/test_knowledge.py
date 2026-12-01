@@ -4,6 +4,7 @@ import tempfile
 import json
 import hashlib
 import io
+import maintenance_common
 import sqlite3
 from unittest.mock import patch
 from pathlib import Path
@@ -16,7 +17,7 @@ class KnowledgeTests(unittest.TestCase):
                                        ('stop', '', 'Empty model response')]:
             response={'choices':[{'finish_reason':finish,'message':{'content':content}}]}
             with self.subTest(finish=finish),patch.dict('os.environ',{'JPU_API_KEY':'fixture-only'}), \
-                    patch.object(knowledge.urllib.request,'urlopen',return_value=io.BytesIO(json.dumps(response).encode())):
+                    patch.object(maintenance_common.urllib.request,'urlopen',return_value=io.BytesIO(json.dumps(response).encode())):
                 with self.assertRaisesRegex(ValueError,error):knowledge.call_model([], 'deepseek')
 
     def test_provider_failure_stops_the_run_without_repeating_the_same_batch(self):
