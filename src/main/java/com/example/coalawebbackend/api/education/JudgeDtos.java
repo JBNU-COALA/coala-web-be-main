@@ -19,4 +19,8 @@ public final class JudgeDtos {
     public record Submission(@NotBlank @Pattern(regexp = "[a-z0-9][a-z0-9-]{0,79}") String problemId,
             @Pattern(regexp = "python|cpp17") @NotNull String language,
             @NotBlank @Size(max = 65536) String source) {}
+    public record Run(@NotBlank @Pattern(regexp = "[a-z0-9][a-z0-9-]{0,79}") String problemId,
+            @Pattern(regexp = "python|cpp17") @NotNull String language,
+            @NotBlank @Size(max = 65536) String source,
+            @NotNull @Size(max = 32768) String input) {}
 }

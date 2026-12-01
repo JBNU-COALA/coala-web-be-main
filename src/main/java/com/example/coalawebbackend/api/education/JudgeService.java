@@ -126,8 +126,16 @@ public class JudgeService {
     // Persist the queue item before returning; any Pod can claim it after a restart.
     @Transactional
     public Object submit(JudgeDtos.Submission input, User actor) {
+        return enqueue(input, actor, null);
+    }
+    @Transactional
+    public Object run(JudgeDtos.Run input, User actor) {
+        require(input.input().getBytes(StandardCharsets.UTF_8).length <= 32768);
+        return enqueue(new JudgeDtos.Submission(input.problemId(), input.language(), input.source()), actor, input.input());
+    }
+    private Object enqueue(JudgeDtos.Submission input, User actor, String stdin) {
         if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
-        require(input.source().getBytes(StandardCharsets.UTF_8).length <= 65536);
+        require(input.source().getBytes(StandardCharsets.UTF_8).length <= 65536 && input.source().indexOf('\0') < 0);
         if (!runtime.configured()) throw new CustomException(ErrorCode.EDUCATION_RUNTIME_UNAVAILABLE);
         User current = em.find(User.class, actor.getId(), LockModeType.PESSIMISTIC_WRITE);
         if (current == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
@@ -140,13 +148,16 @@ public class JudgeService {
             throw new CustomException(ErrorCode.RATE_LIMITED);
         var problem = published(input.problemId());
         var row = new JudgeSubmission(current, problem, input.language(), input.source(), now);
-        var tests = (List<?>) json.object(problem.getTestsJson()).get("tests");
-        row.prepare(problem.getTestsJson(), tests.size());
+        if (stdin != null) row.prepareRun(stdin);
+        else {
+            var tests = (List<?>) json.object(problem.getTestsJson()).get("tests");
+            row.prepare(problem.getTestsJson(), tests.size());
+        }
         submissions.saveAndFlush(row);
         signal(row);
         return submissionView(row);
     }
-    private record Job(String id, Long userId, String problemId, String language, String source, Object tests) {}
+    private record Job(String id, Long userId, String problemId, String language, String source, Object tests, boolean customRun, String stdin) {}
     public void processNext() {
         var tx = new TransactionTemplate(transactions);
         Job job = tx.execute(status -> {
@@ -161,12 +172,14 @@ public class JudgeService {
             if (!"QUEUED".equals(row.getVerdict())) return null;
             row.start(); signal(row);
             return new Job(row.getId(), row.getUser().getId(), row.getProblem().getId(), row.getLanguage(),
-                    row.getSource(), json.object(row.getTestsJson()).get("tests"));
+                    row.getSource(), row.customRun() ? null : json.object(row.getTestsJson()).get("tests"), row.customRun(), row.getStdin());
         });
         if (job == null) return;
-        String verdict = "SYSTEM_ERROR", diagnostic = "";
+        String verdict = "SYSTEM_ERROR", diagnostic = "", stdout = "";
         try {
-            var result = runtime.submitProgress(job.userId(), job.problemId(), Map.of("language", job.language(),
+            var result = job.customRun()
+                ? runtime.run(job.userId(), job.problemId(), Map.of("language", job.language(), "source", job.source(), "input", job.stdin()))
+                : runtime.submitProgress(job.userId(), job.problemId(), Map.of("language", job.language(),
                     "source", job.source(), "tests", job.tests(), "submissionId", job.id()), completed ->
                 tx.executeWithoutResult(status -> {
                     var row = submissions.lockById(job.id()).orElseThrow();
@@ -177,17 +190,27 @@ public class JudgeService {
                     row.progress(completed); signal(row);
                 }));
             Object code = result.get("verdict");
-            if (code instanceof String value && VERDICTS.contains(value)) {
+            boolean allowed = code instanceof String && (job.customRun()
+                ? Set.of("OK", "COMPILE_ERROR", "TIME_LIMIT_EXCEEDED", "MEMORY_LIMIT_EXCEEDED", "OUTPUT_LIMIT_EXCEEDED", "RUNTIME_ERROR").contains(code)
+                : VERDICTS.contains(code));
+            if (allowed && code instanceof String value) {
+                if (job.customRun()) {
+                    if (!(result.get("stdout") instanceof String output) || output.length() > 65536)
+                        throw new IllegalStateException("Invalid run output");
+                    stdout = output;
+                }
                 verdict = value;
                 if ("COMPILE_ERROR".equals(value) && result.get("diagnostic") instanceof String text)
                     diagnostic = text.substring(0, Math.min(4000, text.length()));
             }
         } catch (RuntimeException ignored) { /* Infrastructure failure is never a wrong answer. */ }
-        String outcome = verdict, detail = diagnostic;
+        String outcome = verdict, detail = diagnostic, output = stdout;
         tx.executeWithoutResult(status -> {
             var row = submissions.lockById(job.id()).orElseThrow();
             if (!"RUNNING".equals(row.getVerdict())) return;
-            row.finish(outcome, detail); signal(row);
+            if (job.customRun()) row.finishRun(outcome, detail, output);
+            else row.finish(outcome, detail);
+            signal(row);
         });
     }
     private void signal(JudgeSubmission row) {
@@ -207,13 +230,15 @@ public class JudgeService {
     public Object history(User actor) {
         if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
         var now = LocalDateTime.now(ZoneOffset.UTC); submissions.expireAbandoned(now.minusMinutes(3), now);
-        return submissions.findTop50ByUser_IdOrderByCreatedAtDesc(actor.getId()).stream().map(this::submissionView).toList();
+        return submissions.findTop50ByUser_IdAndExecutionModeOrderByCreatedAtDesc(actor.getId(), "SUBMIT").stream().map(this::submissionView).toList();
     }
     private Map<String, Object> submissionView(JudgeSubmission row) {
-        return map("id", row.getId(), "problemId", row.getProblem().getId(), "title", row.getProblem().getTitle(),
+        var result = map("id", row.getId(), "problemId", row.getProblem().getId(), "title", row.getProblem().getTitle(),
                 "language", row.getLanguage(), "verdict", row.getVerdict(), "diagnostic", row.getDiagnostic(),
                 "stage", row.getStage(), "completedCases", row.getCompletedCases(), "totalCases", row.getTotalCases(),
                 "progress", row.getTotalCases() == 0 ? 0 : row.getCompletedCases() * 100 / row.getTotalCases(),
                 "version", row.getVersion(), "createdAt", row.getCreatedAt(), "finishedAt", row.getFinishedAt());
+        if (row.customRun()) { result.put("executionMode", "RUN"); result.put("stdout", row.getStdout()); }
+        return result;
     }
 }

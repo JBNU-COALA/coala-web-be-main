@@ -102,8 +102,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--archive', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--copyedited', action='store_true')
     args = parser.parse_args()
-    result = scan(catalog(), args.archive)
+    if args.copyedited:
+        from .copyedit import catalog as edited_catalog
+        problems = edited_catalog()
+    else:
+        problems = catalog()
+    result = scan(problems, args.archive)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({k: v for k, v in result.items() if k not in ('nearest_fragment_per_field', 'triage_candidates')}, ensure_ascii=False))

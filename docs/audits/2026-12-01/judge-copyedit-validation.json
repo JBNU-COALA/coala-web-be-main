@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-01",
+  "model": "gemini-4-neon-medium",
+  "problems": 1025,
+  "prose_sha256": "a870d02be42e7451997ebd3ce43dd200fe012a58ae6b900ba13f53090714d483",
+  "editor_batch_modes": {
+    "print-before-user-interactive-request": 6,
+    "interactive": 63
+  },
+  "interactive_request_respected": "Existing print jobs were stopped when requested. Subsequent work used interactive PTYs, including follow-up corrections and GitHub prose.",
+  "structure_validation": {
+    "count": 1025,
+    "batches": 69,
+    "errors": [],
+    "duplicateTitles": [],
+    "needsReview": [
+      {
+        "id": "coala-bank-text-cheapest-typographic-plan",
+        "missingNumberTokens": [
+          "1000000007"
+        ],
+        "issues": []
+      }
+    ]
+  },
+  "accepted_clarifications": [
+    {
+      "id": "coala-bank-text-cheapest-typographic-plan",
+      "missingNumberTokens": [
+        "1000000007"
+      ],
+      "decision": "accepted clarification",
+      "evidence": "bank_structures_text_advanced.paragraphs: mode=1 returns raw best cost or -1; modulus is only applied to number-of-ways counts, which this variant does not output."
+    }
+  ],
+  "migration": "V20261201_1410__polish_judge_problem_prose.sql",
+  "preservation_checks": [
+    "IDs",
+    "track assignments",
+    "tier and stage",
+    "algorithm and data structure assignments",
+    "samples",
+    "hidden cases",
+    "intervening admin edits",
+    "idempotent guarded updates"
+  ],
+  "similarity": {
+    "original_problem_count": 1020,
+    "archive_problem_count": 33838,
+    "title_matches": 0,
+    "whole_public_field_matches": 0,
+    "triage_candidates": 0,
+    "five_distinct_nearest_sources_reviewed": [
+      "27886",
+      "19551",
+      "17100",
+      "23260",
+      "33753"
+    ],
+    "nearest_source_review": "Overlapping fragments describe common input delimiters or remainder output. Reviewed source narratives and rules differ from the new items.",
+    "prior_rule_and_narrative_review": "judge-originality-review.json",
+    "report": "judge-copyedit-similarity.json"
+  },
+  "backend_regression": {
+    "total": 325,
+    "passed": 322,
+    "failures": [],
+    "skipped": [
+      "com.example.coalawebbackend.education.EducationIntegrationTest.importsTheSuppliedLatest120ProblemsSixTracksAndFourDocumentsIntoTheDatabase()",
+      "com.example.coalawebbackend.education.EducationIntegrationTest.gradesEveryNewStaticProblemFromTheEncryptedRelease()",
+      "com.example.coalawebbackend.education.EducationIntegrationTest.installsTheEncryptedReleaseAndPreservesExistingChanges()"
+    ],
+    "unexpected_skips": [],
+    "missing_required_suites": [],
+    "expected_suites": 62,
+    "private_fixture_coverage_complete": false,
+    "gate_passed": true
+  },
+  "first_regression_attempt": {
+    "total": 325,
+    "failed": 1,
+    "failure": "JudgeProgressRuntimeTest: Windows SocketException Bad address: listen while creating a loopback HTTP server. Full suite rerun without product or test changes."
+  },
+  "frontend": {
+    "tests": 430,
+    "test_files": 73,
+    "failed": 0,
+    "production_build": "passed",
+    "lint_errors": 0,
+    "preexisting_lint_warnings": 5,
+    "browser_checks": [
+      "desktop code/input/output layout",
+      "sample 1 default and restore",
+      "editable and empty input",
+      "390px stacked layout",
+      "mobile language menu contained within viewport"
+    ]
+  },
+  "engine": {
+    "unit_tests": 11,
+    "failed": 0,
+    "real_dmoj_smoke_checks": 8
+  },
+  "custom_run_checks": [
+    "shared authenticated queue and rate limit",
+    "owner-only results",
+    "UTF-8 size limits",
+    "NUL and whitespace round trip",
+    "no hidden cases in run payload",
+    "no stdout exposed by graded submissions",
+    "runs excluded from solved status and submission history"
+  ],
+  "publication_status_at_validation": "not yet uploaded"
+}

@@ -18,6 +18,9 @@ public class JudgeRuntime {
         this.runtime = new EducationRuntime(json, url, key); this.url = url;
     }
     public boolean configured() { return runtime.configured(); }
+    public Map<String, Object> run(long userId, String id, Map<String, Object> input) {
+        return runtime.call("run", userId, id, input);
+    }
     public Map<String, Object> submit(long userId, String id, Map<String, Object> input) {
         return runtime.call("submit", userId, id, input);
     }

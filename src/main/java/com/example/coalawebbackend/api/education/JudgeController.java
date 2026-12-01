@@ -24,6 +24,9 @@ public class JudgeController {
     @GetMapping("/submissions/{id}") public Object submission(@PathVariable String id, @AuthenticationPrincipal String userId) {
         return judge.submission(id, users.findById(userId));
     }
+    @PostMapping("/run") @ResponseStatus(HttpStatus.ACCEPTED) public Object run(@Valid @RequestBody JudgeDtos.Run input, @AuthenticationPrincipal String userId) {
+        return judge.run(input, users.findById(userId));
+    }
     @GetMapping("/submissions") public Object history(@AuthenticationPrincipal String userId) { return judge.history(users.findById(userId)); }
     @GetMapping("/source.tar.gz") public ResponseEntity<byte[]> source() {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM)

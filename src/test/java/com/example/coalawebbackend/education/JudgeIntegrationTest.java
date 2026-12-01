@@ -62,6 +62,64 @@ class JudgeIntegrationTest {
         mvc.perform(get("/api/education/algorithms/problems/draft")).andExpect(status().isNotFound());
         mvc.perform(get("/api/admin/education/judge/problems").header("Authorization", "Bearer " + token(learner))).andExpect(status().isForbidden());
     }
+    @Test void customRunsShareTheQueueButNeverCountAsSolvedOrExposePrivateTests() {
+        when(runtime.run(anyLong(), anyString(), anyMap())).thenAnswer(call -> {
+            Map<?, ?> payload = call.getArgument(2);
+            assertThat(payload.get("input")).isEqualTo("4 7\n");
+            assertThat(payload.keySet().stream().map(Object::toString)).containsExactlyInAnyOrder("language", "source", "input");
+            return Map.of("verdict", "OK", "stdout", "11\n");
+        });
+        var queued = (Map<?, ?>) judge.run(new JudgeDtos.Run("test-sum", "python", "print(input())", "4 7\n"), learner);
+        assertThat(queued.get("verdict")).isEqualTo("QUEUED");
+        String id = (String) queued.get("id");
+        assertThat(submissions.findById(id).orElseThrow().getTestsJson()).isEqualTo("{}");
+        assertThatThrownBy(() -> judge.submit(new JudgeDtos.Submission("test-sum", "python", "pass"), learner)).isInstanceOf(CustomException.class);
+        judge.processNext();
+        var done = (Map<?, ?>) judge.submission(id, learner);
+        assertThat(done.get("verdict")).isEqualTo("OK");
+        assertThat(done.get("stdout")).isEqualTo("11\n");
+        assertThat(done.get("progress")).isEqualTo(100);
+        assertThat(submissions.acceptedProblemIds(learner.getId())).isEmpty();
+        assertThat((List<?>) judge.history(learner)).isEmpty();
+        assertThatThrownBy(() -> judge.submission(id, other)).isInstanceOf(CustomException.class);
+        verify(runtime, never()).submitProgress(anyLong(), anyString(), anyMap(), any());
+    }
+    @Test void rejectsInvalidRunsAndTreatsUnexpectedEngineResultsAsSystemErrors() {
+        assertThatThrownBy(() -> judge.run(new JudgeDtos.Run("test-sum", "python", "pass", "가".repeat(11000)), learner)).isInstanceOf(CustomException.class);
+        assertThatThrownBy(() -> judge.run(new JudgeDtos.Run("test-sum", "python", "pass\u0000", ""), learner)).isInstanceOf(CustomException.class);
+        assertThatThrownBy(() -> judge.run(new JudgeDtos.Run("test-sum", "python", "pass", ""), user(UserRole.USER, false))).isInstanceOf(CustomException.class);
+        when(runtime.run(anyLong(), anyString(), anyMap())).thenReturn(Map.of("verdict", "ACCEPTED", "stdout", "private"));
+        var queued = (Map<?, ?>) judge.run(new JudgeDtos.Run("test-sum", "python", "pass", ""), learner);
+        judge.processNext();
+        var done = (Map<?, ?>) judge.submission((String) queued.get("id"), learner);
+        assertThat(done.get("verdict")).isEqualTo("SYSTEM_ERROR");
+        assertThat(done.get("stdout")).isEqualTo("");
+        assertThat(submissions.acceptedProblemIds(learner.getId())).isEmpty();
+    }
+    @Test void preservesControlCharactersAndUnicodeInCustomInputAndOutput() {
+        String value = "한글\u0000\n  \t";
+        when(runtime.run(anyLong(), anyString(), anyMap())).thenAnswer(call -> {
+            assertThat(((Map<?, ?>) call.getArgument(2)).get("input")).isEqualTo(value);
+            return Map.of("verdict", "OK", "stdout", value);
+        });
+        var queued = (Map<?, ?>) judge.run(new JudgeDtos.Run("test-sum", "python", "print(input())", value), learner);
+        judge.processNext();
+        var result = (Map<?, ?>) judge.submission((String) queued.get("id"), learner);
+        assertThat(result.get("stdout")).isEqualTo(value);
+        var row = submissions.findById((String) queued.get("id")).orElseThrow();
+        assertThat(row.getStdinBase64()).doesNotContain("\u0000");
+        assertThat(row.getStdoutBase64()).doesNotContain("\u0000");
+    }
+    @Test void runEndpointAcceptsEmptyInputButRequiresAuthenticationAndSupportedLanguage() throws Exception {
+        String endpoint = "/api/education/algorithms/run";
+        String input = "{\"problemId\":\"test-sum\",\"language\":\"python\",\"source\":\"print(5)\",\"input\":\"\"}";
+        mvc.perform(post(endpoint).contentType("application/json").content(input)).andExpect(status().isUnauthorized());
+        mvc.perform(post(endpoint).header("Authorization", "Bearer " + token(learner)).contentType("application/json")
+                .content(input.replace("python", "shell"))).andExpect(status().isBadRequest());
+        mvc.perform(post(endpoint).header("Authorization", "Bearer " + token(learner)).contentType("application/json").content(input))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.executionMode").value("RUN"));
+        verify(runtime, never()).run(anyLong(), anyString(), anyMap());
+    }
     @Test void rejectsUnverifiedUsersBeforeSendingCodeToTheEngine() {
         assertThatThrownBy(() -> judge.submit(new JudgeDtos.Submission("test-sum", "python", "print(5)"), user(UserRole.USER, false))).isInstanceOf(CustomException.class);
         verify(runtime, never()).submitProgress(anyLong(), anyString(), anyMap(), any());
