@@ -79,8 +79,8 @@ public class InfoArticleService {
     @Transactional
     public InfoArticleResponse getArticle(Long articleId, String currentUserId) {
         InfoArticle article = getArticleEntity(articleId);
-        article.increaseViewCount();
-        return toResponse(article, parseUserId(currentUserId));
+        infoArticleRepository.increaseViewCount(article.getId());
+        return toResponse(getArticleEntity(articleId), parseUserId(currentUserId));
     }
 
     @Transactional
@@ -93,7 +93,8 @@ public class InfoArticleService {
         Long viewerId = parseUserId(currentUserId);
         Long authorId = article.getAuthor() == null ? null : article.getAuthor().getId();
         if (viewCountService.shouldCount("info", articleId.toString(), authorId, viewerId, request)) {
-            article.increaseViewCount();
+            infoArticleRepository.increaseViewCount(articleId);
+            article = getArticleEntity(articleId);
         }
         return toResponse(article, viewerId);
     }

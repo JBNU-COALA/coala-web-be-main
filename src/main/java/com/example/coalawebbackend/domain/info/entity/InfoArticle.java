@@ -23,6 +23,7 @@ import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(
         name = "info_articles",
         indexes = {
@@ -126,10 +127,6 @@ public class InfoArticle extends BaseEntity {
     public void reviseAutomatedContent(String content) {
         this.content = content;
         this.publicationManaged = false;
-    }
-
-    public void increaseViewCount() {
-        this.viewCount++;
     }
 
     public void increaseBookmarkCount() {

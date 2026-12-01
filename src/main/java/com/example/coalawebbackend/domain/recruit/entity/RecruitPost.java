@@ -25,6 +25,7 @@ import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(
         name = "recruit_posts",
         indexes = {
@@ -158,10 +159,6 @@ public class RecruitPost extends BaseEntity {
         this.detailContent.addAll(detailContent);
         this.processList.clear();
         this.processList.addAll(processList);
-    }
-
-    public void increaseViews() {
-        this.views++;
     }
 
     public void increaseBookmarks() {

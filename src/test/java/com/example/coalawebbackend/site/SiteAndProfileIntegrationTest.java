@@ -271,6 +271,65 @@ class SiteAndProfileIntegrationTest {
                 .andExpect(jsonPath("$[0].createdAt").value("2026-11-30T15:30:12.123"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"info", "recruit", "post"})
+    void viewingContentCountsDistinctReadersWithoutChangingUploadOrEditTime(String kind) throws Exception {
+        com.example.coalawebbackend.common.entity.BaseEntity content;
+        String table;
+        String idColumn;
+        Object id;
+        String path;
+        String countField;
+        if (kind.equals("info")) {
+            var item = article();
+            content = item; table = "info_articles"; idColumn = "info_article_id"; id = item.getId();
+            path = "/api/info/" + id; countField = "viewCount";
+        } else if (kind.equals("recruit")) {
+            var item = recruit(owner);
+            content = item; table = "recruit_posts"; idColumn = "recruit_id"; id = item.getId();
+            path = "/api/recruits/" + id; countField = "views";
+        } else {
+            var topic = board(BoardType.NORMAL, true);
+            var item = boardPost(topic, "Read regression");
+            content = item; table = "posts"; idColumn = "post_id"; id = item.getPostId();
+            path = "/api/boards/" + topic.getBoardId() + "/posts/" + id; countField = "viewCount";
+        }
+        em.flush();
+        em.createNativeQuery("update " + table + " set created_at = timestamp '2026-11-01 10:20:30', updated_at = timestamp '2026-11-02 10:20:30' where " + idColumn + " = :id")
+                .setParameter("id", id).executeUpdate();
+        em.clear();
+        for (int reader : new int[] {1, 2, 2}) {
+            mvc.perform(get(path).header("User-Agent", "view-regression-" + reader))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$." + countField).value(reader))
+                    .andExpect(jsonPath("$.createdAt").value("2026-11-01T10:20:30"));
+            em.flush();
+            em.clear();
+            var stored = em.find(content.getClass(), id);
+            assertThat(stored.getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 11, 1, 10, 20, 30));
+            assertThat(stored.getUpdatedAt()).isEqualTo(LocalDateTime.of(2026, 11, 2, 10, 20, 30));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"info", "recruit"})
+    void editingAnOlderEntitySnapshotDoesNotOverwriteAtomicViewIncrements(String kind) {
+        var content = kind.equals("info") ? article() : recruit(owner);
+        em.flush();
+        String table = kind.equals("info") ? "info_articles" : "recruit_posts";
+        String idColumn = kind.equals("info") ? "info_article_id" : "recruit_id";
+        String counter = kind.equals("info") ? "view_count" : "views";
+        Object id = content instanceof InfoArticle article ? article.getId() : ((RecruitPost) content).getId();
+        // The writer keeps the snapshot it loaded before a different reader increments the database counter.
+        em.createNativeQuery("update " + table + " set " + counter + " = " + counter + " + 1 where " + idColumn + " = :id")
+                .setParameter("id", id).executeUpdate();
+        org.springframework.test.util.ReflectionTestUtils.setField(content, "title", "Edited title");
+        em.flush();
+        em.clear();
+        var stored = em.find(content.getClass(), id);
+        assertThat(stored instanceof InfoArticle article ? article.getViewCount() : ((RecruitPost) stored).getViews()).isEqualTo(1);
+    }
+
     @Test
     void infoBookmarksPersistToggleAndNeverReuseUnownedLegacyCounters() throws Exception {
         var article = article();

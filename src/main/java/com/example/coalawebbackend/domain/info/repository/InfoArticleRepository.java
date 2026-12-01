@@ -8,6 +8,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface InfoArticleRepository extends JpaRepository<InfoArticle, Long> {
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update InfoArticle a set a.viewCount = a.viewCount + 1 where a.id = :id")
+    void increaseViewCount(@Param("id") Long id);
+
     java.util.List<InfoArticle> findByTitleIgnoreCaseAndPublicationYearIsNotNull(String title);
 
 

@@ -74,8 +74,8 @@ public class RecruitService {
     @Transactional
     public RecruitPostResponse getRecruit(String recruitId) {
         RecruitPost recruit = getRecruitEntity(recruitId);
-        recruit.increaseViews();
-        return toPostResponse(recruit);
+        recruitPostRepository.increaseViews(recruit.getId());
+        return toPostResponse(getRecruitEntity(recruitId));
     }
 
     @Transactional
@@ -88,7 +88,8 @@ public class RecruitService {
         Long viewerId = parseUserId(currentUserId);
         Long authorId = recruit.getAuthor() == null ? null : recruit.getAuthor().getId();
         if (viewCountService.shouldCount("recruit", recruitId, authorId, viewerId, request)) {
-            recruit.increaseViews();
+            recruitPostRepository.increaseViews(recruitId);
+            recruit = getRecruitEntity(recruitId);
         }
         return toPostResponse(recruit);
     }
