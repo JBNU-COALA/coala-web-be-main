@@ -38,7 +38,7 @@ public class NotificationStream {
 
     private void send(Connection connection, String event) {
         try {
-            if (tokens.isExpired(connection.token()) || blacklist.isBlacklisted(connection.token())) {
+            if (!tokens.isAccessToken(connection.token()) || blacklist.isBlacklisted(connection.token())) {
                 connections.remove(connection); connection.emitter().complete(); return;
             }
             // Only an invalidation signal, never private notification content.

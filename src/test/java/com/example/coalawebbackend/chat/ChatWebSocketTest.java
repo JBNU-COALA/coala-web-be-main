@@ -70,6 +70,14 @@ class ChatWebSocketTest {
         verifyNoInteractions(presence);
     }
 
+    @Test void refreshTokensCannotAuthenticateWebSockets() throws Exception {
+        var socket = socket();
+        String refresh = tokens.generateTokenInfo("1", Map.of("role", "ROLE_USER")).refreshToken();
+        authenticate(socket, refresh);
+        verify(socket).close(CloseStatus.POLICY_VIOLATION);
+        verifyNoInteractions(service, presence);
+    }
+
     @Test void allDevicesReceiveHintsButOtherUsersDoNotAndLogoutClosesExistingSockets() throws Exception {
         var first = socket();
         var second = socket();

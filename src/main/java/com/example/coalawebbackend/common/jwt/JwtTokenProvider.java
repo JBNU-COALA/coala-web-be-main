@@ -10,12 +10,17 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Date;
 import java.util.Map;
+import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
 public class JwtTokenProvider {
+
+    private static final String TOKEN_USE = "token_use";
+    private static final String ACCESS = "access";
+    private static final String REFRESH = "refresh";
 
     private final SecretKey secretKey;
     private final long accessTokenExpiration;
@@ -45,8 +50,8 @@ public class JwtTokenProvider {
      * Access Token / Refresh Token 동시 발급
      */
     public TokenInfo generateTokenInfo(String subject, Map<String, Object> claims) {
-        String accessToken = createToken(subject, claims, accessTokenExpiration);
-        String refreshToken = createToken(subject, claims, refreshTokenExpiration);
+        String accessToken = createToken(subject, claims, accessTokenExpiration, ACCESS);
+        String refreshToken = createToken(subject, claims, refreshTokenExpiration, REFRESH);
         return new TokenInfo(accessToken, refreshToken);
     }
 
@@ -54,6 +59,10 @@ public class JwtTokenProvider {
      * 단일 JWT 생성
      */
     public String createToken(String subject, Map<String, Object> claims, long expirationMillis) {
+        return createToken(subject, claims, expirationMillis, ACCESS);
+    }
+
+    private String createToken(String subject, Map<String, Object> claims, long expirationMillis, String tokenUse) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMillis);
 
@@ -66,8 +75,28 @@ public class JwtTokenProvider {
         if (claims != null) {
             claims.forEach(builder::claim);
         }
+        // The issuer chooses the purpose; caller-supplied claims cannot override it.
+        builder.claim(TOKEN_USE, tokenUse).setId(UUID.randomUUID().toString());
 
         return builder.signWith(secretKey).compact();
+    }
+
+    public boolean isAccessToken(String token) {
+        return hasTokenUse(token, ACCESS);
+    }
+
+    public boolean isRefreshToken(String token) {
+        return hasTokenUse(token, REFRESH);
+    }
+
+    private boolean hasTokenUse(String token, String expectedUse) {
+        try {
+            Claims claims = parseToken(token);
+            Date expiration = claims.getExpiration();
+            return expectedUse.equals(claims.get(TOKEN_USE)) && expiration != null && expiration.after(new Date());
+        } catch (JwtException | IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /**
