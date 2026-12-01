@@ -122,6 +122,25 @@ class FeedbackIntegrationTest {
         assertThat(notifications.findTop30ByUserOrderByCreatedAtDesc(owner)).hasSize(1);
     }
 
+    @Test void refreshAndLegacyTokensCannotSubscribeToNotificationStreams() throws Exception {
+        var pair = tokens.generateTokenInfo(owner.getId().toString(), Map.of("role", owner.getRole().authority()));
+        var key = (javax.crypto.SecretKey) org.springframework.test.util.ReflectionTestUtils.getField(tokens, "secretKey");
+        String legacy = io.jsonwebtoken.Jwts.builder().setSubject(owner.getId().toString())
+                .claim("role", owner.getRole().authority()).setExpiration(new java.util.Date(System.currentTimeMillis() + 60000))
+                .signWith(key).compact();
+        assertThat(tokens.parseToken(legacy).getSubject()).isEqualTo(owner.getId().toString());
+        for (String denied : List.of(pair.refreshToken(), legacy)) {
+            var result = mvc.perform(get("/api/notifications/stream").header("Authorization", "Bearer " + denied))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.request().asyncNotStarted())
+                    .andReturn();
+            streams.changed(owner.getId());
+            streams.heartbeat();
+            assertThat(result.getResponse().getContentAsString())
+                    .doesNotContain("event:ready", "event:changed", "event:heartbeat");
+        }
+    }
+
     @Test void streamRequiresAuthenticationAndStartsWithReady() throws Exception {
         mvc.perform(get("/api/notifications/stream")).andExpect(status().isUnauthorized());
         var result = mvc.perform(get("/api/notifications/stream").header("Authorization", bearer(owner)))

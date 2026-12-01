@@ -35,7 +35,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = resolveToken(request);
 
         if (token != null
-                && !jwtTokenProvider.isExpired(token)
+                && jwtTokenProvider.isAccessToken(token)
                 && !logoutTokenStore.isBlacklisted(token)) {
             String userId = jwtTokenProvider.getSubject(token);
             if ("true".equals(jwtTokenProvider.getClaimAsString(token, "consentRequired"))

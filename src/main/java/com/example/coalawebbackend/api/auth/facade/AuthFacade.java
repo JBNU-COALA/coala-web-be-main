@@ -65,14 +65,13 @@ public class AuthFacade {
 
     @Transactional
     public TokenResponse refresh(TokenRefreshRequest request) {
+        if (!jwtTokenProvider.isRefreshToken(request.refreshToken())) {
+            throw new AuthException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
         String subject;
         try {
             subject = jwtTokenProvider.getSubject(request.refreshToken());
         } catch (Exception e) {
-            throw new AuthException(ErrorCode.INVALID_REFRESH_TOKEN);
-        }
-
-        if (jwtTokenProvider.isExpired(request.refreshToken())) {
             throw new AuthException(ErrorCode.INVALID_REFRESH_TOKEN);
         }
 
@@ -99,6 +98,7 @@ public class AuthFacade {
 
     @Transactional
     public void logout(String accessToken) {
+        if (!jwtTokenProvider.isAccessToken(accessToken)) return;
         String userId;
         try {
             userId = jwtTokenProvider.getSubject(accessToken);

@@ -174,7 +174,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     }
 
     private boolean validToken(String token) {
-        return token != null && !token.isBlank() && !tokens.isExpired(token) && !logoutTokens.isBlacklisted(token)
+        return token != null && !token.isBlank() && tokens.isAccessToken(token) && !logoutTokens.isBlacklisted(token)
                 && (!"true".equals(tokens.getClaimAsString(token, "consentRequired"))
                     || consents.hasRequiredConsent(Long.valueOf(tokens.getSubject(token))));
     }
