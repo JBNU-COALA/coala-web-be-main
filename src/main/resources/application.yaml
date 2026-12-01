@@ -88,6 +88,9 @@ app:
     hermes:
       base-url: ${HERMES_BASE_URL:http://localhost:8642/v1}
       api-key: ${HERMES_API_SERVER_KEY:coala-hermes-internal}
+    research:
+      base-url: ${COALA_AGENT_BASE_URL:}
+      service-token: ${COALA_AGENT_SERVICE_TOKEN:}
     contests:
       latest-path: ${APP_AI_CONTESTS_LATEST_PATH:./data/contests/latest.md}
     discovery:

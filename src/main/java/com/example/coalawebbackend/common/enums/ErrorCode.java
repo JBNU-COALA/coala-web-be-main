@@ -59,6 +59,7 @@ public enum ErrorCode implements BaseCode {
     INVALID_ATTACHMENT(HttpStatus.BAD_REQUEST, "첨부파일 요청이 올바르지 않습니다."),
     FILE_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "파일 업로드에 실패했습니다."),
     AI_SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "AI 서비스에 일시적으로 연결할 수 없습니다."),
+    AI_RESEARCH_CONFLICT(HttpStatus.CONFLICT, "같은 연구 요청 키로 다른 질문을 제출할 수 없습니다."),
     CONTEST_DIGEST_NOT_FOUND(HttpStatus.NOT_FOUND, "아직 생성된 공모전 요약이 없습니다."),
     REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "신고 내역을 찾을 수 없습니다."),
     DUPLICATE_REPORT(HttpStatus.CONFLICT, "이미 신고한 대상입니다.");

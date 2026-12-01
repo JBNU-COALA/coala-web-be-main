@@ -18,6 +18,11 @@ public class RateLimitService {
 
     public void check(HttpServletRequest request, String action, int maxRequests, Duration window) {
         String key = action + ":" + clientKey(request);
+        check(key, maxRequests, window);
+    }
+
+    // Authenticated operations can use a server-derived user key independent of forwarded IP headers.
+    public void check(String key, int maxRequests, Duration window) {
         Instant now = Instant.now();
         Instant cutoff = now.minus(window);
         Deque<Instant> bucket = buckets.computeIfAbsent(key, ignored -> new ArrayDeque<>());
