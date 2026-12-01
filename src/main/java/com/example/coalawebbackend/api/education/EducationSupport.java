@@ -11,7 +11,26 @@ final class EducationSupport {
     static void require(boolean condition) { if (!condition) throw new CustomException(ErrorCode.VALIDATION_FAILED); }
 
     static boolean safeFileName(String name) {
-        return !name.startsWith("/") && !name.matches(".*[\\\\?#%\\x00].*") && Arrays.stream(name.split("/", -1)).noneMatch(part -> part.isEmpty() || part.equals("..") || part.equals("."));
+        if (name == null || name.isEmpty()) return false;
+        int segmentStart = 0;
+        for (int i = 0; i <= name.length(); i++) {
+            if (i == name.length() || name.charAt(i) == '/') {
+                int length = i - segmentStart;
+                if (length == 0 || (length == 1 && name.charAt(segmentStart) == '.')
+                        || (length == 2 && name.charAt(segmentStart) == '.' && name.charAt(segmentStart + 1) == '.')) {
+                    return false;
+                }
+                segmentStart = i + 1;
+            } else {
+                char value = name.charAt(i);
+                // A single pass also rejects line terminators that a regex dot would skip.
+                if (value == '\\' || value == '?' || value == '#' || value == '%'
+                        || Character.isISOControl(value) || value == '\u2028' || value == '\u2029') {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     static String answerDigest(String value) {
