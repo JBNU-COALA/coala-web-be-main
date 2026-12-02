@@ -55,7 +55,7 @@ class PostgresUpgradeRegressionTest {
                         """);
                 }
                 var after = Flyway.configure().dataSource(url, user, password).load();
-                assertThat(after.migrate().migrationsExecuted).isEqualTo(9);
+                assertThat(after.migrate().migrationsExecuted).isEqualTo(11);
                 after.validate();
                 assertThat(after.migrate().migrationsExecuted).isZero();
                 // Validate every current ORM mapping against the upgraded real PostgreSQL schema.
@@ -96,7 +96,16 @@ class PostgresUpgradeRegressionTest {
                     assertThatThrownBy(() -> sql.execute("insert into education_runtime_leases values (9000001,'duplicate',CURRENT_TIMESTAMP)"))
                             .isInstanceOf(SQLException.class);
                     try (var rows = sql.executeQuery("select count(*) from judge_problems where published")) {
-                        rows.next(); assertThat(rows.getInt(1)).isEqualTo(1021);
+                        rows.next(); assertThat(rows.getInt(1)).isEqualTo(1081);
+                    }
+                    try (var rows = sql.executeQuery("select id, learning_order from judge_problems where id in ('coala-foundation-add', 'upgrade-regression') order by learning_order")) {
+                        assertThat(rows.next()).isTrue();
+                        assertThat(rows.getString("id")).isEqualTo("coala-foundation-add");
+                        assertThat(rows.getInt("learning_order")).isEqualTo(1);
+                        assertThat(rows.next()).isTrue();
+                        assertThat(rows.getString("id")).isEqualTo("upgrade-regression");
+                        assertThat(rows.getInt("learning_order")).isEqualTo(1000);
+                        assertThat(rows.next()).isFalse();
                     }
                     try (var rows = sql.executeQuery("select verdict,stage,total_cases,source,execution_mode,stdin_base64,stdout_base64 from judge_submissions where id='upgrade-queued'")) {
                         assertThat(rows.next()).isTrue();
