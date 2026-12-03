@@ -27,16 +27,19 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping({"/api/attachments", "/media/attachments"})
 public class AttachmentController {
 
+    public enum UploadPurpose { PUBLIC, CHAT }
     private final AttachmentService attachmentService;
     private final UserService userService;
 
     @PostMapping("/images")
     public ResponseEntity<AttachmentUploadResponse> uploadImage(
             @AuthenticationPrincipal String userId,
-            @RequestParam("file") MultipartFile file
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(defaultValue = "PUBLIC") UploadPurpose purpose
     ) {
         User user = userService.findById(userId);
-        return ResponseEntity.status(HttpStatus.CREATED).body(attachmentService.uploadImage(user, file));
+        return ResponseEntity.status(HttpStatus.CREATED).body(purpose == UploadPurpose.CHAT
+                ? attachmentService.uploadChatImage(user, file) : attachmentService.uploadImage(user, file));
     }
 
     @PostMapping("/files")

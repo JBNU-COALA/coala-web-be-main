@@ -17,10 +17,15 @@ public class RoutedFileStorage implements FileStorage {
     private final LocalFileStorage local;
     private final CollectedObjectStorage collected;
     @Override public StoredFile store(MultipartFile file, FileCategory category) { return local.store(file, category); }
+    @Override public StoredFile storeChatImage(MultipartFile file) {
+        local.validate(file, FileCategory.IMAGE);
+        return collected.storeChatImage(file, local.sanitizeOriginalName(file.getOriginalFilename()));
+    }
     @Override public Resource load(String path) { return path.startsWith("s3:") ? collected.load(path) : local.load(path); }
     @Override public boolean exists(String path) { return path.startsWith("s3:") ? collected.exists(path) : local.exists(path); }
     @Override public void delete(String path) {
         // Several articles can reference the same immutable S3 object. Attachment cleanup must not delete it.
-        if (!path.startsWith("s3:")) { local.delete(path); }
+        if (path.startsWith("s3:chat/")) collected.deleteChatImage(path);
+        else if (!path.startsWith("s3:")) { local.delete(path); }
     }
 }

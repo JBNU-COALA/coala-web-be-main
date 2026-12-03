@@ -117,6 +117,22 @@ class ChatWebSocketTest {
         assertThat(frame.getValue().getPayload().toString()).contains("sent", requestId.toString(), "\"sequence\":3");
     }
 
+    @Test void imageSendAcceptsIdsAndRejectsMalformedIdsBeforeCallingService() throws Exception {
+        var socket = socket(); authenticate(socket, token);
+        String room = UUID.randomUUID().toString(); UUID requestId = UUID.randomUUID();
+        when(service.send(eq(1L), eq(room), any())).thenReturn(new ChatDtos.Message(
+                7L, room, 3, 1L, requestId.toString(), "", java.time.Instant.now()));
+        String command = "{\"type\":\"send\",\"roomId\":\"" + room + "\",\"clientMessageId\":\"" + requestId + "\",\"attachmentIds\":[11,12]}";
+        handler.handleMessage(socket, new TextMessage(command));
+        verify(service).send(1L, room, new ChatDtos.SendRequest(requestId, "", List.of(11L, 12L)));
+        clearInvocations(service, socket);
+        handler.handleMessage(socket, new TextMessage(command.replace("[11,12]", "[\"11\"]")));
+        verify(service, never()).send(anyLong(), anyString(), any());
+        var frame = ArgumentCaptor.forClass(WebSocketMessage.class);
+        verify(socket).sendMessage(frame.capture());
+        assertThat(frame.getValue().getPayload().toString()).contains("INVALID_COMMAND");
+    }
+
     @Test void redisFailureClosesSocketRatherThanBypassingLogoutCheck() throws Exception {
         var socket = socket();
         authenticate(socket, token);

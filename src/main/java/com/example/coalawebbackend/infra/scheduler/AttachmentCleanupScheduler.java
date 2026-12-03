@@ -32,7 +32,7 @@ public class AttachmentCleanupScheduler {
             if (markOrphaned && attachmentService.isReferencedByPublishedContent(attachment)) {
                 continue;
             }
-            attachmentService.deletePhysicalFile(attachment);
+            if (!attachmentService.deletePhysicalFile(attachment)) continue;
             attachment.markPurged();
             if (markOrphaned) {
                 attachment.markOrphaned();

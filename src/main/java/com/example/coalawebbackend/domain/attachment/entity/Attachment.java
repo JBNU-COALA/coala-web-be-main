@@ -47,6 +47,15 @@ public class Attachment extends BaseEntity {
     @Column(name = "study_record_id", length = 36)
     private String studyRecordId;
 
+    @Column(name = "chat_room_id", length = 36)
+    private String chatRoomId;
+
+    public void reserveForChat() { this.targetType = AttachmentTargetType.CHAT_IMAGE; }
+    public void activateForChat(String roomId, Long messageId, int order) {
+        activate(AttachmentTargetType.CHAT_IMAGE, messageId, order, messageId == null);
+        this.chatRoomId = roomId;
+    }
+
     @Enumerated(EnumType.STRING)
     @Column(name = "file_category", nullable = false, length = 30)
     private FileCategory fileCategory;

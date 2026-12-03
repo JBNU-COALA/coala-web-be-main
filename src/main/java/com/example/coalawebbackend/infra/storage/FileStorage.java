@@ -8,6 +8,8 @@ public interface FileStorage {
 
     StoredFile store(MultipartFile file, FileCategory category);
 
+    default StoredFile storeChatImage(MultipartFile file) { return store(file, FileCategory.IMAGE); }
+
     Resource load(String storagePath);
 
     void delete(String storagePath);

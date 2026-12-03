@@ -90,7 +90,7 @@ public class LocalFileStorage implements FileStorage {
         return Files.isRegularFile(resolve(storagePath));
     }
 
-    private void validate(MultipartFile file, FileCategory category) {
+    void validate(MultipartFile file, FileCategory category) {
         if (file == null || file.isEmpty() || file.getSize() <= 0) {
             throw new CustomException(ErrorCode.INVALID_ATTACHMENT);
         }
@@ -123,7 +123,7 @@ public class LocalFileStorage implements FileStorage {
         return resolved;
     }
 
-    private String sanitizeOriginalName(String originalName) {
+    String sanitizeOriginalName(String originalName) {
         String cleaned = StringUtils.cleanPath(originalName == null ? "file" : originalName);
         cleaned = cleaned.replace("\\", "/");
         int slashIndex = cleaned.lastIndexOf('/');

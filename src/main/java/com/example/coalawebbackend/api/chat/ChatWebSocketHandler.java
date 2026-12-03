@@ -93,7 +93,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             } else if ("send".equals(type)) {
                 String roomId = body.path("roomId").asText();
                 var request = new ChatDtos.SendRequest(UUID.fromString(body.path("clientMessageId").asText()),
-                        body.path("content").asText());
+                        body.path("content").asText(), imageIds(body.path("attachmentIds")));
                 var saved = service.send(connection.userId, roomId, request);
                 stopTyping(connection, roomId);
                 send(connection, Map.of("type", "sent", "roomId", roomId,
@@ -114,6 +114,18 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             log.warn("Chat socket operation failed ({})", e.getClass().getSimpleName());
             close(connection, CloseStatus.SERVER_ERROR);
         }
+    }
+
+    private List<Long> imageIds(JsonNode node) {
+        if (node.isMissingNode() || node.isNull()) return List.of();
+        if (!node.isArray() || node.size() > 5) throw new IllegalArgumentException("Invalid attachmentIds");
+        var result = new java.util.ArrayList<Long>();
+        for (JsonNode id : node) {
+            if (!id.isIntegralNumber() || !id.canConvertToLong() || id.longValue() <= 0)
+                throw new IllegalArgumentException("Invalid attachment ID");
+            result.add(id.longValue());
+        }
+        return result;
     }
 
     public void roomChanged(String roomId, List<Long> memberIds) {

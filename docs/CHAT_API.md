@@ -181,3 +181,8 @@ H2 격리 DB 테스트로 권한·이력·중복 방지·동시성·마이그레
 설계 참고: 사용자가 제공한 [채팅 시스템 설계 글](https://velog.io/@hjinshin/대규모-시스템-설계-기초1-12.-채팅-시스템-설계-x2rrdmb1),
 [Spring Data Redis Pub/Sub](https://docs.spring.io/spring-data/redis/reference/4.0/redis/pubsub.html).
 글의 5천만 DAU, 10만 자 메시지, 외부 푸시, NoSQL/서비스 탐색 인프라는 현재 구현의 규모·기능 보장이 아니다.
+
+## 그룹 이미지 / 메시지 이미지
+
+그룹 Room의 `image`, 메시지의 `attachments`, 업로드의 `purpose=CHAT`을 지원한다.
+요청·응답 예시와 다운로드 권한은 [CHAT_IMAGES_API.md](CHAT_IMAGES_API.md)를 참고한다.

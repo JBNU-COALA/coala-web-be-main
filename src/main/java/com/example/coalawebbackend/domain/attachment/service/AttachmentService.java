@@ -35,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
+@lombok.extern.slf4j.Slf4j
 @RequiredArgsConstructor
 public class AttachmentService {
 
@@ -45,9 +46,15 @@ public class AttachmentService {
     private final MemberServiceRepository memberServiceRepository;
     private final UserRepository userRepository;
     private final FileStorage fileStorage;
+    private final com.example.coalawebbackend.infra.storage.ChatImageValidator chatImageValidator;
+    private final jakarta.persistence.EntityManager entityManager;
     private final StudyRecordRepository studyRecords;
     private final SiteBannerRepository siteBanners;
     private final SiteFeedbackRepository feedback;
+    private final com.example.coalawebbackend.api.chat.ChatMemberRepository chatMembers;
+    private final com.example.coalawebbackend.api.chat.ChatMessageRepository chatMessages;
+    private final com.example.coalawebbackend.api.chat.ChatRoomRepository chatRooms;
+    private final com.example.coalawebbackend.domain.moderation.service.SanctionPolicyService sanctions;
 
     @Transactional
     public AttachmentUploadResponse uploadImage(User uploader, MultipartFile file) {
@@ -67,7 +74,9 @@ public class AttachmentService {
     @Transactional(readOnly = true)
     public AttachmentDownloadResponse getDownload(Long attachmentId, User actor) {
         Attachment attachment = getAttachment(attachmentId);
-        if (attachment.getTargetType() == AttachmentTargetType.SITE_FEEDBACK) {
+        if (attachment.getTargetType() == AttachmentTargetType.CHAT_IMAGE) {
+            validateChatDownload(attachment, actor);
+        } else if (attachment.getTargetType() == AttachmentTargetType.SITE_FEEDBACK) {
             if (actor == null || !actor.isVerified()) throw new CustomException(ErrorCode.ACCESS_DENIED);
             if (attachment.isTemp()) {
                 if (!attachment.isUploadedBy(actor)) throw new CustomException(ErrorCode.ACCESS_DENIED);
@@ -93,6 +102,63 @@ public class AttachmentService {
                 attachment.getContentType(),
                 attachment.getFileSize()
         );
+    }
+
+    private void validateChatDownload(Attachment file, User actor) {
+        if (actor == null || !actor.isVerified()) throw new CustomException(ErrorCode.ACCESS_DENIED);
+        if (file.isTemp()) {
+            if (!file.isUploadedBy(actor)) throw new CustomException(ErrorCode.ACCESS_DENIED);
+            return;
+        }
+        if (!file.isActive() || file.getChatRoomId() == null) throw new CustomException(ErrorCode.ATTACHMENT_NOT_FOUND);
+        var member = chatMembers.findByRoomIdAndUserId(file.getChatRoomId(), actor.getId())
+                .orElseThrow(() -> new CustomException(ErrorCode.ACCESS_DENIED));
+        if (file.getTargetId() != null) {
+            var message = chatMessages.findById(file.getTargetId()).orElseThrow(() -> new CustomException(ErrorCode.ATTACHMENT_NOT_FOUND));
+            if (!message.getRoomId().equals(file.getChatRoomId()) || message.getSequence() <= member.getJoinedSequence())
+                throw new CustomException(ErrorCode.ACCESS_DENIED);
+        } else {
+            var room = chatRooms.findById(file.getChatRoomId()).orElseThrow(() -> new CustomException(ErrorCode.ATTACHMENT_NOT_FOUND));
+            if (room.getImage() == null || !room.getImage().getId().equals(file.getId()))
+                throw new CustomException(ErrorCode.ATTACHMENT_NOT_FOUND);
+        }
+    }
+
+    @Transactional
+    public AttachmentUploadResponse uploadChatImage(User actor, MultipartFile file) {
+        if (actor == null || !actor.isVerified()) throw new CustomException(ErrorCode.ACCESS_DENIED);
+        sanctions.assertCanWriteComment(actor);
+        chatImageValidator.validate(file);
+        var stored = fileStorage.storeChatImage(file);
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override public void afterCompletion(int status) {
+                        if (status != STATUS_COMMITTED) {
+                            try { fileStorage.delete(stored.storagePath()); }
+                            catch (RuntimeException error) { log.warn("Cannot clean up rolled-back chat image upload"); }
+                        }
+                    }
+                });
+        var attachment = saveUpload(actor, stored, FileCategory.IMAGE);
+        attachment.reserveForChat();
+        return AttachmentUploadResponse.from(attachment);
+    }
+
+    /** Caller holds the room lock. Sorted attachment locks prevent cross-room concurrent reuse. */
+    @Transactional
+    public List<Attachment> bindChatImages(User actor, String roomId, Long messageId, List<Long> ids) {
+        if (ids == null || ids.isEmpty()) return List.of();
+        if (ids.size() > 5 || ids.stream().anyMatch(id -> id == null || id <= 0)
+                || new LinkedHashSet<>(ids).size() != ids.size()) throw new CustomException(ErrorCode.INVALID_ATTACHMENT);
+        Map<Long, Attachment> files = new java.util.HashMap<>();
+        for (Long id : ids.stream().sorted().toList()) {
+            var file = attachmentRepository.findForUpdate(id).orElseThrow(() -> new CustomException(ErrorCode.INVALID_ATTACHMENT));
+            if (!file.isTemp() || !file.isUploadedBy(actor) || file.getTargetType() != AttachmentTargetType.CHAT_IMAGE
+                    || file.getFileCategory() != FileCategory.IMAGE) throw new CustomException(ErrorCode.INVALID_ATTACHMENT);
+            files.put(id, file);
+        }
+        for (int i = 0; i < ids.size(); i++) files.get(ids.get(i)).activateForChat(roomId, messageId, i);
+        return ids.stream().map(files::get).toList();
     }
 
     @Transactional
@@ -269,11 +335,17 @@ public class AttachmentService {
     }
 
     @Transactional
-    public void deletePhysicalFile(Attachment attachment) {
+    public boolean deletePhysicalFile(Attachment attachment) {
+        var expected = attachment.getStatus();
+        var locked = attachmentRepository.findForUpdate(attachment.getId()).orElse(null);
+        if (locked == null) return false;
+        entityManager.refresh(locked);
+        if (locked.getStatus() != expected || locked.isActive()) return false;
         // An archive projection can share a paper's physical object.
-        if (!attachmentRepository.existsByStoragePathAndStatus(attachment.getStoragePath(), AttachmentStatus.ACTIVE)) {
-            fileStorage.delete(attachment.getStoragePath());
+        if (!attachmentRepository.existsByStoragePathAndStatus(locked.getStoragePath(), AttachmentStatus.ACTIVE)) {
+            fileStorage.delete(locked.getStoragePath());
         }
+        return true;
     }
 
     public List<Attachment> findCleanupTargets(AttachmentStatus status, java.time.LocalDateTime before) {
@@ -304,6 +376,10 @@ public class AttachmentService {
 
     private AttachmentUploadResponse upload(User uploader, MultipartFile file, FileCategory category) {
         StoredFile storedFile = fileStorage.store(file, category);
+        return AttachmentUploadResponse.from(saveUpload(uploader, storedFile, category));
+    }
+
+    private Attachment saveUpload(User uploader, StoredFile storedFile, FileCategory category) {
         Attachment attachment = Attachment.builder()
                 .uploader(uploader)
                 .fileCategory(category)
@@ -316,7 +392,7 @@ public class AttachmentService {
                 .checksum(storedFile.checksum())
                 .status(AttachmentStatus.TEMP)
                 .build();
-        return AttachmentUploadResponse.from(attachmentRepository.save(attachment));
+        return attachmentRepository.save(attachment);
     }
 
     private Attachment getAttachment(Long attachmentId) {

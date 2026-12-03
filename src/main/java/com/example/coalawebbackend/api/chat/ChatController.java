@@ -38,6 +38,12 @@ public class ChatController {
         return service.get(Long.valueOf(actor), roomId);
     }
 
+    @PutMapping("/rooms/{roomId}/image")
+    public ChatDtos.Room image(@AuthenticationPrincipal String actor, @PathVariable String roomId,
+                              @Valid @RequestBody ChatDtos.RoomImageRequest request) {
+        return service.changeImage(Long.valueOf(actor), roomId, request.imageAttachmentId());
+    }
+
     @PostMapping("/rooms/{roomId}/members")
     public ChatDtos.Room invite(@AuthenticationPrincipal String actor, @PathVariable String roomId,
                                 @Valid @RequestBody ChatDtos.InviteRequest request) {

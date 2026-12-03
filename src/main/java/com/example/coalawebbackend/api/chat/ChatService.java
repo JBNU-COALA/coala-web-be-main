@@ -28,6 +28,7 @@ public class ChatService {
     private final UserRepository users;
     private final SanctionPolicyService sanctions;
     private final ApplicationEventPublisher events;
+    private final com.example.coalawebbackend.domain.attachment.service.AttachmentService attachments;
 
     public User requireUser(Long userId) {
         if (userId == null) throw new CustomException(ErrorCode.INVALID_CREDENTIALS);
@@ -64,6 +65,8 @@ public class ChatService {
         ids.forEach(this::requireUser);
         ChatRoom room = rooms.save(new ChatRoom(ChatRoom.Kind.GROUP, request.name().strip(), null, actor));
         ids.forEach(id -> members.save(new ChatMember(room.getId(), id, 0)));
+        if (request.imageAttachmentId() != null) room.changeImage(attachments.bindChatImages(requireUser(actor), room.getId(), null,
+                List.of(request.imageAttachmentId())).getFirst());
         events.publishEvent(new ChatChanged(room.getId()));
         return describe(room, actor);
     }
@@ -79,6 +82,23 @@ public class ChatService {
         requireUser(actor);
         membership(roomId, actor);
         return describe(room(roomId), actor);
+    }
+
+    @Transactional
+    public ChatDtos.Room changeImage(Long actor, String roomId, Long imageId) {
+        User user = requireUser(actor);
+        sanctions.assertCanWriteComment(user);
+        ChatRoom room = lockedRoom(roomId);
+        membership(roomId, actor);
+        if (room.getKind() != ChatRoom.Kind.GROUP || !room.getOwnerId().equals(actor))
+            throw new CustomException(ErrorCode.ACCESS_DENIED);
+        var previous = room.getImage();
+        if (previous != null && previous.getId().equals(imageId)) return describe(room, actor);
+        var next = imageId == null ? null : attachments.bindChatImages(user, roomId, null, List.of(imageId)).getFirst();
+        room.changeImage(next);
+        if (previous != null) previous.markDeleted(user);
+        events.publishEvent(new ChatChanged(roomId));
+        return describe(room, actor);
     }
 
     @Transactional
@@ -115,20 +135,26 @@ public class ChatService {
     @Transactional
     public ChatDtos.Message send(Long actor, String roomId, ChatDtos.SendRequest request) {
         sanctions.assertCanWriteComment(requireUser(actor));
-        if (request.clientMessageId() == null || request.content() == null || request.content().isBlank()
-                || request.content().length() > 4000) invalid();
+        String content = request.content() == null ? "" : request.content();
+        List<Long> imageIds = request.attachmentIds() == null ? List.of() : request.attachmentIds();
+        if (request.clientMessageId() == null || content.length() > 4000 || content.isBlank() && imageIds.isEmpty()
+                || imageIds.size() > 5 || imageIds.stream().anyMatch(id -> id == null || id <= 0)
+                || new LinkedHashSet<>(imageIds).size() != imageIds.size()) invalid();
         ChatRoom room = lockedRoom(roomId);
         ChatMember member = membership(roomId, actor);
         String clientId = request.clientMessageId().toString();
         var prior = messages.findByRoomIdAndSenderIdAndClientMessageId(roomId, actor, clientId);
         if (prior.isPresent()) {
             ChatMessage message = prior.get();
-            if (!message.getContent().equals(request.content()) || message.getSequence() <= member.getJoinedSequence()) {
+            if (!message.getContent().equals(content)
+                    || !message.getAttachments().stream().map(com.example.coalawebbackend.domain.attachment.entity.Attachment::getId).toList().equals(imageIds)
+                    || message.getSequence() <= member.getJoinedSequence()) {
                 throw new CustomException(ErrorCode.CHAT_CONFLICT);
             }
             return ChatDtos.Message.from(message);
         }
-        ChatMessage message = messages.save(new ChatMessage(roomId, room.nextSequence(), actor, clientId, request.content()));
+        ChatMessage message = messages.save(new ChatMessage(roomId, room.nextSequence(), actor, clientId, content));
+        message.attach(attachments.bindChatImages(requireUser(actor), roomId, message.getId(), imageIds));
         events.publishEvent(new ChatChanged(roomId));
         return ChatDtos.Message.from(message);
     }
@@ -183,7 +209,8 @@ public class ChatService {
         return new ChatDtos.Room(room.getId(), room.getKind(), room.getName(), room.getOwnerId(), roster,
                 room.getLastSequence(), self.getLastReadSequence(),
                 messages.countByRoomIdAndSequenceGreaterThanAndSenderIdNot(room.getId(), self.getLastReadSequence(), actor),
-                last.map(ChatDtos.Message::from).orElse(null));
+                last.map(ChatDtos.Message::from).orElse(null), room.getImage() == null ? null
+                        : com.example.coalawebbackend.api.attachment.dto.AttachmentUploadResponse.from(room.getImage()));
     }
 
     private ChatMember membership(String roomId, Long actor) {

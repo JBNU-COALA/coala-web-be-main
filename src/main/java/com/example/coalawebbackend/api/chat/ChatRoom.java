@@ -44,5 +44,13 @@ public class ChatRoom {
         return ++lastSequence;
     }
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "image_attachment_id")
+    private com.example.coalawebbackend.domain.attachment.entity.Attachment image;
+
+    public void changeImage(com.example.coalawebbackend.domain.attachment.entity.Attachment image) {
+        this.image = image; this.updatedAt = Instant.now();
+    }
+
     public void transferOwnership(Long ownerId) { this.ownerId = ownerId; }
 }

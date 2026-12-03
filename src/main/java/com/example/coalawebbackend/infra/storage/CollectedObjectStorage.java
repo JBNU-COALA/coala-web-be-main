@@ -31,10 +31,38 @@ public class CollectedObjectStorage {
     }
 
     private String key(String path) {
-        if (path == null || !path.matches("s3:objects/[a-f0-9]{2}/[a-f0-9]{64}\\.(jpg|png|webp|pdf)")) {
+        if (path == null || (!path.matches("s3:objects/[a-f0-9]{2}/[a-f0-9]{64}\\.(jpg|png|webp|pdf)")
+                && !path.matches("s3:chat/[a-f0-9-]{36}\\.(jpg|png|webp|gif)"))) {
             throw new CustomException(ErrorCode.INVALID_ATTACHMENT);
         }
         return path.substring(3);
+    }
+
+    public StoredFile storeChatImage(org.springframework.web.multipart.MultipartFile file, String originalName) {
+        String type = file.getContentType() == null ? "" : file.getContentType().toLowerCase(java.util.Locale.ROOT);
+        String extension = switch (type) {
+            case "image/jpeg" -> "jpg"; case "image/png" -> "png";
+            case "image/webp" -> "webp"; case "image/gif" -> "gif";
+            default -> throw new CustomException(ErrorCode.INVALID_ATTACHMENT);
+        };
+        String name = java.util.UUID.randomUUID() + "." + extension;
+        String objectKey = "chat/" + name;
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            try (var input = new java.security.DigestInputStream(file.getInputStream(), digest)) {
+                client.putObject(io.minio.PutObjectArgs.builder().bucket(bucket).object(objectKey)
+                        .contentType(type).stream(input, file.getSize(), -1).build());
+            }
+            return new StoredFile(originalName, name, "s3:" + objectKey, type, file.getSize(), extension,
+                    java.util.HexFormat.of().formatHex(digest.digest()));
+        } catch (Exception error) { throw new CustomException(ErrorCode.FILE_UPLOAD_FAILED); }
+    }
+
+    public void deleteChatImage(String path) {
+        String objectKey = key(path);
+        if (!objectKey.startsWith("chat/")) throw new CustomException(ErrorCode.INVALID_ATTACHMENT);
+        try { client.removeObject(io.minio.RemoveObjectArgs.builder().bucket(bucket).object(objectKey).build()); }
+        catch (Exception error) { throw new IllegalStateException("Cannot delete chat image", error); }
     }
 
     public boolean exists(String path) {

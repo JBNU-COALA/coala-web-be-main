@@ -29,6 +29,15 @@ public class ChatMessage {
     @Column(nullable = false)
     private Instant sentAt;
 
+    @OneToMany
+    @org.hibernate.annotations.BatchSize(size = 100)
+    @JoinTable(name = "chat_message_attachments", joinColumns = @JoinColumn(name = "message_id"),
+            inverseJoinColumns = @JoinColumn(name = "attachment_id", unique = true))
+    @OrderColumn(name = "display_order")
+    private java.util.List<com.example.coalawebbackend.domain.attachment.entity.Attachment> attachments = new java.util.ArrayList<>();
+
+    public void attach(java.util.List<com.example.coalawebbackend.domain.attachment.entity.Attachment> files) { attachments.addAll(files); }
+
     public ChatMessage(String roomId, long sequence, Long senderId, String clientMessageId, String content) {
         this.roomId = roomId;
         this.sequence = sequence;
