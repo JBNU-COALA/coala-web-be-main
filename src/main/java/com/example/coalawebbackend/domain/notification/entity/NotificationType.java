@@ -6,5 +6,6 @@ public enum NotificationType {
     LIKE,
     INTERESTED_INFO,
     FEEDBACK,
-    RECRUIT
+    RECRUIT,
+    CLUB_ROOM
 }

@@ -61,6 +61,17 @@ public enum ErrorCode implements BaseCode {
     AI_SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "AI 서비스에 일시적으로 연결할 수 없습니다."),
     AI_RESEARCH_CONFLICT(HttpStatus.CONFLICT, "같은 연구 요청 키로 다른 질문을 제출할 수 없습니다."),
     CONTEST_DIGEST_NOT_FOUND(HttpStatus.NOT_FOUND, "아직 생성된 공모전 요약이 없습니다."),
+    CLUB_ROOM_NOT_FOUND(HttpStatus.NOT_FOUND, "동아리실을 찾을 수 없습니다."),
+    CLUB_ROOM_RESERVATION_NOT_FOUND(HttpStatus.NOT_FOUND, "예약을 찾을 수 없습니다."),
+    CLUB_ROOM_TIME_CONFLICT(HttpStatus.CONFLICT, "이미 예약되었거나 이용이 제한된 시간입니다."),
+    CLUB_ROOM_BLOCK_CONFLICT(HttpStatus.CONFLICT, "해당 시간에 확정된 예약이 있습니다. 예약 취소를 함께 선택해 주세요."),
+    CLUB_ROOM_INVALID_TIME(HttpStatus.BAD_REQUEST, "예약 시간은 운영 시간 안에서 30분 단위로, 종료 시간이 시작 시간보다 늦어야 합니다."),
+    CLUB_ROOM_PAST_TIME(HttpStatus.BAD_REQUEST, "이미 지난 시간은 예약할 수 없습니다."),
+    CLUB_ROOM_OUTSIDE_BOOKING_WINDOW(HttpStatus.BAD_REQUEST, "아직 예약할 수 없는 날짜입니다."),
+    CLUB_ROOM_DURATION_EXCEEDED(HttpStatus.BAD_REQUEST, "최대 이용 시간을 초과했습니다."),
+    CLUB_ROOM_CAPACITY_EXCEEDED(HttpStatus.BAD_REQUEST, "동아리실 정원을 초과했습니다."),
+    CLUB_ROOM_RESERVATION_LIMIT(HttpStatus.CONFLICT, "동시에 보유할 수 있는 예약 수를 초과했습니다."),
+    CLUB_ROOM_CANCEL_CLOSED(HttpStatus.CONFLICT, "취소할 수 없는 예약입니다. 취소 마감 시간이 지났거나 이미 취소되었습니다."),
     REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "신고 내역을 찾을 수 없습니다."),
     DUPLICATE_REPORT(HttpStatus.CONFLICT, "이미 신고한 대상입니다.");
 
