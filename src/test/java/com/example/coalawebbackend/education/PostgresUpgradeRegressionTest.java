@@ -55,7 +55,10 @@ class PostgresUpgradeRegressionTest {
                         """);
                 }
                 var after = Flyway.configure().dataSource(url, user, password).load();
-                assertThat(after.migrate().migrationsExecuted).isEqualTo(11);
+                int pendingMigrations = after.info().pending().length;
+                assertThat(pendingMigrations).isPositive();
+                assertThat(after.migrate().migrationsExecuted).isEqualTo(pendingMigrations);
+                assertThat(after.info().pending()).isEmpty();
                 after.validate();
                 assertThat(after.migrate().migrationsExecuted).isZero();
                 // Validate every current ORM mapping against the upgraded real PostgreSQL schema.

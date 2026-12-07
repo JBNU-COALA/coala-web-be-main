@@ -45,6 +45,8 @@ class InfoArticleListQueryTest {
     @MockitoBean MarkdownArchiveService archive;
     @MockitoBean ViewCountService views;
     @MockitoBean FileStorage storage;
+    @MockitoBean com.example.coalawebbackend.infra.storage.ChatImageValidator chatImageValidator;
+    @MockitoBean com.example.coalawebbackend.domain.moderation.service.SanctionPolicyService sanctions;
     @MockitoBean com.example.coalawebbackend.domain.user.service.UserService users;
     @Autowired com.example.coalawebbackend.api.admin.controller.AdminPostController adminPosts;
     @Autowired com.example.coalawebbackend.infra.scheduler.AttachmentCleanupScheduler cleanup;

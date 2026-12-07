@@ -74,6 +74,11 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // Bound retained Spring contexts and recycle workers during the full CI suite.
+    maxHeapSize = '1g'
+    maxParallelForks = 1
+    forkEvery = 20
+    systemProperty 'spring.test.context.cache.maxSize', '4'
     if (project.hasProperty('fullRegression')) {
         outputs.upToDateWhen { false }
         doFirst {
