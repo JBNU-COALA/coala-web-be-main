@@ -1,4 +1,4 @@
-"""Apply the narrowly scoped JPU relay compatibility fix to the pinned Hermes image."""
+"""Apply COALA's JPU relay classification and cron recovery policy to pinned Hermes."""
 from pathlib import Path
 import sys
 
@@ -26,6 +26,89 @@ def patch(source):
     return source[:start] + block.replace(MARKER, MARKER + PATCH, 1) + source[end:]
 
 
+def replace_once(source, before, after):
+    if source.count(before) != 1:
+        raise ValueError('Pinned Hermes retry code changed; review compatibility patch')
+    return source.replace(before, after, 1)
+
+
+CRON_OUTAGE_HELPER = '''
+
+def _coala_cron_relay_outage(agent, base_url, error):
+    if getattr(agent, "platform", "") != "cron" or str(base_url).rstrip("/") != "https://share.jedutools.io/v1/llm":
+        return None
+    status = getattr(error, "status_code", None)
+    if status == 503:
+        return "service_unavailable"
+    body = getattr(error, "body", None)
+    relay_error = body.get("error", body) if isinstance(body, dict) else None
+    if (status == 400 and isinstance(relay_error, dict)
+            and relay_error.get("type") == "server_error"
+            and relay_error.get("code") == "invalid_upstream_error"):
+        return "server_error/invalid_upstream_error"
+    return None
+'''
+
+
+def patch_recovery(source):
+    if CRON_OUTAGE_HELPER in source:
+        return source
+    logger = 'logger = logging.getLogger("agent.conversation_loop")\n'
+    source = replace_once(source, logger, logger + CRON_OUTAGE_HELPER)
+    source = replace_once(
+        source,
+        '    wait_time = _retry_after if _retry_after is not None else jittered_backoff(retry_count, base_delay=2.0, max_delay=60.0)\n',
+        '''    _coala_outage = _coala_cron_relay_outage(agent, base_url, api_error)
+    _base_delay = 5.0 if _coala_outage else 2.0
+    wait_time = _retry_after if _retry_after is not None else jittered_backoff(
+        retry_count, base_delay=_base_delay, max_delay=60.0,
+    )
+''',
+    )
+    source = replace_once(
+        source,
+        '''    logger.warning(
+        "Retrying API call in %ss (attempt %s/%s) %s policy=%s error=%s",
+        wait_time, retry_count, max_retries, agent._client_log_context(),
+        _backoff_policy or "default", api_error,
+    )
+    return wait_time
+''',
+        '''    if _coala_outage:
+        logger.warning(
+            "%sJPUShare cron retry: status=%s reason=%s attempt=%s/%s wait_seconds=%.1f retry_after=%s",
+            agent.log_prefix, api_error.status_code, _coala_outage, retry_count, max_retries,
+            wait_time, _retry_after,
+        )
+    else:
+        logger.warning(
+            "Retrying API call in %ss (attempt %s/%s) %s policy=%s error=%s",
+            wait_time, retry_count, max_retries, agent._client_log_context(),
+            _backoff_policy or "default", api_error,
+        )
+    return wait_time
+''',
+    )
+    return replace_once(
+        source,
+        '''    _final_summary = agent._summarize_api_error(api_error)
+    _billing_guidance = ""
+''',
+        '''    _final_summary = agent._summarize_api_error(api_error)
+    _coala_outage = _coala_cron_relay_outage(agent, base_url, api_error)
+    if _coala_outage and classified.retryable and classified.reason.value in ("server_error", "overloaded"):
+        _final_summary = (
+            f"JPUShare HTTP {api_error.status_code} ({_coala_outage}); "
+            "model retry budget exhausted"
+        )
+    _billing_guidance = ""
+''',
+    )
+
+
 if __name__ == '__main__':
     target = Path(sys.argv[1])
     target.write_text(patch(target.read_text(encoding='utf-8')), encoding='utf-8')
+    if len(sys.argv) > 2:
+        target = Path(sys.argv[2])
+        target.write_text(patch_recovery(target.read_text(encoding='utf-8')), encoding='utf-8')
