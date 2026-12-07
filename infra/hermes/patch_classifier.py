@@ -47,6 +47,24 @@ def _coala_cron_relay_outage(agent, base_url, error):
             and relay_error.get("code") == "invalid_upstream_error"):
         return "server_error/invalid_upstream_error"
     return None
+
+
+def _coala_arm_cron_fallback(agent, base_url, model, error, classified):
+    if (model != "auto" or getattr(agent, "_fallback_chain", None) or not classified.retryable
+            or classified.reason.value not in ("server_error", "overloaded")):
+        return
+    outage = _coala_cron_relay_outage(agent, base_url, error)
+    if not outage:
+        return
+
+    from agent.agent_init_fallback import _init_fallback_chain
+
+    fallback = {"provider": "custom:jpushare", "model": "deepseek-v4-flash"}
+    _init_fallback_chain(agent, [fallback])
+    logger.warning(
+        "%sJPUShare cron model fallback selected: status=%s reason=%s from_model=auto to_model=%s",
+        agent.log_prefix, error.status_code, outage, fallback["model"],
+    )
 '''
 
 
@@ -106,9 +124,27 @@ def patch_recovery(source):
     )
 
 
+def patch_retry_handler(source):
+    hook = '        _coala_arm_cron_fallback(agent, _base, _model, api_error, classified)\n'
+    if hook in source:
+        return source
+    source = replace_once(
+        source,
+        'from agent.turn_recovery import (\n',
+        'from agent.turn_recovery import (\n    _coala_arm_cron_fallback,\n',
+    )
+    before = '''        if agent._has_pending_fallback():
+            agent._buffer_diagnostic_status(f"⚠️ Max retries ({max_retries}) exhausted — trying fallback...")
+'''
+    return replace_once(source, before, hook + before)
+
+
 if __name__ == '__main__':
     target = Path(sys.argv[1])
     target.write_text(patch(target.read_text(encoding='utf-8')), encoding='utf-8')
     if len(sys.argv) > 2:
         target = Path(sys.argv[2])
         target.write_text(patch_recovery(target.read_text(encoding='utf-8')), encoding='utf-8')
+    if len(sys.argv) > 3:
+        target = Path(sys.argv[3])
+        target.write_text(patch_retry_handler(target.read_text(encoding='utf-8')), encoding='utf-8')

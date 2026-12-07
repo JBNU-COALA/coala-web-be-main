@@ -4,7 +4,7 @@ COPY scripts/*.py /opt/coala/scripts/
 COPY infra/hermes/patch_classifier.py infra/hermes/test_classifier.py /opt/coala/
 COPY infra/hermes/test_context.py infra/hermes/test_cron_recovery.py /opt/coala/
 COPY infra/hermes/config.yaml /opt/coala/hermes-config.yaml
-RUN python /opt/coala/patch_classifier.py /opt/hermes/agent/error_classifier.py /opt/hermes/agent/turn_recovery.py \
+RUN python /opt/coala/patch_classifier.py /opt/hermes/agent/error_classifier.py /opt/hermes/agent/turn_recovery.py /opt/hermes/agent/turn_api_error.py \
     && python /opt/coala/test_classifier.py /opt/hermes/agent/error_classifier.py \
     && /opt/hermes/.venv/bin/python /opt/coala/test_cron_recovery.py \
     && /opt/hermes/.venv/bin/python /opt/coala/test_context.py

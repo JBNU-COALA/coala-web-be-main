@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, '/opt/hermes')
-from agent.turn_recovery import compute_error_backoff
+from agent.turn_recovery import _coala_arm_cron_fallback, compute_error_backoff
 
 
 RELAY_URL = 'https://share.jedutools.io/v1/llm'
@@ -56,6 +56,41 @@ class CronRecoveryTests(unittest.TestCase):
         _, log = self.retry(400, body)
         self.assertIn('invalid_upstream_error', log)
         self.assertNotIn('fixture-only', log)
+
+    def test_auto_cron_uses_only_the_configured_fallback_model(self):
+        for status, body, reason in (
+            (400, TRANSIENT_400, 'server_error'),
+            (503, None, 'overloaded'),
+        ):
+            with self.subTest(status=status):
+                agent = SimpleNamespace(platform='cron', _fallback_chain=[], log_prefix='cron:test ')
+                error = SimpleNamespace(status_code=status, body=body)
+                classified = SimpleNamespace(retryable=True, reason=SimpleNamespace(value=reason))
+
+                def configure(target, chain):
+                    target._fallback_chain = chain
+
+                with patch('agent.agent_init_fallback._init_fallback_chain', side_effect=configure) as initialize:
+                    with self.assertLogs('agent.conversation_loop', level='WARNING') as logs:
+                        _coala_arm_cron_fallback(agent, RELAY_URL, 'auto', error, classified)
+                        _coala_arm_cron_fallback(agent, RELAY_URL, 'auto', error, classified)
+                initialize.assert_called_once_with(agent, [{'provider':'custom:jpushare', 'model':'deepseek-v4-flash'}])
+                self.assertIn('from_model=auto to_model=deepseek-v4-flash', '\n'.join(logs.output))
+
+    def test_other_models_jobs_and_client_errors_do_not_fallback(self):
+        cases = (
+            ('cron', 'deepseek-v4-flash', 503, None, True, 'overloaded'),
+            ('api_server', 'auto', 503, None, True, 'overloaded'),
+            ('cron', 'auto', 400, {'error': {'code': 'invalid_request'}}, False, 'format_error'),
+        )
+        with patch('agent.agent_init_fallback._init_fallback_chain') as initialize:
+            for platform, model, status, body, retryable, reason in cases:
+                with self.subTest(platform=platform, model=model, status=status):
+                    agent = SimpleNamespace(platform=platform, _fallback_chain=[])
+                    error = SimpleNamespace(status_code=status, body=body)
+                    classified = SimpleNamespace(retryable=retryable, reason=SimpleNamespace(value=reason))
+                    _coala_arm_cron_fallback(agent, RELAY_URL, model, error, classified)
+        initialize.assert_not_called()
 
 
 if __name__ == '__main__':
