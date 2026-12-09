@@ -57,7 +57,7 @@ public class NotificationService {
     public void notifyCommentCreated(Post post, Comment comment) {
         User actor = comment.getUser();
         Set<Long> notifiedUserIds = new HashSet<>();
-        String actorName = displayName(actor);
+        String actorName = actor.displayName();
         String linkUrl = "/community/board/%d/posts/%d".formatted(
                 post.getBoard().getBoardId(),
                 post.getPostId());
@@ -76,7 +76,7 @@ public class NotificationService {
     public void notifyReplyCreated(Post post, Comment parent, Comment reply) {
         User actor = reply.getUser();
         Set<Long> notifiedUserIds = new HashSet<>();
-        String actorName = displayName(actor);
+        String actorName = actor.displayName();
         String linkUrl = "/community/board/%d/posts/%d#comment-%d".formatted(
                 post.getBoard().getBoardId(),
                 post.getPostId(),
@@ -110,7 +110,7 @@ public class NotificationService {
                 post.getUser(),
                 NotificationType.LIKE,
                 "새 좋아요",
-                "%s님이 \"%s\" 글을 좋아합니다.".formatted(displayName(actor), post.getTitle()),
+                "%s님이 \"%s\" 글을 좋아합니다.".formatted(actor.displayName(), post.getTitle()),
                 "/community/board/%d/posts/%d".formatted(post.getBoard().getBoardId(), post.getPostId())));
     }
 
@@ -123,7 +123,7 @@ public class NotificationService {
                 article.getAuthor(),
                 NotificationType.LIKE,
                 "새 좋아요",
-                "%s님이 \"%s\" 정보공유 글을 좋아합니다.".formatted(displayName(actor), article.getTitle()),
+                "%s님이 \"%s\" 정보공유 글을 좋아합니다.".formatted(actor.displayName(), article.getTitle()),
                 infoArticleLink(article)));
     }
 
@@ -159,7 +159,7 @@ public class NotificationService {
         if (recruit.getAuthor().getId().equals(actor.getId())) {
             return;
         }
-        String actorName = displayName(actor);
+        String actorName = actor.displayName();
         writer.save(Notification.create(
                 recruit.getAuthor(),
                 NotificationType.RECRUIT,
@@ -188,13 +188,6 @@ public class NotificationService {
                 title,
                 message,
                 linkUrl));
-    }
-
-    private String displayName(User user) {
-        if (user.getNickname() != null && !user.getNickname().isBlank()) {
-            return user.getNickname();
-        }
-        return user.getName();
     }
 
     private String infoArticleLink(InfoArticle article) {

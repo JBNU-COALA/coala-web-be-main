@@ -23,16 +23,6 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             SELECT c
             FROM Comment c
             WHERE c.post.postId = :postId
-              AND c.parent IS NULL
-              AND c.status IN :statuses
-            ORDER BY c.createdAt ASC
-            """)
-    List<Comment> findVisibleParents(@Param("postId") Long postId, @Param("statuses") List<CommentStatus> statuses);
-
-    @Query("""
-            SELECT c
-            FROM Comment c
-            WHERE c.post.postId = :postId
               AND c.parent.id = :parentId
               AND c.status IN :statuses
             ORDER BY c.createdAt ASC
@@ -41,6 +31,17 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             @Param("postId") Long postId,
             @Param("parentId") Long parentId,
             @Param("statuses") List<CommentStatus> statuses);
+
+    /** Whole visible thread of a post in one read; callers split it into parents and replies. */
+    @EntityGraph(attributePaths = {"user", "post", "post.board"})
+    @Query("""
+            SELECT c
+            FROM Comment c
+            WHERE c.post.postId = :postId
+              AND c.status IN :statuses
+            ORDER BY c.createdAt ASC, c.id ASC
+            """)
+    List<Comment> findVisibleThread(@Param("postId") Long postId, @Param("statuses") List<CommentStatus> statuses);
 
     long countByPost_PostId(Long postId);
 

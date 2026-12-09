@@ -30,10 +30,12 @@ public class UserDirectoryService {
 
     private final UserRepository userRepository;
     private final UserDetailsService userDetailsService;
+    private final com.example.coalawebbackend.domain.user.service.HiddenAccountPolicy hiddenAccounts;
 
     public List<UserDirectoryResponse> getUsers(Long currentUserId) {
         return userRepository.findAll(Sort.by(Sort.Direction.ASC, "id"))
                 .stream()
+                .filter(user -> hiddenAccounts.isVisibleTo(user, currentUserId))
                 .map(user -> toResponse(user, currentUserId))
                 .toList();
     }

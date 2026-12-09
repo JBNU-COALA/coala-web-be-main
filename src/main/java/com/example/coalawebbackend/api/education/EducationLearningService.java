@@ -30,6 +30,7 @@ public class EducationLearningService {
     private final EducationRuntimeOperations operations;
     private final EducationJson json;
     private final EntityManager em;
+    private final com.example.coalawebbackend.domain.user.service.HiddenAccountPolicy hiddenAccounts;
 
     private User participant(User actor) {
         if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
@@ -97,7 +98,7 @@ public class EducationLearningService {
 
     public Map<String, Object> scoreboard() {
         var grouped = new LinkedHashMap<Long, List<EducationSolve>>();
-        for (var solve : solves.findAll()) grouped.computeIfAbsent(solve.getUser().getId(), ignored -> new ArrayList<>()).add(solve);
+        for (var solve : solves.findAll()) if (!hiddenAccounts.isHidden(solve.getUser())) grouped.computeIfAbsent(solve.getUser().getId(), ignored -> new ArrayList<>()).add(solve);
         var entries = new ArrayList<Map<String, Object>>();
         grouped.forEach((userId, rows) -> entries.add(map("userId", userId, "username", displayName(rows.getFirst().getUser()),
                 "points", rows.stream().mapToInt(EducationSolve::getPoints).sum(), "solved", rows.size())));

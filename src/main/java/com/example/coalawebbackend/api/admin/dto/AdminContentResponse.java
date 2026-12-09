@@ -39,7 +39,7 @@ public record AdminContentResponse(
                 post.getBoard().getBoardId(),
                 post.getBoard().getName(),
                 post.getUser().getId(),
-                displayName(post.getUser()),
+                post.getUser().displayName(),
                 post.getTitle(),
                 post.getContent(),
                 post.getStatus(),
@@ -61,7 +61,7 @@ public record AdminContentResponse(
         User author = article.getAuthor();
         String authorName = author == null
                 ? (StringUtils.hasText(article.getSourceName()) ? article.getSourceName() : "코알라")
-                : displayName(author);
+                : author.displayName();
         return new AdminContentResponse(
                 "INFO",
                 "info-" + article.getId(),
@@ -95,7 +95,7 @@ public record AdminContentResponse(
                 null,
                 "모집 · " + recruit.getCategory(),
                 author == null ? null : author.getId(),
-                author == null ? recruit.getHost() : displayName(author),
+                author == null ? recruit.getHost() : author.displayName(),
                 recruit.getTitle(),
                 String.join("\n\n", recruit.getDetailContent()),
                 PostStatus.ACTIVE,
@@ -110,9 +110,5 @@ public record AdminContentResponse(
                 recruit.getUpdatedAt(),
                 recruit.getId()
         );
-    }
-
-    private static String displayName(User user) {
-        return StringUtils.hasText(user.getNickname()) ? user.getNickname() : user.getName();
     }
 }

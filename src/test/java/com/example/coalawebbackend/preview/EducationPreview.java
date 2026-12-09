@@ -36,6 +36,9 @@ public class EducationPreview {
                 "--spring.servlet.multipart.max-file-size=10MB", "--spring.servlet.multipart.max-request-size=50MB",
                 "--jwt.access-token-expiration=7200000", "--jwt.refresh-token-expiration=14400000",
                 "--app.cors.allowed-origins=http://127.0.0.1:3001,http://localhost:3001,http://127.0.0.1:3000,http://localhost:3000",
+                "--app.users.hidden-email-domains=coala.invalid,coala.local,example.invalid",
+                // No Redis locally: chat fan-out and presence are stubbed below.
+                "--app.chat.realtime.enabled=false", "--spring.main.allow-bean-definition-overriding=true",
                 "--spring.main.banner-mode=off");
         var users = context.getBean(UserRepository.class);
         var catalog = context.getBean(EducationCatalogService.class);
@@ -63,6 +66,18 @@ public class EducationPreview {
     }
     @TestConfiguration
     static class PreviewConfiguration {
+        @Bean org.springframework.data.redis.listener.RedisMessageListenerContainer notificationRedisListener() {
+            return org.mockito.Mockito.mock(org.springframework.data.redis.listener.RedisMessageListenerContainer.class);
+        }
+        @Bean @Primary com.example.coalawebbackend.api.chat.ChatEventBridge previewChatEvents() {
+            return org.mockito.Mockito.mock(com.example.coalawebbackend.api.chat.ChatEventBridge.class);
+        }
+        @Bean @Primary com.example.coalawebbackend.api.chat.ChatPresence previewChatPresence() {
+            var presence = org.mockito.Mockito.mock(com.example.coalawebbackend.api.chat.ChatPresence.class);
+            org.mockito.Mockito.when(presence.status(org.mockito.ArgumentMatchers.any())).thenAnswer(call ->
+                    new com.example.coalawebbackend.api.chat.ChatPresence.Status(call.getArgument(0), false));
+            return presence;
+        }
         @Bean @Primary LogoutTokenStore previewLogoutTokenStore() { return org.mockito.Mockito.mock(LogoutTokenStore.class); }
         @Bean @Primary RefreshTokenStore previewRefreshTokenStore() {
             var store = org.mockito.Mockito.mock(RefreshTokenStore.class);

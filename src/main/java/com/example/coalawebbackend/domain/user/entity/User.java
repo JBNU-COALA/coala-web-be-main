@@ -36,6 +36,8 @@ import lombok.NoArgsConstructor;
                 @Index(name = "idx_users_role", columnList = "role")
         }
 )
+// Authors, members and participants referenced by a list load together instead of one query per row.
+@org.hibernate.annotations.BatchSize(size = 100)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Builder
@@ -193,6 +195,11 @@ public class User extends BaseEntity {
         this.department = requireValue(department, this.department);
         this.grade = grade;
         this.baekjoonId = normalizeBlank(baekjoonId);
+    }
+
+    /** Name shown to other members: the nickname when set, otherwise the real name. */
+    public String displayName() {
+        return nickname == null || nickname.isBlank() ? name : nickname;
     }
 
     private String normalizeBlank(String value) {

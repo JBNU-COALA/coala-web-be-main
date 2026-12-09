@@ -175,6 +175,13 @@ public class AttachmentService {
         return attachmentRepository.findByStudyRecordIdAndStatusOrderByDisplayOrderAsc(recordId, AttachmentStatus.ACTIVE);
     }
 
+    /** Active photos of several records, grouped by record id in display order. */
+    public Map<String, List<Attachment>> studyPhotos(java.util.Collection<String> recordIds) {
+        if (recordIds.isEmpty()) return Map.of();
+        return attachmentRepository.findByStudyRecordIdInAndStatusOrderByDisplayOrderAsc(recordIds, AttachmentStatus.ACTIVE).stream()
+                .collect(java.util.stream.Collectors.groupingBy(Attachment::getStudyRecordId));
+    }
+
     @Transactional
     public void syncStudyPhotos(User actor, String recordId, List<Long> ids) {
         if (ids == null) return; // Older clients must not erase existing photos.

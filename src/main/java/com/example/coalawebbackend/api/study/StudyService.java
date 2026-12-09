@@ -32,6 +32,7 @@ public class StudyService {
     private final SanctionPolicyService sanctions;
     private final AttachmentService attachments;
     private final UserRepository users;
+    private final com.example.coalawebbackend.domain.user.service.HiddenAccountPolicy hiddenAccounts;
 
     private void assertVerified(User actor) {
         if (actor == null) throw new CustomException(ErrorCode.ACCESS_DENIED);
@@ -49,7 +50,8 @@ public class StudyService {
         String term = query == null ? "" : query.trim();
         if (term.length() > 80) throw new CustomException(ErrorCode.VALIDATION_FAILED);
         return users.searchActivityMembers(term, PageRequest.of(0, 20, Sort.by("name").ascending().and(Sort.by("id"))))
-                .stream().map(user -> new StudyDtos.MemberOption(user.getId().toString(), user.getName(), user.getGithubId(), user.getDepartment()))
+                .stream().filter(user -> hiddenAccounts.isVisibleTo(user, actor.getId()))
+                .map(user -> new StudyDtos.MemberOption(user.getId().toString(), user.getName(), user.getGithubId(), user.getDepartment()))
                 .toList();
     }
 
@@ -93,8 +95,10 @@ public class StudyService {
         if ((groupId != null && groupId <= 0) || (userId != null && userId <= 0)) {
             throw new CustomException(ErrorCode.VALIDATION_FAILED);
         }
-        return records.findInRange(from, to, groupId, userId).stream()
-                .map(record -> toRecord(record, actor)).toList();
+        List<StudyRecord> found = records.findInRange(from, to, groupId, userId);
+        var photos = attachments.studyPhotos(found.stream().map(StudyRecord::getId).toList());
+        return found.stream()
+                .map(record -> toRecord(record, actor, photos.getOrDefault(record.getId(), List.of()))).toList();
     }
 
     public StudyDtos.Record getRecord(String id, User actor) {
@@ -201,9 +205,14 @@ public class StudyService {
     }
 
     private StudyDtos.Record toRecord(StudyRecord record, User actor) {
+        return toRecord(record, actor, attachments.studyPhotos(record.getId()));
+    }
+
+    private StudyDtos.Record toRecord(StudyRecord record, User actor,
+            List<com.example.coalawebbackend.domain.attachment.entity.Attachment> photos) {
         return new StudyDtos.Record(record.getId(), record.getGroup() == null ? null : record.getGroup().getId().toString(), record.getTitle(), record.getDate(), record.getContent(),
                 record.getAttendance().stream().map(entry -> new StudyDtos.Attendance(entry.getUser().getId().toString(), entry.getUser().getName(), entry.getStatus())).toList(),
                 record.getUpdatedAt().toString(), record.getVersion(), canManageRecord(actor, record), record.getAuthor().getId().toString(),
-                attachments.studyPhotos(record.getId()).stream().map(photo -> new StudyDtos.Photo(photo.getId(), photo.getOriginalName())).toList());
+                photos.stream().map(photo -> new StudyDtos.Photo(photo.getId(), photo.getOriginalName())).toList());
     }
 }

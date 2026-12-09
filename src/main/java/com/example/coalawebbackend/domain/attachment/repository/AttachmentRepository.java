@@ -18,6 +18,8 @@ public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
 
     List<Attachment> findByStudyRecordIdAndStatusOrderByDisplayOrderAsc(String recordId, AttachmentStatus status);
 
+    List<Attachment> findByStudyRecordIdInAndStatusOrderByDisplayOrderAsc(Collection<String> recordIds, AttachmentStatus status);
+
     List<Attachment> findByIdIn(Collection<Long> ids);
 
     List<Attachment> findByTargetTypeAndTargetIdInAndStatus(

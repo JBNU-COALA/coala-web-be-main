@@ -75,7 +75,7 @@ public class ChatService {
         requireUser(actor);
         if (page < 0 || page > 10000 || size < 1 || size > 100) invalid();
         var slice = rooms.findMine(actor, PageRequest.of(page, size));
-        return new ChatDtos.Rooms(slice.getContent().stream().map(r -> describe(r, actor)).toList(), slice.hasNext());
+        return new ChatDtos.Rooms(describeAll(slice.getContent(), actor), slice.hasNext());
     }
 
     public ChatDtos.Room get(Long actor, String roomId) {
@@ -199,18 +199,34 @@ public class ChatService {
     }
 
     private ChatDtos.Room describe(ChatRoom room, Long actor) {
-        ChatMember self = membership(room.getId(), actor);
-        var rows = members.findByRoomIdOrderByUserId(room.getId());
-        Map<Long, User> people = users.findAllById(rows.stream().map(ChatMember::getUserId).toList()).stream()
+        return describeAll(List.of(room), actor).getFirst();
+    }
+
+    /** Rosters, last messages and unread counts are read once for all rooms, not once per room. */
+    private List<ChatDtos.Room> describeAll(List<ChatRoom> found, Long actor) {
+        if (found.isEmpty()) return List.of();
+        List<String> roomIds = found.stream().map(ChatRoom::getId).toList();
+        Map<String, List<ChatMember>> rosters = members.findByRoomIdInOrderByRoomIdAscUserIdAsc(roomIds).stream()
+                .collect(Collectors.groupingBy(ChatMember::getRoomId));
+        Map<Long, User> people = users.findAllById(rosters.values().stream().flatMap(List::stream)
+                        .map(ChatMember::getUserId).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(User::getId, Function.identity()));
-        List<ChatDtos.Member> roster = rows.stream().map(m -> new ChatDtos.Member(m.getUserId(),
-                people.get(m.getUserId()).getName(), people.get(m.getUserId()).getNickname(), m.getLastReadSequence())).toList();
-        var last = messages.findFirstByRoomIdAndSequenceGreaterThanOrderBySequenceDesc(room.getId(), self.getJoinedSequence());
-        return new ChatDtos.Room(room.getId(), room.getKind(), room.getName(), room.getOwnerId(), roster,
-                room.getLastSequence(), self.getLastReadSequence(),
-                messages.countByRoomIdAndSequenceGreaterThanAndSenderIdNot(room.getId(), self.getLastReadSequence(), actor),
-                last.map(ChatDtos.Message::from).orElse(null), room.getImage() == null ? null
-                        : com.example.coalawebbackend.api.attachment.dto.AttachmentUploadResponse.from(room.getImage()));
+        Map<String, ChatMessage> last = messages.findLastVisible(actor, roomIds).stream()
+                .collect(Collectors.toMap(ChatMessage::getRoomId, Function.identity()));
+        Map<String, Long> unread = messages.countUnread(actor, roomIds).stream()
+                .collect(Collectors.toMap(row -> (String) row[0], row -> (Long) row[1]));
+        return found.stream().map(room -> {
+            List<ChatMember> rows = rosters.getOrDefault(room.getId(), List.of());
+            ChatMember self = rows.stream().filter(m -> m.getUserId().equals(actor)).findFirst()
+                    .orElseThrow(() -> new CustomException(ErrorCode.ACCESS_DENIED));
+            List<ChatDtos.Member> roster = rows.stream().map(m -> new ChatDtos.Member(m.getUserId(),
+                    people.get(m.getUserId()).getName(), people.get(m.getUserId()).getNickname(), m.getLastReadSequence())).toList();
+            ChatMessage lastMessage = last.get(room.getId());
+            return new ChatDtos.Room(room.getId(), room.getKind(), room.getName(), room.getOwnerId(), roster,
+                    room.getLastSequence(), self.getLastReadSequence(), unread.getOrDefault(room.getId(), 0L),
+                    lastMessage == null ? null : ChatDtos.Message.from(lastMessage), room.getImage() == null ? null
+                            : com.example.coalawebbackend.api.attachment.dto.AttachmentUploadResponse.from(room.getImage()));
+        }).toList();
     }
 
     private ChatMember membership(String roomId, Long actor) {

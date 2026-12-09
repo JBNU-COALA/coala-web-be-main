@@ -36,7 +36,7 @@ public class MemberServiceCatalogService {
                 .id(id)
                 .title(request.title())
                 .category(request.category())
-                .owner(defaultIfBlank(request.owner(), displayName(actor)))
+                .owner(defaultIfBlank(request.owner(), actor.displayName()))
                 .ownerUser(actor)
                 .summary(request.summary())
                 .url(normalizeUrl(request.url()))
@@ -170,10 +170,6 @@ public class MemberServiceCatalogService {
 
     private String defaultIfBlank(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value.trim();
-    }
-
-    private String displayName(User user) {
-        return user.getNickname() == null || user.getNickname().isBlank() ? user.getName() : user.getNickname();
     }
 
     private void assertCanManageService(User actor, MemberService service) {

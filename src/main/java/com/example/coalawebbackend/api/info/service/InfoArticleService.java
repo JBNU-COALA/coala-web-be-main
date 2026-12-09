@@ -6,6 +6,7 @@ import com.example.coalawebbackend.api.notification.service.NotificationService;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
 import com.example.coalawebbackend.common.response.LikeResponse;
+import com.example.coalawebbackend.common.util.UserIds;
 import com.example.coalawebbackend.common.view.ViewCountService;
 import com.example.coalawebbackend.domain.attachment.entity.Attachment;
 import com.example.coalawebbackend.domain.attachment.service.AttachmentService;
@@ -58,7 +59,7 @@ public class InfoArticleService {
     }
 
     public List<InfoArticleResponse> getArticles(String filter, String query, String currentUserId) {
-        Long parsedUserId = parseUserId(currentUserId);
+        Long parsedUserId = UserIds.parseOrNull(currentUserId);
         InfoCategory category = InfoCategory.from(filter);
         List<InfoArticle> articles = StringUtils.hasText(filter) && !"all".equalsIgnoreCase(filter)
                 ? infoArticleRepository.findByCategoryOrderByCreatedAtDescIdDesc(category)
@@ -80,7 +81,7 @@ public class InfoArticleService {
     public InfoArticleResponse getArticle(Long articleId, String currentUserId) {
         InfoArticle article = getArticleEntity(articleId);
         infoArticleRepository.increaseViewCount(article.getId());
-        return toResponse(getArticleEntity(articleId), parseUserId(currentUserId));
+        return toResponse(getArticleEntity(articleId), UserIds.parseOrNull(currentUserId));
     }
 
     @Transactional
@@ -90,7 +91,7 @@ public class InfoArticleService {
             HttpServletRequest request
     ) {
         InfoArticle article = getArticleEntity(articleId);
-        Long viewerId = parseUserId(currentUserId);
+        Long viewerId = UserIds.parseOrNull(currentUserId);
         Long authorId = article.getAuthor() == null ? null : article.getAuthor().getId();
         if (viewCountService.shouldCount("info", articleId.toString(), authorId, viewerId, request)) {
             infoArticleRepository.increaseViewCount(articleId);
@@ -322,16 +323,5 @@ public class InfoArticleService {
     private boolean isLikedBy(InfoArticle article, Long currentUserId) {
         return currentUserId != null
                 && infoArticleLikeRepository.existsByUser_IdAndArticle_Id(currentUserId, article.getId());
-    }
-
-    private Long parseUserId(String userId) {
-        if (!StringUtils.hasText(userId)) {
-            return null;
-        }
-        try {
-            return Long.parseLong(userId);
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 }

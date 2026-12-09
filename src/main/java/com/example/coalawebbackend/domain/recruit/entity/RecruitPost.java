@@ -38,6 +38,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class RecruitPost extends BaseEntity {
 
+    /** List responses read every collection; load them per page of recruits, not per recruit. */
+    private static final int COLLECTION_BATCH_SIZE = 100;
+
     public void updateCurrentMembers(int count) { this.currentMembers = count; }
 
     @Id
@@ -81,18 +84,21 @@ public class RecruitPost extends BaseEntity {
     @Column(name = "trust_score", nullable = false)
     private double trustScore;
 
+    @org.hibernate.annotations.BatchSize(size = COLLECTION_BATCH_SIZE)
     @ElementCollection
     @CollectionTable(name = "recruit_tags", joinColumns = @JoinColumn(name = "recruit_id"))
     @Column(name = "tag", nullable = false, length = 50)
     @Builder.Default
     private List<String> tags = new ArrayList<>();
 
+    @org.hibernate.annotations.BatchSize(size = COLLECTION_BATCH_SIZE)
     @ElementCollection
     @CollectionTable(name = "recruit_tech_stack", joinColumns = @JoinColumn(name = "recruit_id"))
     @Column(name = "tech_name", nullable = false, length = 80)
     @Builder.Default
     private List<String> techStack = new ArrayList<>();
 
+    @org.hibernate.annotations.BatchSize(size = COLLECTION_BATCH_SIZE)
     @OneToMany(mappedBy = "recruitPost", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("sortOrder ASC")
     @Builder.Default
@@ -104,12 +110,14 @@ public class RecruitPost extends BaseEntity {
     @Column(name = "expected_duration", nullable = false, length = 80)
     private String expectedDuration;
 
+    @org.hibernate.annotations.BatchSize(size = COLLECTION_BATCH_SIZE)
     @ElementCollection
     @CollectionTable(name = "recruit_detail_paragraphs", joinColumns = @JoinColumn(name = "recruit_id"))
     @Column(name = "paragraph", nullable = false, columnDefinition = "TEXT")
     @Builder.Default
     private List<String> detailContent = new ArrayList<>();
 
+    @org.hibernate.annotations.BatchSize(size = COLLECTION_BATCH_SIZE)
     @ElementCollection
     @CollectionTable(name = "recruit_process_items", joinColumns = @JoinColumn(name = "recruit_id"))
     @Column(name = "process_item", nullable = false, length = 255)

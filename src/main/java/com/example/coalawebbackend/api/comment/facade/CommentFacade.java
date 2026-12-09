@@ -5,6 +5,7 @@ import com.example.coalawebbackend.api.comment.dto.CreateCommentRequest;
 import com.example.coalawebbackend.api.comment.dto.CreateCommentResponse;
 import com.example.coalawebbackend.api.comment.dto.UpdateCommentRequest;
 import com.example.coalawebbackend.api.comment.dto.UpdateCommentResponse;
+import com.example.coalawebbackend.common.util.UserIds;
 import com.example.coalawebbackend.domain.comment.service.CommentService;
 import com.example.coalawebbackend.domain.post.entity.Post;
 import com.example.coalawebbackend.domain.post.service.PostService;
@@ -30,24 +31,13 @@ public class CommentFacade {
 
     public List<CommentResponse> getComments(Long postId, String currentUserId) {
         postService.getVisiblePostById(postId);
-        return commentService.getComments(postId, parseUserId(currentUserId));
+        return commentService.getComments(postId, UserIds.parseOrNull(currentUserId));
     }
 
     public List<CommentResponse> getReplies(Long postId, Long commentId, String currentUserId) {
         postService.getVisiblePostById(postId);
         commentService.getCommentInPost(postId, commentId);
-        return commentService.getReplies(postId, commentId, parseUserId(currentUserId));
-    }
-
-    private Long parseUserId(String userId) {
-        if (userId == null || userId.isBlank()) {
-            return null;
-        }
-        try {
-            return Long.parseLong(userId);
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return commentService.getReplies(postId, commentId, UserIds.parseOrNull(currentUserId));
     }
 
     public CreateCommentResponse createReply(Long postId, Long commentId, CreateCommentRequest request, String userId) {

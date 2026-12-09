@@ -14,8 +14,10 @@ public interface RecruitPostRepository extends JpaRepository<RecruitPost, String
     @org.springframework.data.jpa.repository.Query("select r from RecruitPost r where r.id = :id")
     java.util.Optional<RecruitPost> findForUpdate(@org.springframework.data.repository.query.Param("id") String id);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "author")
     List<RecruitPost> findAllByOrderByCreatedAtDesc();
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "author")
     List<RecruitPost> findByCategoryOrderByCreatedAtDesc(String category);
 
     List<RecruitPost> findByAuthor_IdOrderByCreatedAtDesc(Long authorId);

@@ -18,7 +18,5 @@ public interface CommentLikeRepository extends JpaRepository<CommentLike, Long> 
 
     long countByComment(Comment comment);
 
-    void deleteByComment(Comment comment);
-
 
 }
