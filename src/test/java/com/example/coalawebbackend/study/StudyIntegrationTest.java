@@ -458,4 +458,15 @@ class StudyIntegrationTest {
         // A direct profile link keeps working, so existing posts by the account do not lead to an error page.
         assertThat(directory.getUser(bot.getId(), member.getId()).id()).isEqualTo(bot.getId());
     }
+
+    @Test void hiddenAccountsDoNotCrowdVisibleMembersOutOfSearch() {
+        for (int index = 0; index < 20; index++) {
+            users.saveAndFlush(User.builder().email("crowd" + index + "@coala.invalid").password("test-only")
+                .name("Crowd A" + String.format("%02d", index)).githubId("crowd-hidden-" + index).studentId("crowd-h-" + index)
+                .department("CS").academicStatus(AcademicStatus.ENROLLED).verified(true).role(UserRole.USER).build());
+        }
+        User visible = user("Crowd Z", true);
+        assertThat(service.searchMembers("Crowd", member)).singleElement()
+            .satisfies(option -> assertThat(option.userId()).isEqualTo(visible.getId().toString()));
+    }
 }

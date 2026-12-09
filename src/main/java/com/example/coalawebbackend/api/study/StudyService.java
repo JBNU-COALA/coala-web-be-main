@@ -45,14 +45,25 @@ public class StudyService {
         sanctions.assertCanWritePost(actor);
     }
 
+    private static final int MEMBER_SEARCH_LIMIT = 20;
+    private static final int MEMBER_SEARCH_MAX_PAGES = 5;
+
     public List<StudyDtos.MemberOption> searchMembers(String query, User actor) {
         assertVerified(actor);
         String term = query == null ? "" : query.trim();
         if (term.length() > 80) throw new CustomException(ErrorCode.VALIDATION_FAILED);
-        return users.searchActivityMembers(term, PageRequest.of(0, 20, Sort.by("name").ascending().and(Sort.by("id"))))
-                .stream().filter(user -> hiddenAccounts.isVisibleTo(user, actor.getId()))
-                .map(user -> new StudyDtos.MemberOption(user.getId().toString(), user.getName(), user.getGithubId(), user.getDepartment()))
-                .toList();
+        Sort order = Sort.by("name").ascending().and(Sort.by("id"));
+        List<StudyDtos.MemberOption> options = new ArrayList<>();
+        // Hidden accounts are dropped after the query, so keep reading pages until 20 visible members are found.
+        for (int page = 0; page < MEMBER_SEARCH_MAX_PAGES && options.size() < MEMBER_SEARCH_LIMIT; page++) {
+            List<User> matches = users.searchActivityMembers(term, PageRequest.of(page, MEMBER_SEARCH_LIMIT, order));
+            matches.stream().filter(user -> hiddenAccounts.isVisibleTo(user, actor.getId()))
+                    .limit(MEMBER_SEARCH_LIMIT - options.size())
+                    .forEach(user -> options.add(new StudyDtos.MemberOption(
+                            user.getId().toString(), user.getName(), user.getGithubId(), user.getDepartment())));
+            if (matches.size() < MEMBER_SEARCH_LIMIT) break;
+        }
+        return options;
     }
 
     public List<StudyDtos.Group> listGroups(User actor) {

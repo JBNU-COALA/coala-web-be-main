@@ -175,11 +175,20 @@ public class AttachmentService {
         return attachmentRepository.findByStudyRecordIdAndStatusOrderByDisplayOrderAsc(recordId, AttachmentStatus.ACTIVE);
     }
 
+    private static final int STUDY_PHOTO_BATCH = 1000;
+
     /** Active photos of several records, grouped by record id in display order. */
     public Map<String, List<Attachment>> studyPhotos(java.util.Collection<String> recordIds) {
         if (recordIds.isEmpty()) return Map.of();
-        return attachmentRepository.findByStudyRecordIdInAndStatusOrderByDisplayOrderAsc(recordIds, AttachmentStatus.ACTIVE).stream()
-                .collect(java.util.stream.Collectors.groupingBy(Attachment::getStudyRecordId));
+        // Chunked so a very large record list never exceeds the driver's bind-parameter limit.
+        List<String> ids = List.copyOf(recordIds);
+        Map<String, List<Attachment>> photos = new java.util.HashMap<>();
+        for (int from = 0; from < ids.size(); from += STUDY_PHOTO_BATCH) {
+            List<String> batch = ids.subList(from, Math.min(from + STUDY_PHOTO_BATCH, ids.size()));
+            attachmentRepository.findByStudyRecordIdInAndStatusOrderByDisplayOrderAsc(batch, AttachmentStatus.ACTIVE)
+                    .forEach(photo -> photos.computeIfAbsent(photo.getStudyRecordId(), id -> new java.util.ArrayList<>()).add(photo));
+        }
+        return photos;
     }
 
     @Transactional
