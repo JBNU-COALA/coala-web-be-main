@@ -5,6 +5,7 @@ import com.example.coalawebbackend.api.post.dto.PostDetailResponse;
 import com.example.coalawebbackend.api.post.dto.PostListResponse;
 import com.example.coalawebbackend.api.post.dto.PostRequest;
 import com.example.coalawebbackend.api.post.dto.UpdatePostResponse;
+import com.example.coalawebbackend.common.util.UserIds;
 import com.example.coalawebbackend.domain.post.service.PostService;
 import com.example.coalawebbackend.domain.user.entity.User;
 import com.example.coalawebbackend.domain.user.service.UserService;
@@ -41,12 +42,12 @@ public class PostFacade {
 
     @Transactional(readOnly = true)
     public List<PostListResponse> getPosts(Long boardId, String currentUserId) {
-        return postService.getPosts(boardId, parseUserId(currentUserId));
+        return postService.getPosts(boardId, UserIds.parseOrNull(currentUserId));
     }
 
     @Transactional
     public PostDetailResponse getPostDetail(Long boardId, Long postId, String currentUserId) {
-        return postService.getPostDetail(boardId, postId, parseUserId(currentUserId));
+        return postService.getPostDetail(boardId, postId, UserIds.parseOrNull(currentUserId));
     }
 
     @Transactional
@@ -56,17 +57,6 @@ public class PostFacade {
             String currentUserId,
             HttpServletRequest request
     ) {
-        return postService.getPostDetail(boardId, postId, parseUserId(currentUserId), request);
-    }
-
-    private Long parseUserId(String userId) {
-        if (userId == null || userId.isBlank()) {
-            return null;
-        }
-        try {
-            return Long.parseLong(userId);
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return postService.getPostDetail(boardId, postId, UserIds.parseOrNull(currentUserId), request);
     }
 }

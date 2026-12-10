@@ -93,7 +93,8 @@ class UserDetailsServiceTest {
     @Test void legacyProfileRequestCannotChangeLoginEmail() {
         User target = user(1, UserRole.USER);
         when(users.findById(1L)).thenReturn(Optional.of(target));
-        UserDirectoryService directory = new UserDirectoryService(users, service);
+        UserDirectoryService directory = new UserDirectoryService(users, service,
+                new com.example.coalawebbackend.domain.user.service.HiddenAccountPolicy("", ""));
         UserProfileRequest request = new UserProfileRequest(null, "other@example.com", null, null,
                 null, null, null, null, null, null, null, null, null, null);
         assertThatThrownBy(() -> directory.updateMyProfile(1L, request)).isInstanceOf(CustomException.class);

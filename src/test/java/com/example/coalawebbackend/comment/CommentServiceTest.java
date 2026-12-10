@@ -114,8 +114,7 @@ class CommentServiceTest {
         given(post.getBoard()).willReturn(board);
         given(post.getPostId()).willReturn(postId);
         given(user.getId()).willReturn(2L);
-        given(user.getNickname()).willReturn(null);
-        given(user.getName()).willReturn("답글 작성자");
+        given(user.displayName()).willReturn("답글 작성자");
         given(commentRepository.findById(parentCommentId)).willReturn(Optional.of(parent));
         given(commentRepository.save(any(Comment.class))).willAnswer(invocation -> invocation.getArgument(0));
 
@@ -142,7 +141,7 @@ class CommentServiceTest {
                 CommentStatus.ADMIN_DELETED);
 
         given(post.getBoard()).willReturn(board);
-        given(commentRepository.findVisibleParents(postId, visibleStatuses))
+        given(commentRepository.findVisibleThread(postId, visibleStatuses))
                 .willReturn(List.of(comment));
 
         // when
@@ -150,7 +149,7 @@ class CommentServiceTest {
 
         // then
         assertThat(responses).hasSize(1);
-        then(commentRepository).should(times(1)).findVisibleParents(postId, visibleStatuses);
+        then(commentRepository).should(times(1)).findVisibleThread(postId, visibleStatuses);
     }
 
     @Test
@@ -162,7 +161,7 @@ class CommentServiceTest {
                 CommentStatus.ACTIVE,
                 CommentStatus.DELETED,
                 CommentStatus.ADMIN_DELETED);
-        given(commentRepository.findVisibleParents(postId, visibleStatuses))
+        given(commentRepository.findVisibleThread(postId, visibleStatuses))
                 .willReturn(List.of());
 
         // when

@@ -10,6 +10,7 @@ import com.example.coalawebbackend.api.recruit.dto.RecruitPostResponse;
 import com.example.coalawebbackend.api.recruit.dto.RecruitRoleResponse;
 import com.example.coalawebbackend.common.enums.ErrorCode;
 import com.example.coalawebbackend.common.exception.CustomException;
+import com.example.coalawebbackend.common.util.UserIds;
 import com.example.coalawebbackend.common.view.ViewCountService;
 import com.example.coalawebbackend.domain.moderation.service.PermissionService;
 import com.example.coalawebbackend.domain.recruit.entity.RecruitApplication;
@@ -26,8 +27,11 @@ import com.example.coalawebbackend.domain.user.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -56,7 +60,7 @@ public class RecruitService {
                 ? recruitPostRepository.findByCategoryOrderByCreatedAtDesc(category)
                 : recruitPostRepository.findAllByOrderByCreatedAtDesc();
         String normalizedQuery = query == null ? "" : query.trim().toLowerCase();
-        return recruits.stream()
+        return toPostResponses(recruits.stream()
                 .filter(recruit -> !StringUtils.hasText(status)
                         || "all".equalsIgnoreCase(status)
                         || recruit.getStatus().equalsIgnoreCase(status))
@@ -67,8 +71,7 @@ public class RecruitService {
                     }
                     return 0;
                 })
-                .map(this::toPostResponse)
-                .toList();
+                .toList());
     }
 
     @Transactional
@@ -85,7 +88,7 @@ public class RecruitService {
             HttpServletRequest request
     ) {
         RecruitPost recruit = getRecruitEntity(recruitId);
-        Long viewerId = parseUserId(currentUserId);
+        Long viewerId = UserIds.parseOrNull(currentUserId);
         Long authorId = recruit.getAuthor() == null ? null : recruit.getAuthor().getId();
         if (viewCountService.shouldCount("recruit", recruitId, authorId, viewerId, request)) {
             recruitPostRepository.increaseViews(recruitId);
@@ -108,8 +111,8 @@ public class RecruitService {
                 .status(normalizeStatus(request.status(), "open"))
                 .currentMembers(0)
                 .maxMembers(maxMembers)
-                .host(displayName(user))
-                .hostInitials(displayName(user).substring(0, 1))
+                .host(user.displayName())
+                .hostInitials(user.displayName().substring(0, 1))
                 .hostTone("mint")
                 .hostRole("모집 작성자")
                 .author(user)
@@ -142,7 +145,7 @@ public class RecruitService {
         assertCanManageRecruit(actor, recruit);
         assertCanWrite(actor);
         String previousStatus = recruit.getStatus();
-        List<RecruitPostRequest.RecruitRoleRequest> roleRequests = request.roles();
+        List<RecruitPostRequest.RecruitRoleRequest> roleRequests = validatedRoles(request);
         List<RecruitApplication> accepted = recruitApplicationRepository.findByRecruitPost_IdOrderBySubmittedAtDesc(recruitId)
                 .stream().filter(application -> "accepted".equals(application.getStatus())).toList();
         for (RecruitApplication application : accepted) {
@@ -193,7 +196,8 @@ public class RecruitService {
     public RecruitCommentResponse createComment(String recruitId, RecruitCommentRequest request, String userId) {
         RecruitPost recruit = getRecruitEntity(recruitId);
         User user = userService.findById(userId);
-        String name = displayName(user);
+        sanctions.assertCanWriteComment(user);
+        String name = user.displayName();
         RecruitComment comment = RecruitComment.builder()
                 .recruitPost(recruit)
                 .author(name)
@@ -275,8 +279,8 @@ public class RecruitService {
 
     public List<RecruitPostResponse> getMyBookmarks(String userId) {
         User user = userService.findById(userId);
-        return recruitBookmarkRepository.findByUser_IdOrderByCreatedAtDescIdDesc(user.getId()).stream()
-                .map(bookmark -> toPostResponse(bookmark.getRecruitPost())).toList();
+        return toPostResponses(recruitBookmarkRepository.findByUser_IdOrderByCreatedAtDescIdDesc(user.getId()).stream()
+                .map(RecruitBookmark::getRecruitPost).toList());
     }
 
     @Transactional
@@ -301,11 +305,24 @@ public class RecruitService {
                 .contains(query);
     }
 
-    private RecruitPostResponse toPostResponse(RecruitPost recruit) {
-        List<RecruitCommentResponse> comments = recruitCommentRepository.findByRecruitPost_IdOrderByCreatedAtAsc(recruit.getId())
-                .stream()
-                .map(this::toCommentResponse)
+    private List<RecruitPostResponse> toPostResponses(List<RecruitPost> recruits) {
+        if (recruits.isEmpty()) {
+            return List.of();
+        }
+        Map<String, List<RecruitCommentResponse>> comments = new HashMap<>();
+        recruitCommentRepository.findForRecruits(recruits.stream().map(RecruitPost::getId).toList())
+                .forEach(comment -> comments.computeIfAbsent(comment.getRecruitPost().getId(), id -> new ArrayList<>())
+                        .add(toCommentResponse(comment)));
+        return recruits.stream()
+                .map(recruit -> toPostResponse(recruit, comments.getOrDefault(recruit.getId(), List.of())))
                 .toList();
+    }
+
+    private RecruitPostResponse toPostResponse(RecruitPost recruit) {
+        return toPostResponse(recruit, getComments(recruit.getId()));
+    }
+
+    private RecruitPostResponse toPostResponse(RecruitPost recruit, List<RecruitCommentResponse> comments) {
         return new RecruitPostResponse(
                 recruit.getId(),
                 recruit.getTitle(),
@@ -316,7 +333,7 @@ public class RecruitService {
                 recruit.getMaxMembers(),
                 recruit.getHost(),
                 recruit.getAuthor() == null ? null : recruit.getAuthor().getId(),
-                recruit.getAuthor() == null ? recruit.getHost() : displayName(recruit.getAuthor()),
+                recruit.getAuthor() == null ? recruit.getHost() : recruit.getAuthor().displayName(),
                 recruit.getHostInitials(),
                 recruit.getHostTone(),
                 recruit.getHostRole(),
@@ -359,7 +376,7 @@ public class RecruitService {
                 application.getSubmittedAt().toString(),
                 application.getStatus(),
                 application.getUser() == null ? null : application.getUser().getId(),
-                application.getUser() == null ? "탈퇴한 사용자" : displayName(application.getUser())
+                application.getUser() == null ? "탈퇴한 사용자" : application.getUser().displayName()
         );
     }
 
@@ -373,10 +390,6 @@ public class RecruitService {
         long hours = minutes / 60;
         if (hours < 24) return hours + "시간 전";
         return (hours / 24) + "일 전";
-    }
-
-    private String displayName(User user) {
-        return StringUtils.hasText(user.getNickname()) ? user.getNickname() : user.getName();
     }
 
     @Transactional
@@ -450,17 +463,6 @@ public class RecruitService {
             return normalized;
         }
         return fallback;
-    }
-
-    private Long parseUserId(String userId) {
-        if (!StringUtils.hasText(userId)) {
-            return null;
-        }
-        try {
-            return Long.parseLong(userId);
-        } catch (NumberFormatException ignored) {
-            return null;
-        }
     }
 
     private void assertCanWrite(User actor) {

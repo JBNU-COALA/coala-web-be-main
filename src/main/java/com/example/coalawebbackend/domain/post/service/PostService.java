@@ -229,8 +229,7 @@ public class PostService {
         if (anonymous) {
             return anonymousProfileService.getDisplayName(post.getBoard(), post.getUser());
         }
-        String nickname = post.getUser().getNickname();
-        return (nickname != null && !nickname.isBlank()) ? nickname : post.getUser().getName();
+        return post.getUser().displayName();
     }
 
 

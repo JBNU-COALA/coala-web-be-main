@@ -68,6 +68,45 @@ class ChatIntegrationTest {
         return "Bearer " + tokens.createToken(user.getId().toString(), Map.of("role", "ROLE_USER"), 60000);
     }
 
+    @Autowired jakarta.persistence.EntityManager em;
+
+    @Test void roomListKeepsPerMemberUnreadAndLastMessageWithBoundedQueries() {
+        var room = group();
+        service.send(a.getId(), room.id(), text("Before invitation 1"));
+        service.send(a.getId(), room.id(), text("Before invitation 2"));
+        var quiet = service.group(a.getId(), new ChatDtos.GroupRequest("Quiet", List.of(b.getId(), outsider.getId())));
+        service.invite(a.getId(), room.id(), List.of(outsider.getId()));
+        assertThat(service.list(outsider.getId(), 0, 30).items()).filteredOn(row -> row.id().equals(room.id())).singleElement()
+                .satisfies(row -> { assertThat(row.lastMessage()).isNull(); assertThat(row.unreadCount()).isZero(); });
+        var latest = service.send(b.getId(), room.id(), text("After invitation"));
+        for (int index = 0; index < 8; index++) {
+            service.send(a.getId(), service.group(a.getId(), new ChatDtos.GroupRequest("Room " + index, List.of(b.getId()))).id(), text("Hello " + index));
+        }
+        em.flush(); em.clear();
+        var statistics = em.getEntityManagerFactory().unwrap(org.hibernate.SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+        var mine = service.list(b.getId(), 0, 30).items();
+        long statements = statistics.getPrepareStatementCount();
+        statistics.setStatisticsEnabled(false);
+        // viewer, rooms, rosters, people, last messages, unread counts, and one batch of message images
+        assertThat(statements).isLessThanOrEqualTo(7);
+        assertThat(mine).hasSize(10);
+        assertThat(mine).filteredOn(row -> row.id().equals(room.id())).singleElement().satisfies(row -> {
+            assertThat(row.lastMessage().id()).isEqualTo(latest.id());
+            assertThat(row.unreadCount()).isEqualTo(2);
+            assertThat(row.members()).hasSize(3);
+        });
+        assertThat(mine).filteredOn(row -> row.id().equals(quiet.id())).singleElement()
+                .satisfies(row -> { assertThat(row.lastMessage()).isNull(); assertThat(row.unreadCount()).isZero(); });
+        assertThat(mine).filteredOn(row -> row.name().startsWith("Room ")).hasSize(8)
+                .allSatisfy(row -> { assertThat(row.unreadCount()).isEqualTo(1); assertThat(row.lastMessage().content()).startsWith("Hello "); });
+        assertThat(service.list(outsider.getId(), 0, 30).items()).filteredOn(row -> row.id().equals(room.id())).singleElement()
+                .satisfies(row -> { assertThat(row.lastMessage().id()).isEqualTo(latest.id()); assertThat(row.unreadCount()).isEqualTo(1); });
+        assertThat(service.list(a.getId(), 0, 30).items()).filteredOn(row -> row.id().equals(room.id())).singleElement()
+                .satisfies(row -> assertThat(row.unreadCount()).isEqualTo(1));
+    }
+
     @Test void directRoomsAreSymmetricAndOnlyVerifiedDistinctUsersCanJoin() {
         var room = service.direct(a.getId(), b.getId());
         assertThat(service.direct(b.getId(), a.getId()).id()).isEqualTo(room.id());

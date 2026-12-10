@@ -68,6 +68,11 @@ jwt:
   refresh-token-expiration: 604800000
 
 app:
+  users:
+    # Bot, preview and regression accounts stay out of member lists. The default emails are the former
+    # seed and dev accounts (see scripts/sql/delete-known-seed-accounts.sql); add other test accounts by email.
+    hidden-email-domains: ${APP_HIDDEN_ACCOUNT_DOMAINS:coala.invalid,coala.local,example.invalid}
+    hidden-emails: ${APP_HIDDEN_ACCOUNT_EMAILS:seed@jbnu.ac.kr,qna-author@jbnu.ac.kr,qna-mentor-junior@jbnu.ac.kr,qna-mentor-senior@jbnu.ac.kr,test@test.com}
   views:
     deduplication-window: ${APP_VIEW_DEDUPLICATION_WINDOW:PT30M}
   cors:

@@ -6,6 +6,7 @@ import com.example.coalawebbackend.api.users.dto.UserOverviewResponse;
 import com.example.coalawebbackend.api.users.dto.UserProfileRequest;
 import com.example.coalawebbackend.api.users.service.UserActivityService;
 import com.example.coalawebbackend.api.users.service.UserDirectoryService;
+import com.example.coalawebbackend.common.util.UserIds;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -33,13 +34,13 @@ public class UsersController {
     @GetMapping("/me/account")
     public ResponseEntity<com.example.coalawebbackend.api.user.dto.UserResponse> getMyAccount(
             @AuthenticationPrincipal String currentUserId) {
-        return ResponseEntity.ok(userDetailsService.getAccount(parseUserId(currentUserId)));
+        return ResponseEntity.ok(userDetailsService.getAccount(UserIds.parseOrNull(currentUserId)));
     }
 
     @GetMapping
     @Operation(summary = "유저 목록 조회", description = "가입된 사용자 계정을 기반으로 유저 목록을 조회합니다.")
     public ResponseEntity<List<UserDirectoryResponse>> getUsers(@AuthenticationPrincipal String currentUserId) {
-        return ResponseEntity.ok(userDirectoryService.getUsers(parseUserId(currentUserId)));
+        return ResponseEntity.ok(userDirectoryService.getUsers(UserIds.parseOrNull(currentUserId)));
     }
 
     @GetMapping("/{userId}")
@@ -48,7 +49,7 @@ public class UsersController {
             @PathVariable Long userId,
             @AuthenticationPrincipal String currentUserId
     ) {
-        return ResponseEntity.ok(userDirectoryService.getUser(userId, parseUserId(currentUserId)));
+        return ResponseEntity.ok(userDirectoryService.getUser(userId, UserIds.parseOrNull(currentUserId)));
     }
 
     @GetMapping("/me/activity")
@@ -56,19 +57,19 @@ public class UsersController {
     public ResponseEntity<List<UserActivityItemResponse>> getMyActivity(
             @AuthenticationPrincipal String currentUserId
     ) {
-        return ResponseEntity.ok(userActivityService.getMyActivities(parseUserId(currentUserId)));
+        return ResponseEntity.ok(userActivityService.getMyActivities(UserIds.parseOrNull(currentUserId)));
     }
 
     @GetMapping("/me/overview")
     public ResponseEntity<UserOverviewResponse> getMyOverview(@AuthenticationPrincipal String currentUserId) {
-        Long id = parseUserId(currentUserId);
+        Long id = UserIds.parseOrNull(currentUserId);
         return ResponseEntity.ok(userActivityService.getOverview(id, id));
     }
 
     @GetMapping("/{userId}/overview")
     public ResponseEntity<UserOverviewResponse> getOverview(@PathVariable Long userId,
                                                           @AuthenticationPrincipal String currentUserId) {
-        return ResponseEntity.ok(userActivityService.getOverview(userId, parseUserId(currentUserId)));
+        return ResponseEntity.ok(userActivityService.getOverview(userId, UserIds.parseOrNull(currentUserId)));
     }
 
     @PatchMapping("/me/profile")
@@ -77,17 +78,6 @@ public class UsersController {
             @AuthenticationPrincipal String currentUserId,
             @Valid @RequestBody UserProfileRequest request
     ) {
-        return ResponseEntity.ok(userDirectoryService.updateMyProfile(parseUserId(currentUserId), request));
-    }
-
-    private Long parseUserId(String currentUserId) {
-        if (currentUserId == null || currentUserId.isBlank()) {
-            return null;
-        }
-        try {
-            return Long.parseLong(currentUserId);
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return ResponseEntity.ok(userDirectoryService.updateMyProfile(UserIds.parseOrNull(currentUserId), request));
     }
 }

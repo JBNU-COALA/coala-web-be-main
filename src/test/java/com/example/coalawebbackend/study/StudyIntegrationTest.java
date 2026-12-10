@@ -212,6 +212,63 @@ class StudyIntegrationTest {
         service.deleteRecord(record.id(), record.version(), admin);
     }
 
+    com.example.coalawebbackend.api.recruit.dto.RecruitPostRequest recruitRequest(List<String> tags, String... roles) {
+        return new com.example.coalawebbackend.api.recruit.dto.RecruitPostRequest("Title", "Summary", "study",
+                java.util.Arrays.stream(roles)
+                        .map(role -> new com.example.coalawebbackend.api.recruit.dto.RecruitPostRequest.RecruitRoleRequest(role, 2)).toList(),
+                List.of("Java"), "Online", "One week", "open", tags, List.of("Content"), List.of("Step"));
+    }
+
+    @Test void recruitListReadsCommentsAndCollectionsOncePerPageNotPerRecruit() {
+        var comment = new com.example.coalawebbackend.api.recruit.dto.RecruitCommentRequest("Question");
+        for (int index = 0; index < 12; index++) {
+            var created = recruitment.createRecruit(recruitRequest(List.of("tag" + index), "Member"), user("Author" + index, true).getId().toString());
+            recruitment.createComment(created.id(), comment, member.getId().toString());
+            if (index % 2 == 0) recruitment.createComment(created.id(), comment, outsider.getId().toString());
+        }
+        em.flush(); em.clear();
+        var statistics = em.getEntityManagerFactory().unwrap(org.hibernate.SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+        var listed = recruitment.getRecruits("study", "open", null, null);
+        long statements = statistics.getPrepareStatementCount();
+        statistics.setStatisticsEnabled(false);
+        // recruits+authors, comments, and one batch each for tags, tech stack, roles, details and process items
+        assertThat(statements).isLessThanOrEqualTo(7);
+        assertThat(listed).hasSize(13);
+        var withComments = listed.stream().filter(row -> !row.comments().isEmpty()).toList();
+        assertThat(withComments).hasSize(12).allSatisfy(row -> {
+            assertThat(row.tags()).singleElement().asString().startsWith("#tag");
+            assertThat(row.roles()).hasSize(1);
+            assertThat(row.authorName()).startsWith("Author");
+            assertThat(row.comments()).extracting(c -> c.author()).first().isEqualTo("Member");
+        });
+        assertThat(withComments.stream().filter(row -> row.comments().size() == 2).count()).isEqualTo(6);
+        assertThat(listed.stream().filter(row -> row.id().equals(recruit.getId()))).singleElement()
+                .satisfies(row -> assertThat(row.comments()).isEmpty());
+    }
+
+    @Test void recruitQuestionsHonourCommentSanctionsAndUpdatesRevalidateRoles() {
+        var comment = new com.example.coalawebbackend.api.recruit.dto.RecruitCommentRequest("Question");
+        assertThat(recruitment.createComment(recruit.getId(), comment, outsider.getId().toString()).content()).isEqualTo("Question");
+        em.persist(com.example.coalawebbackend.domain.moderation.entity.UserSanction.builder().user(outsider)
+                .type(com.example.coalawebbackend.domain.moderation.entity.UserSanctionType.COMMENT_RESTRICTED)
+                .reason("test").startAt(LocalDateTime.now().minusDays(1)).endAt(LocalDateTime.now().plusDays(1)).createdBy(owner).build());
+        em.flush();
+        assertThatThrownBy(() -> recruitment.createComment(recruit.getId(), comment, outsider.getId().toString()))
+                .isInstanceOf(CustomException.class)
+                .extracting(error -> ((CustomException) error).getErrorCode())
+                .isEqualTo(com.example.coalawebbackend.common.enums.ErrorCode.USER_SANCTIONED);
+
+        var created = recruitment.createRecruit(recruitRequest(List.of("ok"), "Member"), owner.getId().toString());
+        assertThatThrownBy(() -> recruitment.updateRecruit(owner, created.id(), recruitRequest(List.of("ok"), "Member", " Member ")))
+                .isInstanceOf(CustomException.class);
+        assertThatThrownBy(() -> recruitment.updateRecruit(owner, created.id(), recruitRequest(List.of("t".repeat(50)), "Member")))
+                .isInstanceOf(CustomException.class);
+        assertThat(recruitment.updateRecruit(owner, created.id(), recruitRequest(List.of("#" + "t".repeat(49)), "Member", "Mentor")).roles())
+                .hasSize(2);
+    }
+
     @Test void recruitCrudAllowsOptionalFieldsAndLongTitlesWithoutLongIds() {
         var request = new com.example.coalawebbackend.api.recruit.dto.RecruitPostRequest(
                 "Long title ".repeat(12), "Summary", "study",
@@ -385,5 +442,31 @@ class StudyIntegrationTest {
             .header("Authorization", "Bearer " + otherToken).contentType("application/json")
             .content("{\"recruitId\":\"" + recruit.getId() + "\",\"name\":\"Forged owner\"}"))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+    }
+
+    @Autowired com.example.coalawebbackend.api.users.service.UserDirectoryService directory;
+
+    @Test void botAndTestAccountsStayOutOfMemberListsButStillSeeThemselves() {
+        User bot = users.saveAndFlush(User.builder().email("regression-check@coala.invalid").password("test-only")
+            .name("Hidden Regression").githubId("hidden-regression").studentId("hidden-regression").department("CS")
+            .academicStatus(AcademicStatus.ENROLLED).verified(true).role(UserRole.USER).build());
+        assertThat(directory.getUsers(member.getId())).extracting(row -> row.id())
+            .contains(member.getId()).doesNotContain(bot.getId());
+        assertThat(directory.getUsers(bot.getId())).extracting(row -> row.id()).contains(bot.getId());
+        assertThat(service.searchMembers("Hidden Regression", member)).isEmpty();
+        assertThat(service.searchMembers("Hidden Regression", bot)).hasSize(1);
+        // A direct profile link keeps working, so existing posts by the account do not lead to an error page.
+        assertThat(directory.getUser(bot.getId(), member.getId()).id()).isEqualTo(bot.getId());
+    }
+
+    @Test void hiddenAccountsDoNotCrowdVisibleMembersOutOfSearch() {
+        for (int index = 0; index < 20; index++) {
+            users.saveAndFlush(User.builder().email("crowd" + index + "@coala.invalid").password("test-only")
+                .name("Crowd A" + String.format("%02d", index)).githubId("crowd-hidden-" + index).studentId("crowd-h-" + index)
+                .department("CS").academicStatus(AcademicStatus.ENROLLED).verified(true).role(UserRole.USER).build());
+        }
+        User visible = user("Crowd Z", true);
+        assertThat(service.searchMembers("Crowd", member)).singleElement()
+            .satisfies(option -> assertThat(option.userId()).isEqualTo(visible.getId().toString()));
     }
 }
