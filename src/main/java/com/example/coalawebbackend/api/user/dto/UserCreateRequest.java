@@ -65,7 +65,7 @@ public class UserCreateRequest {
     private String department;
 
     @Size(max = 150)
-    @Schema(example = "데이터마이닝연구실 : 송현제교수님", description = "소속 연구실")
+    @Schema(example = "자연언어학습연구실 : 송현제교수님", description = "소속 연구실")
     private String lab;
 
     @NotBlank
