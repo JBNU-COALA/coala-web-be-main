@@ -480,8 +480,12 @@ class SiteAndProfileIntegrationTest {
         input.put("stack", List.of("x".repeat(81)));
         mvc.perform(patch("/api/services/{id}", id).with(as(staff)).contentType("application/json").content(json.writeValueAsString(input)))
                 .andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/services/{id}", id).with(as(other))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/services/{id}", id)).andExpect(status().isOk());
         mvc.perform(delete("/api/services/{id}", id).with(as(staff))).andExpect(status().isNoContent());
-        mvc.perform(get("/api/services/{id}", id)).andExpect(jsonPath("$.status").value("운영중지"));
+        em.flush(); em.clear();
+        mvc.perform(get("/api/services/{id}", id)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/services")).andExpect(jsonPath("$[?(@.id == '" + id + "')]").isEmpty());
     }
 
     @Test
