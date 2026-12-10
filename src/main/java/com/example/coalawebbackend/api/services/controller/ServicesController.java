@@ -86,12 +86,12 @@ public class ServicesController {
     }
 
     @DeleteMapping("/{serviceId}")
-    @Operation(summary = "유저 서비스 중지", description = "관리자가 유저 서비스를 운영 중지 상태로 전환합니다.")
-    public ResponseEntity<Void> retireService(
+    @Operation(summary = "유저 서비스 삭제", description = "등록자 또는 관리자가 유저 서비스를 삭제합니다. 되돌릴 수 없습니다.")
+    public ResponseEntity<Void> deleteService(
             @AuthenticationPrincipal String userId,
             @PathVariable String serviceId
     ) {
-        memberServiceCatalogService.retireService(userService.findById(userId), serviceId);
+        memberServiceCatalogService.deleteService(userService.findById(userId), serviceId);
         return ResponseEntity.noContent().build();
     }
 

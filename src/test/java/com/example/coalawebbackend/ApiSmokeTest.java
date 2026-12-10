@@ -747,8 +747,7 @@ class ApiSmokeTest {
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/services/{serviceId}", createdServiceId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("운영중지"));
+                .andExpect(status().isNotFound());
 
         MvcResult openApiResult = mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())

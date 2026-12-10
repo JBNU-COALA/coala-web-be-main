@@ -11,9 +11,11 @@ import com.example.coalawebbackend.domain.user.entity.User;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -84,10 +86,11 @@ public class MemberServiceCatalogService {
     }
 
     @Transactional
-    public void retireService(User actor, String id) {
+    public void deleteService(User actor, String id) {
         MemberService service = getServiceEntity(id);
         assertCanManageService(actor, service);
-        service.retire();
+        memberServiceRepository.delete(service);
+        log.info("Member service deleted: serviceId={}, actorId={}", id, actor.getId());
     }
 
     private MemberService getServiceEntity(String id) {
