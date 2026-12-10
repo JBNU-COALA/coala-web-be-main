@@ -12,7 +12,7 @@ import time
 from zoneinfo import ZoneInfo
 
 ZONE = ZoneInfo('Asia/Seoul')
-JOBS = ('knowledge', 'review', *(f'research-{i}' for i in range(1, 7)))
+JOBS = ('knowledge', 'review', *(f'research-{i}' for i in range(1, 8)))
 
 
 def next_due(job, stamp):

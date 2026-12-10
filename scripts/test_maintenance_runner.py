@@ -47,6 +47,7 @@ if maintenance_worker_enabled; then echo enabled; else echo disabled; fi
             ('review', '2026-11-28T19:40:00', '2026-11-29T01:40:00'),
             ('research-1', '2026-11-30T03:00:00', '2026-12-07T03:00:00'),
             ('research-6', '2026-11-27T23:00:00', '2026-11-28T03:00:00'),
+            ('research-7', '2026-11-28T03:00:00', '2026-11-29T03:00:00'),
         ]:
             with self.subTest(job=job):
                 stamp = datetime.fromisoformat(before).replace(tzinfo=runner.ZONE).timestamp()

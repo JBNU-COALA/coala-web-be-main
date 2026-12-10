@@ -15,9 +15,11 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -50,7 +52,8 @@ public class ResearchCatalogImportService {
     @Transactional
     public int importCatalogues() {
         if (!Files.isDirectory(directory)) { return 0; }
-        List<String> knownLabs = users.findDistinctLabNames();
+        Set<String> knownLabs = new HashSet<>(users.findDistinctLabNames());
+        knownLabs.addAll(approvedLabs());
         List<Prepared> prepared = new ArrayList<>();
         try (var files = Files.list(directory)) {
             for (Path path : files.filter(p -> p.getFileName().toString().endsWith(".json")).sorted().toList()) {
@@ -139,6 +142,30 @@ public class ResearchCatalogImportService {
                     .digest((key + "|" + authors).getBytes(StandardCharsets.UTF_8)));
         } catch (java.security.NoSuchAlgorithmException exception) {
             throw new IllegalStateException(exception);
+        }
+    }
+
+    /**
+     * Labs whose official publication roots were approved in research-sources.json.
+     * A lab stays importable even before any member has entered it in a profile.
+     */
+    private Set<String> approvedLabs() {
+        Path sources = directory.resolveSibling("research-sources.json");
+        try {
+            if (!Files.isRegularFile(sources) || Files.size(sources) > 200_000) { return Set.of(); }
+            Set<String> labs = new HashSet<>();
+            var fields = mapper.readTree(sources.toFile()).fields();
+            while (fields.hasNext()) {
+                var entry = fields.next();
+                String lab = entry.getKey().strip();
+                if (!lab.isEmpty() && lab.length() <= 90 && entry.getValue().isArray() && !entry.getValue().isEmpty()) {
+                    labs.add(lab);
+                }
+            }
+            return labs;
+        } catch (Exception exception) {
+            log.warn("Cannot read approved research sources: {}", exception.getClass().getSimpleName());
+            return Set.of();
         }
     }
 

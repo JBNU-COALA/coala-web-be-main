@@ -121,6 +121,26 @@ class ResearchCatalogImportServiceTest {
     }
 
     @Test
+    void approvedResearchSourceLabIsImportedBeforeAnyMemberRegistersIt() throws Exception {
+        String approved = "자연언어학습연구실 : 송현제교수님";
+        Files.writeString(root.resolve("research-sources.json"),
+                new ObjectMapper().writeValueAsString(java.util.Map.of(approved, List.of("https://lab.example.org"), "empty lab", List.of())));
+        when(articles.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        write(approved, List.of(paper(2020, EVIDENCE)));
+        assertThat(service().importCatalogues()).isEqualTo(1);
+        write("empty lab", List.of(paper(2020, EVIDENCE)));
+        assertThat(service().importCatalogues()).isZero();
+    }
+
+    @Test
+    void unreadableApprovedSourcesFallBackToMemberLabs() throws Exception {
+        Files.writeString(root.resolve("research-sources.json"), "not json");
+        write("unknown lab", List.of(paper(2020, EVIDENCE)));
+        assertThat(service().importCatalogues()).isZero();
+        verifyNoInteractions(articles, archive);
+    }
+
+    @Test
     void stagingIsNeverImported() throws Exception {
         Path staging = root.resolve("staging/research");
         Files.createDirectories(staging);
