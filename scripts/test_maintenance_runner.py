@@ -48,6 +48,9 @@ if maintenance_worker_enabled; then echo enabled; else echo disabled; fi
             ('research-1', '2026-11-30T03:00:00', '2026-12-07T03:00:00'),
             ('research-6', '2026-11-27T23:00:00', '2026-11-28T03:00:00'),
             ('research-7', '2026-11-28T03:00:00', '2026-11-29T03:00:00'),
+            ('research-8', '2026-11-30T03:00:00', '2026-11-30T04:00:00'),
+            ('research-14', '2026-11-29T04:00:00', '2026-12-06T04:00:00'),
+            ('research-21', '2026-11-28T03:00:00', '2026-11-29T05:00:00'),
         ]:
             with self.subTest(job=job):
                 stamp = datetime.fromisoformat(before).replace(tzinfo=runner.ZONE).timestamp()
@@ -65,6 +68,9 @@ if maintenance_worker_enabled; then echo enabled; else echo disabled; fi
     def test_arbitrary_commands_are_not_jobs(self):
         with self.assertRaises(ValueError):
             runner.command('research-1; echo bad')
+        with self.assertRaises(ValueError):
+            runner.command('research-22')
+        self.assertEqual('12', runner.command('research-12')[-1])
 
     def test_failed_child_is_persisted_and_not_immediately_replayed(self):
         with tempfile.TemporaryDirectory() as temp, \
