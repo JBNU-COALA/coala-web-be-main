@@ -12,7 +12,13 @@ import time
 from zoneinfo import ZoneInfo
 
 ZONE = ZoneInfo('Asia/Seoul')
-JOBS = ('knowledge', 'review', *(f'research-{i}' for i in range(1, 8)))
+# Three catalogue slots a day: research-1..7 at 03:00, 8..14 at 04:00, 15..21 at 05:00.
+RESEARCH_SLOTS = 21
+JOBS = ('knowledge', 'review', *(f'research-{i}' for i in range(1, RESEARCH_SLOTS + 1)))
+
+
+def research_index(job):
+    return int(job.removeprefix('research-'))
 
 
 def next_due(job, stamp):
@@ -20,8 +26,9 @@ def next_due(job, stamp):
     for _ in range(8 * 24 * 60):
         match = (job == 'knowledge' and when.minute % 15 == 7 or
                  job == 'review' and when.minute == 40 and when.hour % 6 == 1 or
-                 job.startswith('research-') and when.weekday() == int(job[-1]) - 1
-                 and when.hour == 3 and when.minute == 0)
+                 job in JOBS and job.startswith('research-')
+                 and when.weekday() == (research_index(job) - 1) % 7
+                 and when.hour == 3 + (research_index(job) - 1) // 7 and when.minute == 0)
         if match:
             return when.timestamp()
         when += timedelta(minutes=1)
@@ -34,7 +41,7 @@ def command(job, knowledge_limit=12):
     if job == 'review':
         return [sys.executable, '/app/review-hermes-content.py', '--limit', '96', '--workers', '2']
     if job in JOBS:
-        return [sys.executable, '/app/research_library.py', job[-1]]
+        return [sys.executable, '/app/research_library.py', str(research_index(job))]
     raise ValueError('Unknown maintenance job')
 
 

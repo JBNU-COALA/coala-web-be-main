@@ -7,9 +7,24 @@
   "네트워크공학첨단기술연구실 : 성지훈교수님": [
     "https://sites.google.com/view/nextlab-web"
   ],
+  "데이터베이스연구실 : 장재우교수님": [
+    "https://sites.google.com/view/jbnu-dblab"
+  ],
+  "분산컴퓨팅연구실 : 강동기교수님": [
+    "https://sites.google.com/view/dongkikang"
+  ],
+  "시각및학습연구실 : 김성찬교수님": [
+    "https://sites.google.com/view/jbnuvl"
+  ],
   "시각지능연구실: 이세호교수님": [
     "https://jbnu-vilab.github.io",
     "https://vilab.jbnu.ac.kr"
+  ],
+  "신뢰가능적응형지능연구실 : 정요한교수님": [
+    "https://railab-jbnu.github.io"
+  ],
+  "암호연구실 : 김지승교수님": [
+    "https://jiseungkim.com"
   ],
   "운영체제연구실 : 박현찬교수님": [
     "https://oslab.jbnu.ac.kr",
@@ -31,13 +46,34 @@
   "의료인공지능및계산과학연구실 : 이경수교수님": [
     "https://jbnu.macs.or.kr"
   ],
+  "인터랙티브지능형컴퓨팅연구실 : 정종욱교수님": [
+    "https://sites.google.com/jbnu.ac.kr/i2c"
+  ],
   "자연언어학습연구실 : 송현제교수님": [
     "https://sites.google.com/view/nlllab"
+  ],
+  "정보마이닝연구실 : 이경순교수님": [
+    "https://csai.jbnu.ac.kr/jbnuProfl/csai/787/6367/artclView.do"
+  ],
+  "정보보호연구실 : 홍득조교수님": [
+    "https://sites.google.com/view/bcg-lab"
   ],
   "컴파일러인텔리전스연구실": [
     "https://cilab.jbnu.ac.kr",
     "https://pure.jbnu.ac.kr/en/persons/hyukwoo-park",
     "https://csai.jbnu.ac.kr/jbnuProfl/csai/787/7686/artclView.do",
     "https://sites.google.com/view/compintel-lab"
+  ],
+  "컴퓨터비젼연구실 : 곽영태교수님": [
+    "https://sites.google.com/view/ytkwak"
+  ],
+  "컴퓨팅및통신시스템연구실 : 김찬기교수님": [
+    "https://jbnu-carisis.github.io"
+  ],
+  "패턴인식및합성연구실 : 박순찬교수님": [
+    "https://sites.google.com/view/parslab"
+  ],
+  "효율적컴퓨팅연구실 : 이제민교수님": [
+    "https://eclab.jbnu.ac.kr"
   ]
 }

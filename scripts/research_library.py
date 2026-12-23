@@ -10,6 +10,10 @@ from maintenance_common import ROOT, atomic, call_model, digest, fetch_public
 
 def refresh(index):
     path = ROOT / 'research' / f'lab-{index}.json'
+    if not path.exists():
+        # Slots are scheduled ahead of the labs that fill them.
+        print(json.dumps({'status': 'empty-slot', 'index': index}))
+        return
     catalog = json.loads(path.read_text())
     roots = json.loads((ROOT / 'research-sources.json').read_text())[catalog['labName']]
     urls = list(dict.fromkeys(p['affiliationEvidenceUrl'] for p in catalog['papers']))
